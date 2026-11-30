@@ -22,6 +22,11 @@ CREATE TABLE users (
     no_hp VARCHAR(30) DEFAULT '08123456789',
     role VARCHAR(20) NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
     admin_role VARCHAR(50) DEFAULT 'Admin Operasional',
+    last_seen_at TIMESTAMPTZ,
+    session_ip VARCHAR(100),
+    session_device VARCHAR(255),
+    is_online BOOLEAN DEFAULT false,
+    revoked_before TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

@@ -61,7 +61,7 @@ async function handleLogin(req, res) {
     if (user.role === 'admin') {
       const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1').replace('::ffff:', '');
       const userAgent = req.headers['user-agent'] || 'Browser Console';
-      db.recordAdminSession(user, { ip, userAgent });
+      await db.recordAdminSession(user, { ip, userAgent });
     }
 
     const adminRole = (user.id === 1 || user.email === 'admin@singgahsana.com' || user.admin_role === 'Super Admin')
@@ -143,13 +143,19 @@ async function handleRegister(req, res) {
   }
 }
 
+function getClientMeta(req) {
+  const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '127.0.0.1').replace('::ffff:', '');
+  const userAgent = req.headers['user-agent'] || 'Browser Console';
+  return { ip, userAgent };
+}
+
 // Helper verifikasi token sekaligus memeriksa daftar pencabutan (blacklist)
-function verifyTokenSafe(req) {
+async function verifyTokenSafe(req) {
   const token = extractToken(req);
   if (!token) return null;
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    if (db.isTokenRevoked(token, decoded)) return null;
+    if (await db.isTokenRevokedAsync(token, decoded)) return null;
     return { token, decoded };
   } catch (err) {
     return null;
@@ -157,8 +163,8 @@ function verifyTokenSafe(req) {
 }
 
 // Helper controller untuk Cek Sesi JWT
-function handleCheck(req, res) {
-  const verified = verifyTokenSafe(req);
+async function handleCheck(req, res) {
+  const verified = await verifyTokenSafe(req);
   if (!verified) {
     return res.json({
       status: 'success',
@@ -169,7 +175,7 @@ function handleCheck(req, res) {
 
   const { decoded } = verified;
   if (decoded && decoded.role === 'admin') {
-    db.touchAdminSession(decoded.id);
+    await db.touchAdminSession(decoded.id, getClientMeta(req));
   }
   const adminRole = (decoded.id === 1 || decoded.email === 'admin@singgahsana.com' || decoded.admin_role === 'Super Admin')
     ? 'Super Admin'
@@ -189,14 +195,14 @@ function handleCheck(req, res) {
 }
 
 // Helper controller untuk Logout
-function handleLogout(req, res) {
+async function handleLogout(req, res) {
   const token = extractToken(req);
   if (token) {
     db.revokeToken(token);
     try {
       const decoded = jwt.verify(token, JWT_SECRET);
       if (decoded && decoded.id) {
-        db.revokeAdminUserSession(decoded.id);
+        await db.revokeAdminUserSession(decoded.id);
       }
     } catch (e) {}
   }
@@ -207,34 +213,34 @@ function handleLogout(req, res) {
 }
 
 // Handler: Heartbeat / Ping Sesi Aktif (Dipanggil tiap 15 detik saat tab terbuka)
-function handlePing(req, res) {
-  const verified = verifyTokenSafe(req);
+async function handlePing(req, res) {
+  const verified = await verifyTokenSafe(req);
   if (!verified) return res.status(401).json({ status: 'error', message: 'Token tidak valid atau telah dicabut' });
   const { decoded } = verified;
   if (decoded && decoded.role === 'admin') {
-    db.touchAdminSession(decoded.id);
+    await db.touchAdminSession(decoded.id, getClientMeta(req));
     return res.json({ status: 'success', is_online: true, user_id: decoded.id });
   }
   return res.json({ status: 'success', is_online: false });
 }
 
 // Handler: Admin Menutup Sesi / Tab (Dipanggil via sendBeacon saat tab/browser ditutup)
-function handleLeave(req, res) {
-  let token = extractToken(req);
-  let userId = (req.body && req.body.user_id) || req.query.user_id;
+async function handleLeave(req, res) {
+  let token = extractToken(req) || (req.body && typeof req.body.token === 'string' ? req.body.token : null);
+  let userId = null;
 
-  if (!userId && token) {
+  if (token) {
     try {
       const decoded = jwt.verify(token, JWT_SECRET);
-      if (decoded) userId = decoded.id;
+      if (decoded && decoded.role === 'admin') userId = decoded.id;
     } catch (e) {}
   }
 
   if (userId) {
-    db.setAdminOffline(userId);
+    await db.setAdminOffline(userId);
     return res.json({ status: 'success', message: 'Status admin diubah menjadi offline' });
   }
-  return res.json({ status: 'error', message: 'User ID tidak valid' });
+  return res.status(401).json({ status: 'error', message: 'Token tidak valid' });
 }
 
 // Helper untuk mengecek apakah user adalah Super Admin
@@ -250,7 +256,7 @@ function isSuperAdminUser(decoded) {
 // Handler: Daftar Akun Administrator & Sesi Aktif
 async function handleListAdmins(req, res) {
   try {
-    const verified = verifyTokenSafe(req);
+    const verified = await verifyTokenSafe(req);
     if (!verified) return res.status(401).json({ status: 'error', message: 'Akses ditolak: Token tidak valid atau sesi dicabut' });
     const { decoded } = verified;
     if (decoded.role !== 'admin') {
@@ -260,7 +266,7 @@ async function handleListAdmins(req, res) {
       return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hak akses Admin Operasional tidak diizinkan mengakses menu Kelola Admin & Sesi.' });
     }
 
-    db.touchAdminSession(decoded.id);
+    await db.touchAdminSession(decoded.id, getClientMeta(req));
     const admins = await db.getAdmins();
     const sessions = db.getAdminSessions();
 
@@ -279,7 +285,7 @@ async function handleListAdmins(req, res) {
 // Handler: Buat Akun Khusus Admin Baru (Admin Only)
 async function handleCreateAdmin(req, res) {
   try {
-    const verified = verifyTokenSafe(req);
+    const verified = await verifyTokenSafe(req);
     if (!verified) return res.status(401).json({ status: 'error', message: 'Akses ditolak: Token tidak valid atau sesi dicabut' });
     const { decoded } = verified;
     if (decoded.role !== 'admin') {
@@ -335,7 +341,7 @@ async function handleCreateAdmin(req, res) {
 // Handler: Hapus Akun Admin
 async function handleDeleteAdmin(req, res) {
   try {
-    const verified = verifyTokenSafe(req);
+    const verified = await verifyTokenSafe(req);
     if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
     const { decoded } = verified;
     if (decoded.role !== 'admin' || !isSuperAdminUser(decoded)) {
@@ -359,7 +365,7 @@ async function handleDeleteAdmin(req, res) {
 // Handler: Cabut Sesi Login Admin (Force Logout)
 async function handleRevokeSession(req, res) {
   try {
-    const verified = verifyTokenSafe(req);
+    const verified = await verifyTokenSafe(req);
     if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized: Sesi tidak terautentikasi' });
     const { decoded } = verified;
     if (decoded.role !== 'admin' || !isSuperAdminUser(decoded)) {
@@ -380,11 +386,11 @@ async function handleRevokeSession(req, res) {
     if (userId) {
       const user = await db.findUserById(userId);
       if (user) targetName = user.nama;
-      db.setAdminOffline(userId);
-      db.revokeAdminUserSession(userId);
+      await db.setAdminOffline(userId);
+      await db.revokeAdminUserSession(userId);
     }
     if (sessionId) {
-      db.revokeAdminSession(sessionId);
+      await db.revokeAdminSession(sessionId);
     }
 
     return res.json({
@@ -399,7 +405,7 @@ async function handleRevokeSession(req, res) {
 // Handler: Daftar Seluruh Pengguna / Pelanggan (Admin Only)
 async function handleListUsers(req, res) {
   try {
-    const verified = verifyTokenSafe(req);
+    const verified = await verifyTokenSafe(req);
     if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
     const { decoded } = verified;
     if (decoded.role !== 'admin') {

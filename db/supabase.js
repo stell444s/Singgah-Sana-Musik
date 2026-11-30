@@ -53,34 +53,7 @@ const hashUser = bcrypt.hashSync('MusisiStudio2026!', 10);
 const revokedUserAfter = new Map();
 const revokedTokens = new Set();
 
-const activeAdminSessions = [
-  {
-    id: 'sess_init_admin',
-    userId: 1,
-    nama: 'Admin Studio',
-    email: 'admin@singgahsana.com',
-    role: 'admin',
-    adminRole: 'Super Admin',
-    ip: '127.0.0.1 (Lokal)',
-    userAgent: 'Chrome 129.0 (Windows 11)',
-    loginAt: new Date().toISOString(),
-    lastActive: new Date().toISOString(),
-    isOnline: true
-  },
-  {
-    id: 'sess_init_rafi',
-    userId: 4,
-    nama: 'Rafi Pratama',
-    email: 'rafisuperadmin@gmail.com',
-    role: 'admin',
-    adminRole: 'Super Admin',
-    ip: '192.168.1.18 (Studio Console)',
-    userAgent: 'Edge 128.0 (Windows 10)',
-    loginAt: new Date(Date.now() - 3600000).toISOString(),
-    lastActive: new Date().toISOString(),
-    isOnline: true
-  }
-];
+const activeAdminSessions = [];
 
 const memoryDB = {
   users: [
@@ -204,51 +177,126 @@ const db = {
   },
 
   // --- ADMIN ACCOUNTS & ACTIVE SESSIONS MONITOR ---
-  recordAdminSession(user, { ip, userAgent }) {
+  formatClientDevice(userAgent) {
+    const ua = String(userAgent || '');
+    if (!ua) return 'Desktop Web Console';
+    let browser = 'Browser';
+    if (/Edg\//i.test(ua)) browser = 'Edge';
+    else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = 'Opera';
+    else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+    else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+    else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+    let os = 'Desktop';
+    if (/Android/i.test(ua)) os = 'Android';
+    else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+    else if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+    return `${browser} (${os})`;
+  },
+
+  cleanClientIp(ip) {
+    const raw = String(ip || '127.0.0.1').split(',')[0].trim().replace('::ffff:', '');
+    if (raw === '::1' || raw === '127.0.0.1') return '127.0.0.1 (Lokal)';
+    return raw || '127.0.0.1';
+  },
+
+  async syncCloudPresence(userId, fields) {
+    if (!isCloud || !supabase || !userId) return;
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update(fields)
+        .eq('id', Number(userId));
+      if (error && !/(column .* does not exist|could not find the .* column)/i.test(error.message)) {
+        console.warn('[Presence] Cloud update warning:', error.message);
+      }
+    } catch (e) {}
+  },
+
+  async recordAdminSession(user, { ip, userAgent } = {}) {
     const now = new Date();
+    const nowIso = now.toISOString();
     const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
     const adminRole = user.email === 'admin@singgahsana.com' ? 'Super Admin' : (user.admin_role || 'Admin Operasional');
+    const cleanIp = this.cleanClientIp(ip);
+    const deviceLabel = this.formatClientDevice(userAgent);
 
     const sessionData = {
       id: sessionId,
-      userId: user.id,
+      userId: Number(user.id),
       nama: user.nama,
       email: user.email,
       role: user.role,
       adminRole,
-      ip: (ip || '127.0.0.1').replace('::ffff:', ''),
-      userAgent: userAgent || 'Chrome Browser (Windows 11)',
-      loginAt: now.toISOString(),
-      lastActive: now.toISOString(),
+      ip: cleanIp,
+      userAgent: deviceLabel,
+      loginAt: nowIso,
+      lastActive: nowIso,
       isOnline: true
     };
 
-    const existingIdx = activeAdminSessions.findIndex(s => s.userId === user.id);
+    const existingIdx = activeAdminSessions.findIndex(s => Number(s.userId) === Number(user.id));
     if (existingIdx !== -1) {
       activeAdminSessions[existingIdx] = sessionData;
     } else {
       activeAdminSessions.push(sessionData);
     }
 
+    await this.syncCloudPresence(user.id, {
+      is_online: true,
+      last_seen_at: nowIso,
+      session_ip: cleanIp,
+      session_device: deviceLabel
+    });
+
     return sessionData;
   },
 
-  touchAdminSession(userId) {
-    const sess = activeAdminSessions.find(s => s.userId === Number(userId));
+  async touchAdminSession(userId, { ip, userAgent } = {}) {
+    const nowIso = new Date().toISOString();
+    const uid = Number(userId);
+    const cleanIp = ip ? this.cleanClientIp(ip) : null;
+    const deviceLabel = userAgent ? this.formatClientDevice(userAgent) : null;
+
+    let sess = activeAdminSessions.find(s => Number(s.userId) === uid);
     if (sess) {
-      sess.lastActive = new Date().toISOString();
+      sess.lastActive = nowIso;
       sess.isOnline = true;
+      if (cleanIp) sess.ip = cleanIp;
+      if (deviceLabel) sess.userAgent = deviceLabel;
+    } else {
+      activeAdminSessions.push({
+        id: 'sess_' + uid + '_' + Date.now(),
+        userId: uid,
+        ip: cleanIp || '127.0.0.1',
+        userAgent: deviceLabel || 'Desktop Web Console',
+        loginAt: nowIso,
+        lastActive: nowIso,
+        isOnline: true
+      });
     }
+
+    const patch = { is_online: true, last_seen_at: nowIso };
+    if (cleanIp) patch.session_ip = cleanIp;
+    if (deviceLabel) patch.session_device = deviceLabel;
+    await this.syncCloudPresence(uid, patch);
   },
 
-  setAdminOffline(userId) {
-    const sess = activeAdminSessions.find(s => s.userId === Number(userId));
+  async setAdminOffline(userId) {
+    const uid = Number(userId);
+    const nowIso = new Date().toISOString();
+    const sess = activeAdminSessions.find(s => Number(s.userId) === uid);
     if (sess) {
       sess.isOnline = false;
-      sess.lastActive = new Date().toISOString();
-      return true;
+      sess.lastActive = nowIso;
     }
-    return false;
+    await this.syncCloudPresence(uid, {
+      is_online: false,
+      last_seen_at: nowIso
+    });
+    return true;
   },
 
   getAdminSessions() {
@@ -273,9 +321,14 @@ const db = {
     }
   },
 
-  revokeUserTokensBefore(userId) {
+  async revokeUserTokensBefore(userId) {
     if (userId) {
-      revokedUserAfter.set(Number(userId), Date.now());
+      const uid = Number(userId);
+      revokedUserAfter.set(uid, Date.now());
+      await this.syncCloudPresence(uid, {
+        is_online: false,
+        revoked_before: new Date().toISOString()
+      });
     }
   },
 
@@ -290,35 +343,66 @@ const db = {
     return false;
   },
 
-  revokeAdminSession(sessionId) {
+  async isTokenRevokedAsync(token, decoded) {
+    if (this.isTokenRevoked(token, decoded)) return true;
+    if (isCloud && supabase && decoded && decoded.id && decoded.iat) {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('revoked_before')
+          .eq('id', Number(decoded.id))
+          .limit(1)
+          .single();
+        if (!error && data && data.revoked_before) {
+          const revokedMs = new Date(data.revoked_before).getTime();
+          if (!Number.isNaN(revokedMs) && (decoded.iat * 1000) < revokedMs) {
+            revokedUserAfter.set(Number(decoded.id), revokedMs);
+            return true;
+          }
+        }
+      } catch (e) {}
+    }
+    return false;
+  },
+
+  async revokeAdminSession(sessionId) {
     const idx = activeAdminSessions.findIndex(s => s.id === sessionId);
     if (idx !== -1) {
       const uid = activeAdminSessions[idx].userId;
       activeAdminSessions.splice(idx, 1);
-      this.revokeUserTokensBefore(uid);
+      await this.revokeUserTokensBefore(uid);
       return true;
     }
     return false;
   },
 
-  revokeAdminUserSession(userId) {
-    this.revokeUserTokensBefore(userId);
-    const idx = activeAdminSessions.findIndex(s => s.userId === Number(userId));
+  async revokeAdminUserSession(userId) {
+    await this.revokeUserTokensBefore(userId);
+    const idx = activeAdminSessions.findIndex(s => Number(s.userId) === Number(userId));
     if (idx !== -1) {
       activeAdminSessions.splice(idx, 1);
       return true;
     }
-    return false;
+    return true;
   },
 
   async getAdmins() {
     let admins = [];
     if (isCloud && supabase) {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('users')
-        .select('id, nama, email, no_hp, role, admin_role, created_at, password_plain')
+        .select('id, nama, email, no_hp, role, admin_role, created_at, password_plain, last_seen_at, session_ip, session_device, is_online')
         .eq('role', 'admin')
         .order('id', { ascending: true });
+      if (error && /(column .* does not exist|could not find the .* column)/i.test(error.message)) {
+        const fallback = await supabase
+          .from('users')
+          .select('id, nama, email, no_hp, role, admin_role, created_at, password_plain')
+          .eq('role', 'admin')
+          .order('id', { ascending: true });
+        data = fallback.data;
+        error = fallback.error;
+      }
       if (error) {
         console.warn('[Database] Supabase getAdmins error:', error.message);
         throw new Error(error.message);
@@ -329,9 +413,31 @@ const db = {
     }
 
     const sessions = this.getAdminSessions();
+    const nowMs = Date.now();
 
     return admins.map(a => {
-      const sess = sessions.find(s => s.userId === a.id);
+      const sess = sessions.find(s => Number(s.userId) === Number(a.id));
+      let isOnline = false;
+      let lastActive = a.created_at || new Date().toISOString();
+      let secondsAgo = 999999;
+      let ip = '127.0.0.1';
+      let deviceInfo = 'Desktop Web Console';
+
+      if (a.last_seen_at) {
+        const diffSec = (nowMs - new Date(a.last_seen_at).getTime()) / 1000;
+        isOnline = Boolean(a.is_online && diffSec < 40);
+        lastActive = a.last_seen_at;
+        secondsAgo = Math.max(0, Math.round(diffSec));
+        ip = a.session_ip || ip;
+        deviceInfo = a.session_device || deviceInfo;
+      } else if (sess) {
+        isOnline = Boolean(sess.isOnline);
+        lastActive = sess.lastActive;
+        secondsAgo = sess.secondsAgo;
+        ip = sess.ip;
+        deviceInfo = sess.userAgent;
+      }
+
       return {
         id: a.id,
         nama: a.nama,
@@ -341,12 +447,12 @@ const db = {
         role: a.role,
         admin_role: a.id === 1 ? 'Super Admin' : (a.admin_role || 'Admin Operasional'),
         created_at: a.created_at,
-        is_online: Boolean(sess && sess.isOnline),
-        last_active: sess ? sess.lastActive : (a.created_at || new Date().toISOString()),
-        seconds_ago: sess ? sess.secondsAgo : 999999,
-        session_id: sess ? sess.id : null,
-        ip: sess ? sess.ip : '127.0.0.1',
-        device_info: sess ? sess.userAgent : 'Desktop Web Console'
+        is_online: isOnline,
+        last_active: lastActive,
+        seconds_ago: secondsAgo,
+        session_id: sess ? sess.id : `cloud_${a.id}`,
+        ip,
+        device_info: deviceInfo
       };
     });
   },

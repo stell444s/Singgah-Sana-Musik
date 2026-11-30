@@ -152,6 +152,9 @@ const Auth = {
 
             const result = await res.json();
             if (!result.logged_in || result.user.role !== 'admin') {
+                localStorage.removeItem('ssm_jwt_token');
+                localStorage.removeItem('ssm_user');
+                this.currentUser = null;
                 window.location.replace('../login.html?notice=admin_required');
                 return null;
             }
@@ -266,12 +269,12 @@ const Auth = {
         // Ping perdana saat halaman dimuat
         this.sendPing();
 
-        // Ping berkala tiap 15 detik untuk mempertahankan status online
+        // Ping berkala tiap 5 detik untuk mempertahankan status online & deteksi Force Logout real-time
         this.heartbeatInterval = setInterval(() => {
             this.sendPing();
-        }, 15000);
+        }, 5000);
 
-        // Pantau ketika admin menutup tab, browser, atau berpindah halaman
+        // Pantau ketika admin menutup tab, browser, atau kembali ke tab aktif
         if (!this._unloadBound) {
             this._unloadBound = true;
             const handleUnload = () => {
@@ -279,6 +282,14 @@ const Auth = {
             };
             window.addEventListener('beforeunload', handleUnload);
             window.addEventListener('pagehide', handleUnload);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    this.sendPing();
+                }
+            });
+            window.addEventListener('focus', () => {
+                this.sendPing();
+            });
         }
     },
 
@@ -287,10 +298,20 @@ const Auth = {
         if (!token) return;
         try {
             const url = window.resolveApi('api/auth.php?action=ping');
-            await fetch(url, {
+            const res = await fetch(url, {
                 method: 'POST',
                 headers: this.getAuthHeaders()
             });
+            if (res.status === 401) {
+                if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
+                localStorage.removeItem('ssm_jwt_token');
+                localStorage.removeItem('ssm_user');
+                this.currentUser = null;
+                if (window.location.pathname.includes('/admin')) {
+                    alert('Sesi login Anda telah diakhiri dari sistem pusat oleh Super Admin. Silakan login kembali.');
+                    window.location.replace('../login.html?notice=session_revoked');
+                }
+            }
         } catch (e) {}
     },
 

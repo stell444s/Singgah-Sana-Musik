@@ -46,7 +46,7 @@ function extractToken(req) {
 /**
  * Middleware: Cek autentikasi (Opsional / Lampirkan user jika token valid)
  */
-function optionalAuth(req, res, next) {
+async function optionalAuth(req, res, next) {
   const token = extractToken(req);
   if (!token) {
     req.user = null;
@@ -54,7 +54,7 @@ function optionalAuth(req, res, next) {
   }
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    if (db.isTokenRevoked(token, decoded)) {
+    if (await db.isTokenRevokedAsync(token, decoded)) {
       req.user = null;
     } else {
       req.user = decoded;
@@ -68,7 +68,7 @@ function optionalAuth(req, res, next) {
 /**
  * Middleware: Wajib login (Strict Auth)
  */
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const token = extractToken(req);
   if (!token) {
     return res.status(401).json({
@@ -79,7 +79,7 @@ function requireAuth(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    if (db.isTokenRevoked(token, decoded)) {
+    if (await db.isTokenRevokedAsync(token, decoded)) {
       return res.status(401).json({
         status: 'error',
         message: 'Sesi login Anda telah diakhiri. Silakan login kembali.'
