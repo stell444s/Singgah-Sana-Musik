@@ -470,10 +470,20 @@ const AdminsApp = {
         const container = document.getElementById('adminCardsGrid') || document.getElementById('activeSessionsGrid');
         if (!container) return;
 
-        let listToRender = this.adminsList;
+        let listToRender = [...this.adminsList];
         if (this.sessionFilter === 'online') {
             listToRender = listToRender.filter(a => a.is_online);
         }
+        // Urutkan agar akun yang sedang Anda gunakan (SESI ANDA) selalu di posisi #1, diikuti admin lain yang ONLINE, lalu OFFLINE
+        listToRender.sort((a, b) => {
+            const selfA = Number(a.id) === Number(this.currentUserId) ? 0 : 1;
+            const selfB = Number(b.id) === Number(this.currentUserId) ? 0 : 1;
+            if (selfA !== selfB) return selfA - selfB;
+            const onA = a.is_online ? 0 : 1;
+            const onB = b.is_online ? 0 : 1;
+            if (onA !== onB) return onA - onB;
+            return Number(a.id) - Number(b.id);
+        });
 
         if (listToRender.length === 0) {
             container.innerHTML = `
