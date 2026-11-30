@@ -16,7 +16,6 @@ let isCloud = false;
 
 const isPlaceholderUrl = !supabaseUrl || 
   supabaseUrl.includes('your-project-ref') || 
-  supabaseUrl.includes('wejwtgpqhttcpctudpkp') ||
   !supabaseUrl.startsWith('http');
 
 let WebSocketImpl;
