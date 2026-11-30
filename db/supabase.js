@@ -146,60 +146,52 @@ const db = {
     if (!email) return null;
     const cleanEmail = String(email).trim().toLowerCase();
     if (isCloud && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('email', cleanEmail)
-          .limit(1)
-          .single();
-        if (data) return data;
-        if (error && error.code !== 'PGRST116') {
-          console.warn('[Database] Supabase findUserByEmail error:', error.message);
-        }
-      } catch (err) {
-        console.warn('[Database] Supabase findUserByEmail exception, falling back to memory:', err.message);
-        isCloud = false;
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('email', cleanEmail)
+        .limit(1)
+        .single();
+      if (data) return data;
+      if (error && error.code !== 'PGRST116') {
+        console.warn('[Database] Supabase findUserByEmail error:', error.message);
+        throw new Error(error.message);
       }
+      return null;
     }
     return memoryDB.users.find(u => u.email.toLowerCase() === cleanEmail) || null;
   },
 
   async findUserById(id) {
     if (isCloud && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('users')
-          .select('*')
-          .eq('id', id)
-          .limit(1)
-          .single();
-        if (data) return data;
-      } catch (err) {
-        console.warn('[Database] Supabase findUserById exception, falling back to memory:', err.message);
-        isCloud = false;
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', id)
+        .limit(1)
+        .single();
+      if (data) return data;
+      if (error && error.code !== 'PGRST116') {
+        console.warn('[Database] Supabase findUserById error:', error.message);
+        throw new Error(error.message);
       }
+      return null;
     }
     return memoryDB.users.find(u => u.id === Number(id)) || null;
   },
 
   async createUser(userData) {
     if (isCloud && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('users')
-          .insert([userData])
-          .select()
-          .single();
-        if (!error && data) return data;
-        if (error) {
-          console.warn('[Database] Supabase createUser error:', error.message);
-          throw new Error(error.message);
-        }
-      } catch (err) {
-        console.warn('[Database] Supabase createUser exception, saving to memory:', err.message);
-        isCloud = false;
+      const { data, error } = await supabase
+        .from('users')
+        .insert([userData])
+        .select()
+        .single();
+      if (error) {
+        console.warn('[Database] Supabase createUser error:', error.message);
+        throw new Error(error.message);
       }
+      return data;
     }
     const newUser = {
       id: memoryDB.users.length > 0 ? Math.max(...memoryDB.users.map(u => u.id)) + 1 : 1,
@@ -322,19 +314,17 @@ const db = {
   async getAdmins() {
     let admins = [];
     if (isCloud && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('users')
-          .select('id, nama, email, no_hp, role, admin_role, created_at, password_plain')
-          .eq('role', 'admin')
-          .order('id', { ascending: true });
-        if (!error && data && data.length > 0) admins = data;
-      } catch (err) {
-        console.warn('[Database] Supabase getAdmins exception, falling back to memory:', err.message);
-        isCloud = false;
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, nama, email, no_hp, role, admin_role, created_at, password_plain')
+        .eq('role', 'admin')
+        .order('id', { ascending: true });
+      if (error) {
+        console.warn('[Database] Supabase getAdmins error:', error.message);
+        throw new Error(error.message);
       }
-    }
-    if (admins.length === 0) {
+      admins = data || [];
+    } else {
       admins = memoryDB.users.filter(u => u.role === 'admin');
     }
 
@@ -364,18 +354,16 @@ const db = {
   async getAllUsers() {
     let users = [];
     if (isCloud && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('users')
-          .select('id, nama, email, no_hp, role, created_at, password_plain')
-          .order('id', { ascending: true });
-        if (!error && data && data.length > 0) users = data;
-      } catch (err) {
-        console.warn('[Database] Supabase getAllUsers exception, falling back to memory:', err.message);
-        isCloud = false;
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, nama, email, no_hp, role, admin_role, created_at, password_plain')
+        .order('id', { ascending: true });
+      if (error) {
+        console.warn('[Database] Supabase getAllUsers error:', error.message);
+        throw new Error(error.message);
       }
-    }
-    if (users.length === 0) {
+      users = data || [];
+    } else {
       users = memoryDB.users;
     }
     return users.map(u => ({

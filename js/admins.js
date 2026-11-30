@@ -355,10 +355,9 @@ const AdminsApp = {
 
             if (result.status === 'success') {
                 this.usersList = result.data || [];
-                const userCountEl = document.getElementById('metricTotalCustomers') || document.getElementById('metricTotalUsers') || document.getElementById('kpiTotalUsers');
-                if (userCountEl) userCountEl.textContent = `${this.usersList.length} Akun`;
-
                 const regularUsers = this.usersList.filter(u => u.role !== 'admin');
+                const userCountEl = document.getElementById('metricTotalCustomers') || document.getElementById('metricTotalUsers') || document.getElementById('kpiTotalUsers');
+                if (userCountEl) userCountEl.textContent = `${regularUsers.length} Akun`;
                 tbody.innerHTML = regularUsers.length > 0 ? regularUsers.map((u, idx) => {
                     const waUrl = this.getWhatsAppUrl(u.no_hp, u.nama, 'user');
                     const initial = (u.nama || 'M').charAt(0).toUpperCase();
