@@ -1,0 +1,11 @@
+# Abaikan file PHP / Apache / SQL lokal saat deploy ke Vercel Node.js
+*.php
+api/*.php
+config/
+.htaccess
+uploads/.htaccess
+database.sql
+schema.sql
+dev.cmd
+.env
+node_modules/

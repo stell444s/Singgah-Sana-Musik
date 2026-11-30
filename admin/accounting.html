@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keuangan / Akuntansi ERP - Singgah Sana Musik</title>
+    <!-- Fonts & Anti-FOUC Theme Script -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="../js/theme.js"></script>
+    <script src="../js/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <div class="app-layout">
+        
+        <!-- ========================================================
+             1. SIDEBAR ADMINISTRATOR (SINGGAH SANA MUSIK)
+             ======================================================== -->
+        <aside class="sidebar" id="adminSidebar">
+            <div>
+                <!-- Brand Logo Singgah Sana Musik (1 Warna Solid Tanpa Gradasi) -->
+                <div class="sidebar-logo">
+                    <div class="brand-badge-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="sidebar-brand-title">SINGGAH SANA</div>
+                        <div class="sidebar-brand-tag">
+                            <span class="live-dot-pulse"></span>
+                            <span>STUDIO MUSIK</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigasi Menu Utama -->
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="index.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                            <span>Dashboard Utama</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="inventory.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                            <span>Inventaris Studio & Alat</span>
+                        </a>
+                    </li>
+                    <li class="nav-item active">
+                        <a href="accounting.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                            <span>Keuangan & Akuntansi</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="reports.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                            <span>Laporan Keuangan Kas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item" id="navItemAdmins">
+                        <a href="admins.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                            <span>Kelola Admin & Sesi</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Sidebar User Profile Footer -->
+            <div class="sidebar-footer">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div id="adminAvatarInitial" style="width: 36px; height: 36px; border-radius: 50%; background: #E8226C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #FFFFFF; box-shadow: 0 4px 12px rgba(232, 34, 108, 0.4); border: 1.5px solid rgba(255, 255, 255, 0.2);">
+                            AS
+                        </div>
+                        <div style="line-height: 1.25;">
+                            <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF;" id="adminGreetingName">Admin Studio</div>
+                            <span id="adminRoleBadge" style="font-size: 10.5px; color: #10B981; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <span style="width: 5px; height: 5px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
+                                Super Admin
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <a href="../index.html" class="liquid-glass-pill" style="flex: 1; padding: 7px 10px; font-size: 11.5px; color: #CBD5E1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;" title="Lihat Website">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                        <span>Website</span>
+                    </a>
+                    <a href="javascript:void(0)" onclick="Auth.logout(true)" class="liquid-glass-pill" style="padding: 7px 12px; font-size: 11.5px; color: #FCA5A5; border-color: rgba(239, 68, 68, 0.4); display: inline-flex; align-items: center; justify-content: center; gap: 6px;" title="Keluar">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        <span>Keluar</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========================================================
+             2. MAIN CONTENT AREA
+             ======================================================== -->
+        <main class="main-content">
+            
+            <!-- Top Banner Header -->
+            <div class="admin-top-banner">
+                <div>
+                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Keuangan & Akuntansi ERP (Double-Entry)
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
+                        Sistem pembukuan berpasangan otomatis: Jurnal Umum, Chart of Accounts (COA), dan Neraca Saldo.
+                    </p>
+                </div>
+
+                <!-- Liquid Glass Action Bar -->
+                <div class="pill-bar-glass">
+                    <button onclick="AccountingApp.openAddJournalModal()" class="liquid-glass-pill active" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>+ Buat Jurnal Manual</span>
+                    </button>
+                    <button onclick="AccountingApp.init()" class="liquid-glass-pill" title="Segarkan Data" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
+                        <span>Refresh</span>
+                    </button>
+                    <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
+                        ☀️ <span class="theme-label">Mode Terang</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Metric Cards -->
+            <div class="grid-cards">
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="AccountingApp.switchTab('journals')" title="Klik untuk membuka Buku Jurnal Umum">
+                    <div class="card-title">Total Debit Pembukuan</div>
+                    <div class="card-value" id="statDebitTotal" style="color: var(--palette-green);">Rp 0</div>
+                    <div class="card-desc">Akumulasi seluruh mutasi sisi debit</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="AccountingApp.switchTab('journals')" title="Klik untuk membuka Buku Jurnal Umum">
+                    <div class="card-title">Total Kredit Pembukuan</div>
+                    <div class="card-value" id="statCreditTotal" style="color: var(--palette-blue);">Rp 0</div>
+                    <div class="card-desc">Akumulasi seluruh mutasi sisi kredit</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="AccountingApp.switchTab('trial_balance')" title="Klik untuk memeriksa Neraca Saldo (Trial Balance)">
+                    <div class="card-title">Status Keseimbangan (Balance)</div>
+                    <div class="card-value" id="statBalanceStatus" style="color: var(--palette-ruby); font-size: 20px;">--</div>
+                    <div class="card-desc">Verifikasi Debit = Kredit (Zero Discrepancy)</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="AccountingApp.switchTab('journals')" title="Klik untuk melihat seluruh riwayat jurnal">
+                    <div class="card-title">Total Entri Jurnal Transaksi</div>
+                    <div class="card-value" id="statJournalCount" style="color: var(--palette-orange);">0 Transaksi</div>
+                    <div class="card-desc">Otomatis dari booking + penyesuaian manual</div>
+                </div>
+            </div>
+
+            <!-- Tab Navigation with LIQUID GLASS PILL BAR -->
+            <div style="margin-bottom: 20px;">
+                <div class="pill-bar-glass">
+                    <button id="tabBtn-journals" class="liquid-glass-pill tab-btn active" onclick="AccountingApp.switchTab('journals')">
+                        📖 1. Jurnal Umum (General Journal)
+                    </button>
+                    <button id="tabBtn-coa" class="liquid-glass-pill tab-btn" onclick="AccountingApp.switchTab('coa')">
+                        📑 2. Bagan Akun (Chart of Accounts)
+                    </button>
+                    <button id="tabBtn-trial_balance" class="liquid-glass-pill tab-btn" onclick="AccountingApp.switchTab('trial_balance')">
+                        ⚖️ 3. Neraca Saldo (Trial Balance)
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 1: JURNAL UMUM -->
+            <div id="accTab-journals" class="acc-tab-content card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div class="table-filter-bar">
+                    <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                        Buku Jurnal Umum Transaksi Keuangan Studio
+                    </strong>
+                    <div style="font-size: 12px; color: var(--text-muted);">
+                        Semua transaksi sewa studio & rental alat otomatis tercatat di sini.
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="width: 110px;">Tanggal</th>
+                                <th>Keterangan / Deskripsi Transaksi</th>
+                                <th>Kode & Nama Akun</th>
+                                <th style="text-align: right; width: 140px;">Debit (Rp)</th>
+                                <th style="text-align: right; width: 140px;">Kredit (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="journalsTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                    Memuat buku jurnal umum...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: CHART OF ACCOUNTS (COA) -->
+            <div id="accTab-coa" class="acc-tab-content card" style="display: none; padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div class="table-filter-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Bagan Akun Standar Studio Musik (COA)
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted);">
+                            Klasifikasi Akun: Aset, Liabilitas, Ekuitas, Pendapatan, dan Beban Operasional.
+                        </div>
+                    </div>
+                    <!-- Liquid Glass Actions for COA -->
+                    <div class="pill-bar-glass">
+                        <button type="button" onclick="AccountingApp.openCoaModal()" class="liquid-glass-pill active">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <span>Tambah Akun COA</span>
+                        </button>
+                        <button type="button" onclick="AccountingApp.downloadCOATemplate()" class="liquid-glass-pill" title="Unduh template Excel">
+                            <span>📄 Unduh Template</span>
+                        </button>
+                        <button type="button" onclick="AccountingApp.openCoaImportModal()" class="liquid-glass-pill" title="Impor dari file Excel">
+                            <span>📥 Impor Excel</span>
+                        </button>
+                        <button type="button" onclick="AccountingApp.exportCOAtoExcel()" class="liquid-glass-pill" title="Ekspor data akun ke Excel">
+                            <span>📤 Ekspor Excel</span>
+                        </button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="width: 120px;">Kode Akun</th>
+                                <th>Nama Akun</th>
+                                <th>Klasifikasi Tipe</th>
+                                <th>Saldo Normal</th>
+                                <th style="text-align: right; width: 180px;">Mutasi (D / K)</th>
+                                <th style="text-align: right; width: 140px;">Saldo Akhir</th>
+                            </tr>
+                        </thead>
+                        <tbody id="coaTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                    Memuat bagan akun...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: TRIAL BALANCE (NERACA SALDO) -->
+            <div id="accTab-trial_balance" class="acc-tab-content card" style="display: none; padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div class="table-filter-bar">
+                    <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                        Neraca Saldo (Trial Balance) Real-Time
+                    </strong>
+                    <div style="font-size: 12px; color: var(--text-muted);">
+                        Perhitungan saldo akhir debit dan kredit per akun.
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="width: 120px;">Kode Akun</th>
+                                <th>Nama Akun</th>
+                                <th style="text-align: right; width: 160px;">Total Debit (Rp)</th>
+                                <th style="text-align: right; width: 160px;">Total Kredit (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbTableBody">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                    Memuat neraca saldo...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================
+         MODAL ENTRY JURNAL MANUAL
+         ======================================================== -->
+    <div class="modal" id="journalModal">
+        <div class="modal-content liquid-glass-card" style="max-width: 680px; padding: 28px; border-radius: 24px; border: 1.5px solid var(--border-color); max-height: 90vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="font-family: var(--font-heading); font-size: 20px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                    Buat Jurnal Penyesuaian / Operasional
+                </h3>
+                <button type="button" onclick="AccountingApp.closeJournalModal()" class="liquid-glass-pill" style="padding: 4px 10px; font-size: 13px;">✕</button>
+            </div>
+
+            <form id="manualJournalForm" onsubmit="event.preventDefault(); AccountingApp.saveJournal();">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Tanggal Transaksi <span style="color: #ef4444;">*</span></label>
+                    <input type="date" id="journalTanggal" class="form-control" style="border-radius: 12px;" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Keterangan Transaksi <span style="color: #ef4444;">*</span></label>
+                    <input type="text" id="journalKeterangan" class="form-control" placeholder="Contoh: Pembelian senar gitar & pemeliharaan AC studio" style="border-radius: 12px;" required>
+                </div>
+
+                <div style="margin: 20px 0 10px 0; display: flex; justify-content: space-between; align-items: center;">
+                    <strong style="font-size: 14px; color: var(--text-dark);">Baris Akun (Debit & Kredit)</strong>
+                    <button type="button" onclick="AccountingApp.addJournalRow()" class="liquid-glass-pill" style="padding: 4px 12px; font-size: 12px;">
+                        + Tambah Baris
+                    </button>
+                </div>
+
+                <div style="overflow-x: auto; margin-bottom: 16px;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr style="font-size: 11px;">
+                                <th>Akun (COA)</th>
+                                <th style="width: 140px; text-align: right;">Debit (Rp)</th>
+                                <th style="width: 140px; text-align: right;">Kredit (Rp)</th>
+                                <th style="width: 40px; text-align: center;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="journalLinesTbody">
+                            <!-- Diisi dinamis oleh AccountingApp.addJournalRow() -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="voucherBalanceNotice" style="display: none; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--border-color); font-size: 12.5px; font-weight: 700; margin-bottom: 14px;"></div>
+
+                <div style="background: var(--bg-subtle); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+                    <div>Debit: <strong id="voucherSumDebit" style="color: var(--palette-green);">Rp 0</strong> &bull; Kredit: <strong id="voucherSumKredit" style="color: var(--palette-ruby);">Rp 0</strong></div>
+                    <div id="modalBalanceBadge"><span class="badge badge-lunas">Seimbang</span></div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+                    <button type="button" onclick="AccountingApp.closeJournalModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSaveJournal" class="liquid-glass-pill active" style="padding: 8px 24px;">
+                        💾 Simpan Entri Jurnal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================
+         MODAL TAMBAH AKUN COA BARU
+         ======================================================== -->
+    <div class="modal" id="coaModal">
+        <div class="modal-content liquid-glass-card" style="max-width: 480px; padding: 28px; border-radius: 24px; border: 1.5px solid var(--border-color);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="font-family: var(--font-heading); font-size: 19px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                    Tambah Akun COA Baru
+                </h3>
+                <button type="button" onclick="AccountingApp.closeCoaModal()" class="liquid-glass-pill" style="padding: 4px 10px; font-size: 13px;">✕</button>
+            </div>
+
+            <form id="coaModalForm" onsubmit="event.preventDefault(); AccountingApp.saveCOA();">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Kode Akun <span style="color: #ef4444;">*</span></label>
+                    <input type="text" id="coaKode" class="form-control" placeholder="Contoh: 11110001 atau 513" style="border-radius: 12px; font-family: monospace;" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Nama Akun <span style="color: #ef4444;">*</span></label>
+                    <input type="text" id="coaNama" class="form-control" placeholder="Contoh: Beban Servis Ampli & AC" style="border-radius: 12px;" required>
+                </div>
+
+                <div class="form-grid-2" style="gap: 12px;">
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 700;">Klasifikasi Tipe <span style="color: #ef4444;">*</span></label>
+                        <select id="coaTipe" class="form-control" style="border-radius: 12px;">
+                            <option value="asset">Aset (Harta)</option>
+                            <option value="liability">Liabilitas (Kewajiban)</option>
+                            <option value="equity">Ekuitas (Modal)</option>
+                            <option value="revenue">Pendapatan (Revenue)</option>
+                            <option value="expense">Beban (Biaya Operasional)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 700;">Saldo Normal <span style="color: #ef4444;">*</span></label>
+                        <select id="coaSaldo" class="form-control" style="border-radius: 12px;">
+                            <option value="debit">Debit</option>
+                            <option value="credit">Kredit</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+                    <button type="button" onclick="AccountingApp.closeCoaModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
+                        Batal
+                    </button>
+                    <button type="submit" class="liquid-glass-pill active" style="padding: 8px 24px;">
+                        💾 Simpan Akun
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================
+         MODAL IMPOR BAGAN AKUN (COA) DARI EXCEL
+         ======================================================== -->
+    <div class="modal" id="coaImportModal">
+        <div class="modal-content liquid-glass-card" style="max-width: 680px; padding: 28px; border-radius: 24px; border: 1.5px solid var(--border-color); max-height: 90vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="font-family: var(--font-heading); font-size: 19px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                    📥 Impor Bagan Akun dari File Excel (.xls / .xlsx)
+                </h3>
+                <button type="button" onclick="AccountingApp.closeCoaImportModal()" class="liquid-glass-pill" style="padding: 4px 10px; font-size: 13px;">✕</button>
+            </div>
+
+            <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">
+                Unggah spreadsheet Excel yang berisi kolom: <strong>Kode</strong>, <strong>Nama Akun</strong>, <strong>Jenis</strong>, dan <strong>Aktifkan Rekonsiliasi</strong>.
+                Atau unduh template terlebih dahulu.
+            </div>
+
+            <!-- Drop Zone Area -->
+            <div id="coaDropZone" class="import-dropzone" style="border: 2px dashed var(--border-color); border-radius: 16px; padding: 28px 20px; text-align: center; background: var(--bg-subtle); cursor: pointer; margin-bottom: 16px;" onclick="document.getElementById('coaFileInput').click()">
+                <div style="font-size: 32px; margin-bottom: 8px;">📊</div>
+                <strong style="color: var(--text-dark); display: block; font-size: 14px;">Tarik & lepaskan file Excel di sini</strong>
+                <span style="font-size: 12px; color: var(--text-muted);">atau klik untuk mencari file (.xls / .xlsx)</span>
+                <input type="file" id="coaFileInput" accept=".xls,.xlsx" style="display: none;" onchange="AccountingApp.handleCoaFileSelect(event)">
+                <div id="coaSelectedFileInfo" style="margin-top: 10px; font-size: 12px; color: var(--primary); font-weight: 700;"></div>
+            </div>
+
+            <!-- Preview Area -->
+            <div id="coaImportPreviewArea" style="display: none; margin-bottom: 18px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="font-size: 13px; color: var(--text-dark);">Pratinjau Data Akun</strong>
+                    <span id="coaValidCountBadge" class="badge badge-lunas" style="font-size: 11px;">0 Akun Siap Diimpor</span>
+                </div>
+                <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 12px;">
+                    <table class="table" style="margin: 0; font-size: 12px;">
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>Nama Akun</th>
+                                <th>Jenis</th>
+                                <th>Rekonsiliasi</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="coaPreviewTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font-size: 12.5px;">
+                <input type="checkbox" id="coaUpsertOption" checked style="accent-color: #E8226C; width: 16px; height: 16px;">
+                <label for="coaUpsertOption" style="color: var(--text-dark); cursor: pointer;">
+                    Perbarui akun jika kode sudah ada sebelumnya (Upsert mode)
+                </label>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <button type="button" onclick="AccountingApp.downloadCOATemplate()" class="liquid-glass-pill" style="padding: 8px 14px; font-size: 12px;">
+                    📄 Unduh Template Excel
+                </button>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" onclick="AccountingApp.closeCoaImportModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
+                        Batal
+                    </button>
+                    <button type="button" id="btnSubmitImportCoa" onclick="AccountingApp.submitImportCOA()" class="liquid-glass-pill active" style="padding: 8px 22px;" disabled>
+                        🚀 Masukkan ke Bagan Akun
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../js/auth.js"></script>
+    <script src="../js/accounting.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            AccountingApp.init();
+        });
+    </script>
+</body>
+</html>

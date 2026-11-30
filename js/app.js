@@ -1,0 +1,649 @@
+/**
+ * ========================================================
+ * CLIENT APP CONTROLLER - SINGGAH SANA MUSIK
+ * Menangani Katalog Studio, Alat, Booking Realtime & WA
+ * Terhubung 100% ke Cloud Supabase / Node.js API
+ * ========================================================
+ */
+
+const App = {
+    items: [],
+    selectedItemId: 1,
+
+    async init() {
+        if (window.Auth) {
+            await Auth.checkSession();
+        }
+        await this.loadItems();
+        this.setDefaultDateTime();
+        this.bindEvents();
+        this.calculateTotal();
+    },
+
+    toggleMobileNav() {
+        const nav = document.getElementById('publicNav');
+        const btn = document.getElementById('mobileMenuBtn');
+        if (!nav) return;
+        const isOpen = nav.classList.toggle('mobile-open');
+        if (btn) {
+            btn.textContent = isOpen ? '✕' : '☰';
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+    },
+
+    closeMobileNav() {
+        const nav = document.getElementById('publicNav');
+        const btn = document.getElementById('mobileMenuBtn');
+        if (nav) nav.classList.remove('mobile-open');
+        if (btn) {
+            btn.textContent = '☰';
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    },
+
+    formatRupiah(num) {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(num || 0);
+    },
+
+    resolvePhoto(url, fallback) {
+        if (!url) return fallback;
+        if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+            return url;
+        }
+        return url.replace(/^\/+/, '');
+    },
+
+    // 1. MEMUAT DATA DARI API
+    async loadItems() {
+        const studioContainer = document.getElementById('studiosContainer');
+        const gearsContainer = document.getElementById('gearsContainer');
+
+        try {
+            const apiUrl = window.resolveApi ? window.resolveApi('api/items.php?action=list') : 'api/items.php?action=list';
+            const res = await fetch(apiUrl);
+            const result = await res.json();
+            if (result.status === 'success' && Array.isArray(result.data) && result.data.length > 0) {
+                this.items = result.data;
+            } else {
+                throw new Error(result.message || 'Data inventaris kosong');
+            }
+        } catch (e) {
+            console.warn('Gagal memuat katalog dari API, menggunakan data cadangan lokal:', e);
+            // Cadangan data jika API belum siap
+            this.items = [
+                { id: 1, tipe: 'studio', nama: 'Studio 1 - VIP Rehearsal & Recording', harga: 60000, status: 'tersedia', deskripsi: 'Studio kedap suara ber-AC full akustik dengan drum Tama Silverstar, ampli Marshall & Ampeg, mic condenser & dyn.', gambar: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80' },
+                { id: 2, tipe: 'studio', nama: 'Studio 2 - Regular Band Rehearsal', harga: 45000, status: 'tersedia', deskripsi: 'Ruang latihan band 4-6 musisi dengan drum Pearl Export, amplifier gitar Fender & Laney, bass cabinet.', gambar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80' },
+                { id: 3, tipe: 'studio', nama: 'Studio 3 - Acoustic & Podcasting Space', harga: 35000, status: 'tersedia', deskripsi: 'Ruang rekaman akustik & podcast untuk solois/konten kreator dengan 4 mic Shure SM7B dan audio interface Rode.', gambar: 'https://images.unsplash.com/photo-1598653222000-6b7b7a552625?w=600&q=80' },
+                { id: 4, tipe: 'alat', nama: 'Drum Kit Tama Superstar Classic Maple', harga: 25000, status: 'tersedia', deskripsi: 'Full set 5-piece drum dengan cymbal Zildjian Planet Z set & double pedal Tama Iron Cobra.', gambar: 'https://images.unsplash.com/photo-1543443374-b6fe10a6ab7b?w=600&q=80' },
+                { id: 5, tipe: 'alat', nama: 'Gitar Head & Cabinet Marshall JCM 900', harga: 20000, status: 'tersedia', deskripsi: 'Head amp tabung legendaris dengan cabinet 4x12 Marshall 1960A untuk karakter distorsi tajam.', gambar: 'https://images.unsplash.com/photo-1558098329-a11cff621064?w=600&q=80' },
+                { id: 6, tipe: 'alat', nama: 'Bass Amplifier Ampeg BA-210 V2 450W', harga: 20000, status: 'tersedia', deskripsi: 'Ampli bass punchy berkarakter solid-state dengan teknologi Scrambler overdrive.', gambar: 'https://images.unsplash.com/photo-1516924962500-2b4b3b99ea02?w=600&q=80' },
+                { id: 7, tipe: 'alat', nama: 'Keyboard Synthesizer Roland XPS-10', harga: 25000, status: 'tersedia', deskripsi: 'Keyboard workstation panggung dengan ribuan sound akustik, string, synth, dan rhythm pads.', gambar: 'https://images.unsplash.com/photo-1514119412350-e174d90d280e?w=600&q=80' },
+                { id: 8, tipe: 'alat', nama: 'Mic Wireless Set Shure GLXD4 Dual', harga: 15000, status: 'tersedia', deskripsi: '2 unit mic wireless UHF anti-interferensi untuk vokal panggung dan MC studio.', gambar: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&q=80' }
+            ];
+        }
+
+        this.currentCategory = 'all';
+        this.renderCatalog();
+        this.renderConsoleDeck();
+        this.populateBookingDropdown();
+    },
+
+    // Filter Kategori Katalog
+    filterCategory(category) {
+        this.currentCategory = category;
+        document.querySelectorAll('.filter-pill').forEach(pill => {
+            const cat = pill.getAttribute('data-category') || 'all';
+            if (cat === category) {
+                pill.classList.add('active');
+            } else {
+                pill.classList.remove('active');
+            }
+        });
+        this.renderCatalog();
+    },
+
+    // Render Gabungan / Terfilter dengan Karakteristik DKV Musik
+    renderCatalog() {
+        const studiosContainer = document.getElementById('studiosContainer');
+        const gearsContainer = document.getElementById('gearsContainer');
+        const studiosSection = document.getElementById('studiosSection');
+        const gearsSection = document.getElementById('gearsSection');
+
+        const cat = this.currentCategory;
+
+        // Render Studios
+        if (studiosContainer) {
+            const studios = this.items.filter(i => i.tipe === 'studio');
+            const showStudios = (cat === 'all' || cat === 'studio');
+            if (studiosSection) studiosSection.style.display = showStudios ? 'block' : 'none';
+
+            if (studios.length === 0) {
+                studiosContainer.innerHTML = '<p style="color: var(--text-muted); text-align: center; grid-column: 1/-1;">Belum ada studio musik yang terdaftar.</p>';
+            } else {
+                studiosContainer.innerHTML = studios.map(s => {
+                    const priceDaily = this.formatRupiah(s.harga * 24);
+                    return `
+                        <div class="item-card">
+                            <div style="position: relative;">
+                                <img src="${this.resolvePhoto(s.gambar, 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80')}" 
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80';"
+                                     alt="${s.nama}" 
+                                     class="item-card-image">
+                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); backdrop-filter: blur(8px); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
+                                    <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
+                                    READY / ON-AIR
+                                </span>
+                            </div>
+                            <div class="item-card-body">
+                                <div>
+                                    <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                                        <span class="item-badge item-badge-studio">Ruang Studio</span>
+                                        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">55dB Soundproof</span>
+                                    </div>
+                                    <h3 class="item-title">${s.nama}</h3>
+                                    <p class="item-desc">${s.deskripsi || 'Studio musik profesional dengan perlengkapan lengkap siap pakai.'}</p>
+                                </div>
+                                <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 10px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
+                                        <div>
+                                            <div class="item-price">${this.formatRupiah(s.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
+                                            <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
+                                        </div>
+                                        <button onclick="App.selectForBooking(${s.id})" class="btn btn-sm">
+                                            ⚡ Pesan Studio
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Render Gears (Alat Musik)
+        if (gearsContainer) {
+            const gears = this.items.filter(i => {
+                if (cat === 'all') return i.tipe === 'alat';
+                if (cat === 'studio') return false;
+                if (cat === 'ampli') return i.nama.toLowerCase().includes('marshall') || i.nama.toLowerCase().includes('ampeg') || i.nama.toLowerCase().includes('head');
+                if (cat === 'drum') return i.nama.toLowerCase().includes('drum');
+                if (cat === 'audio') return i.nama.toLowerCase().includes('mic') || i.nama.toLowerCase().includes('roland') || i.nama.toLowerCase().includes('keyboard');
+                return i.tipe === 'alat';
+            });
+
+            const showGears = (cat !== 'studio');
+            if (gearsSection) gearsSection.style.display = showGears ? 'block' : 'none';
+
+            if (gears.length === 0) {
+                gearsContainer.innerHTML = '<p style="color: var(--text-muted); text-align: center; grid-column: 1/-1;">Tidak ada peralatan yang cocok dengan filter yang dipilih.</p>';
+            } else {
+                gearsContainer.innerHTML = gears.map(g => {
+                    const priceDaily = this.formatRupiah(g.harga * 24);
+                    return `
+                        <div class="item-card">
+                            <div style="position: relative;">
+                                <img src="${this.resolvePhoto(g.gambar, 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80')}" 
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80';"
+                                     alt="${g.nama}" 
+                                     class="item-card-image">
+                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); backdrop-filter: blur(8px); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800;">
+                                    INSTRUMEN
+                                </span>
+                            </div>
+                            <div class="item-card-body">
+                                <div>
+                                    <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                                        <span class="item-badge item-badge-alat">Backline Gear</span>
+                                        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">Original Unit</span>
+                                    </div>
+                                    <h3 class="item-title">${g.nama}</h3>
+                                    <p class="item-desc">${g.deskripsi || 'Instrumen berkualitas terawat untuk latihan maupun perform panggung.'}</p>
+                                </div>
+                                <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 10px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
+                                        <div>
+                                            <div class="item-price">${this.formatRupiah(g.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
+                                            <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
+                                        </div>
+                                        <button onclick="App.selectForBooking(${g.id})" class="btn btn-sm btn-outline">
+                                            🎸 Sewa Alat
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+    },
+
+    // Render Preview di Live Console Deck Hero
+    renderConsoleDeck() {
+        const consoleList = document.getElementById('consoleRoomList');
+        if (!consoleList) return;
+
+        const studios = this.items.filter(i => i.tipe === 'studio');
+        consoleList.innerHTML = studios.map((s, idx) => `
+            <div class="console-room-item" onclick="App.selectForBooking(${s.id})" style="cursor: pointer;" title="Klik untuk langsung pilih ${s.nama}">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 28px; height: 28px; border-radius: 6px; background: #E8226C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; box-shadow: 0 4px 10px rgba(232, 34, 108, 0.35);">
+                        0${idx + 1}
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-dark); display: block; font-size: 13px;">${s.nama.split(' - ')[0]}</strong>
+                        <span style="font-size: 11px; color: var(--text-muted);">${s.nama.split(' - ')[1] || 'Studio'}</span>
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <span style="font-size: 13px; font-weight: 800; color: var(--accent-cyan); font-family: 'Outfit', sans-serif;">
+                        ${this.formatRupiah(s.harga)}<small style="color: var(--text-muted);">/jam</small>
+                    </span>
+                    <span style="display: block; font-size: 10px; color: var(--success); font-weight: 700;">● READY</span>
+                </div>
+            </div>
+        `).join('');
+    },
+
+    // 4. POPULASI DROPDOWN FORM BOOKING DARI DATABASE
+    populateBookingDropdown() {
+        const select = document.getElementById('bookingItemSelect');
+        if (!select) return;
+
+        select.innerHTML = this.items.map(i => `
+            <option value="${i.id}" data-harga="${i.harga}" ${i.id == this.selectedItemId ? 'selected' : ''}>
+                [${(i.tipe || 'studio').toUpperCase()}] ${i.nama} - ${this.formatRupiah(i.harga)}/jam
+            </option>
+        `).join('');
+    },
+
+    // Pilih Chip Durasi Cepat
+    selectDurationChip(val) {
+        const durationSelect = document.getElementById('bookingDuration');
+        if (durationSelect) {
+            durationSelect.value = val;
+            const customContainer = document.getElementById('customDurationContainer');
+            if (val === 'custom') {
+                if (customContainer) customContainer.style.display = 'block';
+                const customValInput = document.getElementById('customDurationValue');
+                if (customValInput) customValInput.focus();
+            } else {
+                if (customContainer) customContainer.style.display = 'none';
+            }
+        }
+
+        // Update active chip
+        document.querySelectorAll('.duration-chip').forEach(chip => {
+            const chipVal = chip.getAttribute('data-value');
+            if (chipVal === String(val)) {
+                chip.classList.add('active');
+            } else {
+                chip.classList.remove('active');
+            }
+        });
+
+        this.calculateTotal();
+    },
+
+    // Pilih item langsung dan scroll ke form
+    selectForBooking(itemId) {
+        this.selectedItemId = itemId;
+        const select = document.getElementById('bookingItemSelect');
+        if (select) select.value = itemId;
+        this.calculateTotal();
+
+        const formSection = document.getElementById('bookingSection');
+        if (formSection) {
+            formSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    },
+
+    // Set tanggal hari ini dan jam default
+    setDefaultDateTime() {
+        const dateInput = document.getElementById('bookingDate');
+        if (dateInput && !dateInput.value) {
+            const today = new Date().toISOString().slice(0, 10);
+            dateInput.value = today;
+        }
+
+        const timeInput = document.getElementById('bookingTime');
+        if (timeInput && !timeInput.value) {
+            timeInput.value = '14:00';
+        }
+    },
+
+    bindEvents() {
+        const itemSelect = document.getElementById('bookingItemSelect');
+        if (itemSelect) {
+            itemSelect.addEventListener('change', () => this.calculateTotal());
+        }
+
+        const durationSelect = document.getElementById('bookingDuration');
+        const customContainer = document.getElementById('customDurationContainer');
+        const customValInput = document.getElementById('customDurationValue');
+        const customUnitSelect = document.getElementById('customDurationUnit');
+
+        if (durationSelect) {
+            durationSelect.addEventListener('change', () => {
+                if (durationSelect.value === 'custom') {
+                    if (customContainer) customContainer.style.display = 'block';
+                    if (customValInput) customValInput.focus();
+                } else {
+                    if (customContainer) customContainer.style.display = 'none';
+                }
+
+                // Sync chip active
+                document.querySelectorAll('.duration-chip').forEach(chip => {
+                    const chipVal = chip.getAttribute('data-value');
+                    if (chipVal === durationSelect.value) {
+                        chip.classList.add('active');
+                    } else {
+                        chip.classList.remove('active');
+                    }
+                });
+
+                this.calculateTotal();
+            });
+        }
+
+        if (customValInput) {
+            customValInput.addEventListener('input', () => this.calculateTotal());
+            customValInput.addEventListener('change', () => this.calculateTotal());
+        }
+
+        if (customUnitSelect) {
+            customUnitSelect.addEventListener('change', () => this.calculateTotal());
+        }
+
+        const dateInput = document.getElementById('bookingDate');
+        const timeInput = document.getElementById('bookingTime');
+        if (dateInput) dateInput.addEventListener('change', () => this.checkConflict());
+        if (timeInput) timeInput.addEventListener('change', () => this.checkConflict());
+
+        // Binding submit booking
+        const bookingForm = document.getElementById('bookingForm');
+        if (bookingForm) {
+            bookingForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.submitBooking();
+            });
+        }
+
+        // Auto-tutup menu mobile saat item navigasi ditekan atau kembali ke desktop
+        const publicNav = document.getElementById('publicNav');
+        if (publicNav) {
+            publicNav.querySelectorAll('a, button').forEach(el => {
+                el.addEventListener('click', () => this.closeMobileNav());
+            });
+        }
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900) {
+                this.closeMobileNav();
+            }
+        });
+    },
+
+    // 5. HELPER MENGHITUNG DURASI AKTIF (JAM, HARI, ATAU KUSTOM TULIS SENDIRI)
+    getEffectiveDuration() {
+        const durationSelect = document.getElementById('bookingDuration');
+        if (!durationSelect) return { hours: 2, label: '2 Jam', isDaily: false };
+
+        const val = durationSelect.value;
+        if (val === 'custom') {
+            const customValInput = document.getElementById('customDurationValue');
+            const customUnitSelect = document.getElementById('customDurationUnit');
+            const count = Math.max(1, parseInt(customValInput ? customValInput.value : 1, 10) || 1);
+            const unit = customUnitSelect ? customUnitSelect.value : 'hari';
+
+            if (unit === 'hari') {
+                const hours = count * 24;
+                return {
+                    hours: hours,
+                    days: count,
+                    unit: 'hari',
+                    isDaily: true,
+                    label: `${count} Hari (${hours} Jam)`
+                };
+            } else {
+                return {
+                    hours: count,
+                    days: 0,
+                    unit: 'jam',
+                    isDaily: count >= 24,
+                    label: `${count} Jam`
+                };
+            }
+        }
+
+        const hours = parseInt(val, 10) || 2;
+        if (hours === 24) return { hours: 24, days: 1, unit: 'hari', isDaily: true, label: '1 Hari (24 Jam)' };
+        if (hours === 48) return { hours: 48, days: 2, unit: 'hari', isDaily: true, label: '2 Hari (48 Jam)' };
+        if (hours === 72) return { hours: 72, days: 3, unit: 'hari', isDaily: true, label: '3 Hari (72 Jam)' };
+        return { hours: hours, days: 0, unit: 'jam', isDaily: false, label: `${hours} Jam` };
+    },
+
+    // 6. KALKULASI TOTAL BIAYA WAKTU NYATA
+    calculateTotal() {
+        const itemSelect = document.getElementById('bookingItemSelect');
+        if (!itemSelect) return;
+
+        const selectedOption = itemSelect.selectedIndex >= 0 ? itemSelect.options[itemSelect.selectedIndex] : null;
+        const ratePerHour = selectedOption ? parseFloat(selectedOption.getAttribute('data-harga') || 0) : 60000;
+        
+        const eff = this.getEffectiveDuration();
+        const roomTotal = ratePerHour * eff.hours;
+
+        // Add-ons
+        let extraTotal = 0;
+        document.querySelectorAll('input[name="bookingAddons"]:checked').forEach(cb => {
+            extraTotal += parseFloat(cb.getAttribute('data-harga') || 25000);
+        });
+
+        const grandTotal = roomTotal + extraTotal;
+
+        // Update tampilan kalkulator
+        const calcItemName = document.getElementById('calcItemName');
+        const calcDuration = document.getElementById('calcDuration');
+        const calcItemTotal = document.getElementById('calcItemTotal');
+        const calcExtraTotal = document.getElementById('calcExtraTotal');
+        const calcGrandTotal = document.getElementById('calcGrandTotal');
+
+        if (calcItemName) {
+            calcItemName.textContent = selectedOption ? selectedOption.text.split(' - ')[0] : 'Sewa Studio Musik';
+        }
+        if (calcDuration) calcDuration.textContent = eff.label;
+        if (calcItemTotal) calcItemTotal.textContent = this.formatRupiah(roomTotal);
+        if (calcExtraTotal) calcExtraTotal.textContent = this.formatRupiah(extraTotal);
+        if (calcGrandTotal) calcGrandTotal.textContent = this.formatRupiah(grandTotal);
+
+        this.checkConflict();
+    },
+
+    // 7. DETEKSI BENTROK JADWAL VIA API
+    async checkConflict() {
+        const itemSelect = document.getElementById('bookingItemSelect');
+        const dateInput = document.getElementById('bookingDate');
+        const timeInput = document.getElementById('bookingTime');
+        const conflictStatusEl = document.getElementById('calcConflictStatus');
+
+        if (!itemSelect || !dateInput || !timeInput || !conflictStatusEl) return;
+
+        const itemId = itemSelect.value;
+        const date = dateInput.value;
+        const startTime = timeInput.value;
+        const eff = this.getEffectiveDuration();
+        const duration = eff.hours;
+
+        if (!itemId || !date || !startTime) return;
+
+        try {
+            const url = window.resolveApi 
+                ? window.resolveApi(`api/bookings.php?action=check_conflict&item_id=${itemId}&date=${date}&start_time=${startTime}&duration=${duration}`)
+                : `api/bookings.php?action=check_conflict&item_id=${itemId}&date=${date}&start_time=${startTime}&duration=${duration}`;
+            const res = await fetch(url);
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                if (result.conflict) {
+                    conflictStatusEl.innerHTML = `
+                        <div style="padding: 10px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.16); border: 1.5px solid rgba(239, 68, 68, 0.4); color: #EF4444; font-size: 12px; margin-top: 10px; font-weight: 600;">
+                            ⚠️ <strong>Jadwal Bentrok:</strong> ${result.message}
+                        </div>
+                    `;
+                } else {
+                    conflictStatusEl.innerHTML = `
+                        <div style="padding: 8px 10px; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(16, 185, 129, 0.4); color: #10B981; font-size: 12px; margin-top: 10px; font-weight: 600;">
+                            ✅ <strong>Jadwal Kosong:</strong> Siap untuk dipesan.
+                        </div>
+                    `;
+                }
+            }
+        } catch (e) {
+            console.warn('Gagal cek jadwal bentrok:', e);
+        }
+    },
+
+    // 8. SUBMIT BOOKING KE DATABASE & REDIRECT KE WA
+    async submitBooking() {
+        const form = document.getElementById('bookingForm');
+        if (!form) return;
+
+        const btnSubmit = document.getElementById('btnSubmitBooking');
+        const origText = btnSubmit ? btnSubmit.innerHTML : 'Kirim';
+        if (btnSubmit) {
+            btnSubmit.innerHTML = 'Menyimpan ke Database...';
+            btnSubmit.disabled = true;
+        }
+
+        const formData = new FormData(form);
+
+        // Kumpulkan list addons dan total biaya
+        const addonNames = [];
+        let extraTotal = 0;
+        document.querySelectorAll('input[name="bookingAddons"]:checked').forEach(cb => {
+            addonNames.push(cb.value);
+            extraTotal += parseFloat(cb.getAttribute('data-harga') || 25000);
+        });
+        formData.append('extra_items', addonNames.join(', '));
+
+        const itemSelect = document.getElementById('bookingItemSelect');
+        const selectedOption = itemSelect && itemSelect.selectedIndex >= 0 ? itemSelect.options[itemSelect.selectedIndex] : null;
+        const ratePerHour = selectedOption ? parseFloat(selectedOption.getAttribute('data-harga') || 0) : 60000;
+        
+        const eff = this.getEffectiveDuration();
+        const grandTotal = (ratePerHour * eff.hours) + extraTotal;
+        formData.set('duration_hours', eff.hours);
+        formData.set('total_price', grandTotal);
+
+        try {
+            const apiUrl = window.resolveApi ? window.resolveApi('api/bookings.php?action=create') : 'api/bookings.php?action=create';
+            const res = await fetch(apiUrl, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                alert(`Pemesanan Berhasil!\nNo. Invoice: ${result.invoice_code}\nDurasi: ${eff.label}\nTotal Biaya: ${this.formatRupiah(result.total_price)}\n\nSistem akan mengarahkan ke WhatsApp untuk konfirmasi pesanan.`);
+                
+                // Buka WhatsApp konfirmasi langsung ke nomor +62 812-2675-9891
+                if (result.wa_url) {
+                    window.open(result.wa_url, '_blank');
+                } else {
+                    window.open('https://wa.me/6281226759891', '_blank');
+                }
+
+                form.reset();
+                const customContainer = document.getElementById('customDurationContainer');
+                if (customContainer) customContainer.style.display = 'none';
+                this.setDefaultDateTime();
+                this.calculateTotal();
+            } else {
+                alert(result.message || 'Gagal menyimpan pesanan.');
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Terjadi kesalahan koneksi saat menyimpan data ke database.');
+        } finally {
+            if (btnSubmit) {
+                btnSubmit.innerHTML = origText;
+                btnSubmit.disabled = false;
+            }
+        }
+    },
+
+    // 8. FITUR CEK BOOKING SAYA
+    openCheckBookingModal() {
+        this.closeMobileNav();
+        const modal = document.getElementById('checkBookingModal');
+        if (modal) modal.classList.add('active');
+    },
+
+    closeCheckBookingModal() {
+        const modal = document.getElementById('checkBookingModal');
+        if (modal) modal.classList.remove('active');
+    },
+
+    async searchBooking() {
+        const keyword = document.getElementById('searchBookingInput')?.value.trim();
+        const resultContainer = document.getElementById('checkBookingResult');
+        const esc = window.escapeHtml || (s => String(s || '').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c])));
+        if (!keyword || keyword.length < 6 || !resultContainer) {
+            alert('Masukkan minimal 6 karakter nomor WhatsApp atau kode invoice Anda!');
+            return;
+        }
+
+        resultContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Mencari data di database...</p>';
+
+        try {
+            const apiUrl = window.resolveApi 
+                ? window.resolveApi(`api/bookings.php?action=list&search=${encodeURIComponent(keyword)}`)
+                : `api/bookings.php?action=list&search=${encodeURIComponent(keyword)}`;
+            const res = await fetch(apiUrl, { headers: window.Auth ? Auth.getAuthHeaders() : {} });
+            const result = await res.json();
+
+            if (result.status === 'success' && result.data.length > 0) {
+                resultContainer.innerHTML = result.data.map(b => {
+                    const durText = b.duration_hours >= 24 
+                        ? `${Math.floor(b.duration_hours / 24)} Hari` + (b.duration_hours % 24 > 0 ? ` ${b.duration_hours % 24} Jam` : '')
+                        : `${b.duration_hours || 2} Jam`;
+
+                    return `
+                    <div style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px; border: 1px solid var(--border-color);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <strong style="color: var(--primary-dark); font-size: 13px;">${esc(b.invoice_code)}</strong>
+                            <span class="badge ${b.payment_status === 'Lunas' ? 'badge-lunas' : 'badge-dp'}">${esc(b.payment_status)}</span>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-dark);">
+                            <p><strong>Layanan:</strong> ${esc(b.item_name)}</p>
+                            <p><strong>Durasi & Jadwal:</strong> ${esc(durText)} &bull; ${esc(b.booking_date)} (${esc(b.start_time)} - ${esc(b.end_time)} WIB)</p>
+                            <p><strong>Total:</strong> ${this.formatRupiah(b.total_price)}</p>
+                            <p><strong>Status Sewa:</strong> <span class="badge badge-info">${esc(b.booking_status)}</span></p>
+                        </div>
+                    </div>
+                `;
+                }).join('');
+            } else {
+                resultContainer.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">
+                        Data jadwal tidak ditemukan dengan kata kunci "${esc(keyword)}". Pastikan nomor HP atau nomor invoice sudah benar.
+                    </div>
+                `;
+            }
+        } catch (e) {
+            resultContainer.innerHTML = '<p style="color: #ef4444; text-align: center;">Gagal menghubungi database.</p>';
+        }
+    }
+};
+
+window.App = App;
+
+document.addEventListener('DOMContentLoaded', () => {
+    App.init();
+});

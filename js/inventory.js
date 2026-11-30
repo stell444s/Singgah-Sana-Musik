@@ -1,0 +1,422 @@
+/**
+ * ========================================================
+ * INVENTORY CONTROLLER - SINGGAH SANA MUSIK
+ * CRUD Alat Musik & Studio Musik di Database Supabase
+ * ========================================================
+ */
+
+const InventoryApp = {
+    items: [],
+    currentFilter: 'all',
+    searchKeyword: '',
+    selectedFile: null,
+
+    async init() {
+        if (window.Auth) {
+            const user = await Auth.requireAdmin();
+            if (!user) return;
+        }
+        await this.loadItems();
+        this.bindEvents();
+    },
+
+    formatRupiah(num) {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(num || 0);
+    },
+
+    resolvePhoto(url) {
+        if (!url) return 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80';
+        if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+            return url;
+        }
+        const clean = url.replace(/^\/+/, '');
+        return `../${clean}`;
+    },
+
+    async loadItems() {
+        const tbody = document.getElementById('inventoryTableBody');
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 20px;">Memuat data inventaris...</td></tr>';
+        }
+
+        try {
+            let endpoint = 'api/items.php?action=list';
+            if (this.currentFilter !== 'all') endpoint += `&tipe=${this.currentFilter}`;
+            if (this.searchKeyword) endpoint += `&search=${encodeURIComponent(this.searchKeyword)}`;
+
+            const url = window.resolveApi ? window.resolveApi(endpoint) : `../${endpoint}`;
+            const res = await fetch(url);
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                this.items = result.data;
+                this.renderTable();
+                this.updateMetrics();
+            }
+        } catch (e) {
+            console.error('Gagal memuat inventaris:', e);
+            if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444;">Gagal menghubungi database.</td></tr>';
+        }
+    },
+
+    updateMetrics() {
+        const totalCount = this.items.length;
+        const totalStudios = this.items.filter(i => i.tipe === 'studio').length;
+        const totalGears = this.items.filter(i => i.tipe === 'alat').length;
+        const totalReady = this.items.filter(i => i.status === 'tersedia').length;
+
+        const elTotal = document.getElementById('metricTotalItems');
+        const elStudios = document.getElementById('metricTotalStudios');
+        const elGears = document.getElementById('metricTotalGears');
+        const elReady = document.getElementById('metricTotalReady');
+
+        if (elTotal) elTotal.textContent = `${totalCount} Unit`;
+        if (elStudios) elStudios.textContent = `${totalStudios} Studio`;
+        if (elGears) elGears.textContent = `${totalGears} Alat`;
+        if (elReady) elReady.textContent = `${totalReady} Siap`;
+    },
+
+    setFilter(filterName, btnEl) {
+        this.currentFilter = filterName;
+        document.querySelectorAll('.filter-pill-btn, [data-filter]').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        this.loadItems();
+    },
+
+    renderTable() {
+        const tbody = document.getElementById('inventoryTableBody');
+        if (!tbody) return;
+
+        if (this.items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">Tidak ada data unit/alat yang cocok.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = this.items.map((item) => `
+            <tr>
+                <td>
+                    <img src="${this.resolvePhoto(item.gambar)}" 
+                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80';"
+                         alt="${item.nama}" 
+                         style="width: 52px; height: 52px; object-fit: cover; border-radius: var(--radius-sm); border: 1.5px solid var(--border-color); background: var(--bg-subtle);">
+                </td>
+                <td>
+                    <strong style="color: var(--text-dark); font-size: 14px;">${item.nama}</strong>
+                </td>
+                <td>
+                    <span class="item-badge ${item.tipe === 'studio' ? 'item-badge-studio' : 'item-badge-alat'}">
+                        ${item.tipe === 'studio' ? '🏢 Studio Room' : '🎸 Alat Musik'}
+                    </span>
+                </td>
+                <td>
+                    <strong style="color: var(--primary); font-family: monospace; font-size: 14px;">${this.formatRupiah(item.harga)}</strong><small style="color: var(--text-muted);">/jam</small>
+                </td>
+                <td>
+                    <span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="cursor: pointer;" onclick="InventoryApp.toggleStatus(${item.id}, '${item.status === 'tersedia' ? 'disewa' : 'tersedia'}')" title="Klik untuk ubah status cepat">
+                        ${item.status === 'tersedia' ? '🟢 Siap Pakai' : (item.status === 'disewa' ? '🟡 Sedang Disewa' : '🔧 Maintenance')}
+                    </span>
+                </td>
+                <td style="max-width: 260px;">
+                    <small style="color: var(--text-muted); line-height: 1.4; display: block;">${item.deskripsi || '-'}</small>
+                </td>
+                <td style="text-align: center;">
+                    <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
+                        <button type="button" onclick="InventoryApp.openEditModal(${item.id})" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" title="Ubah Data Item">
+                            ✏️ <span>Edit</span>
+                        </button>
+                        <button type="button" onclick="InventoryApp.deleteItem(${item.id})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 5px 10px; font-size: 12px;" title="Hapus Item">
+                            🗑️
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    },
+
+    bindEvents() {
+        const filterBtns = document.querySelectorAll('[data-filter]');
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                this.setFilter(btn.getAttribute('data-filter'), btn);
+            });
+        });
+
+        const searchInput = document.getElementById('searchInventoryInput');
+        if (searchInput) {
+            let debounceTimer;
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    this.searchKeyword = e.target.value.trim();
+                    this.loadItems();
+                }, 300);
+            });
+        }
+
+        const modalForm = document.getElementById('itemForm') || document.getElementById('itemModalForm');
+        if (modalForm) {
+            modalForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.saveItem();
+            });
+        }
+    },
+
+    handlePhotoFileSelect(e) {
+        return this.handleFileSelect(e);
+    },
+
+    handleFileSelect(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+            alert('File yang dipilih harus berupa file gambar (JPG, PNG, WEBP, GIF)!');
+            e.target.value = '';
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Ukuran file foto terlalu besar! Maksimal 5MB.');
+            e.target.value = '';
+            return;
+        }
+
+        this.selectedFile = file;
+
+        const previewImg = document.getElementById('previewItemPhoto') || document.getElementById('itemPhotoPreviewImg');
+        const placeholder = document.getElementById('itemPhotoPlaceholder');
+        const btnHapus = document.getElementById('btnHapusFoto');
+        const fileInfo = document.getElementById('itemPhotoFileInfo');
+        const urlInput = document.getElementById('itemGambar');
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            if (previewImg) {
+                previewImg.src = evt.target.result;
+                previewImg.style.display = 'block';
+            }
+            if (placeholder) placeholder.style.display = 'none';
+            if (btnHapus) btnHapus.style.display = 'inline-flex';
+            if (fileInfo) fileInfo.innerHTML = `<strong>${file.name}</strong> (${(file.size / 1024).toFixed(1)} KB) - Siap diunggah`;
+            if (urlInput) urlInput.value = '';
+        };
+        reader.readAsDataURL(file);
+    },
+
+    handleUrlInput(e) {
+        const val = (e.target.value || '').trim();
+        const previewImg = document.getElementById('previewItemPhoto') || document.getElementById('itemPhotoPreviewImg');
+        const placeholder = document.getElementById('itemPhotoPlaceholder');
+        const btnHapus = document.getElementById('btnHapusFoto');
+        const fileInfo = document.getElementById('itemPhotoFileInfo');
+        const fileInput = document.getElementById('itemPhotoFileInput') || document.getElementById('itemFotoFile');
+
+        if (val) {
+            this.selectedFile = null;
+            if (fileInput) fileInput.value = '';
+            if (previewImg) {
+                previewImg.src = this.resolvePhoto(val);
+                previewImg.style.display = 'block';
+            }
+            if (placeholder) placeholder.style.display = 'none';
+            if (btnHapus) btnHapus.style.display = 'inline-flex';
+            if (fileInfo) fileInfo.textContent = 'Menggunakan tautan URL eksternal.';
+        } else if (!this.selectedFile) {
+            this.clearPhoto();
+        }
+    },
+
+    clearPhoto() {
+        this.selectedFile = null;
+        const fileInput = document.getElementById('itemPhotoFileInput') || document.getElementById('itemFotoFile');
+        if (fileInput) fileInput.value = '';
+        const urlInput = document.getElementById('itemGambar');
+        if (urlInput) urlInput.value = '';
+        const previewImg = document.getElementById('previewItemPhoto') || document.getElementById('itemPhotoPreviewImg');
+        if (previewImg) {
+            previewImg.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80';
+        }
+        const placeholder = document.getElementById('itemPhotoPlaceholder');
+        if (placeholder) placeholder.style.display = 'block';
+        const btnHapus = document.getElementById('btnHapusFoto');
+        if (btnHapus) btnHapus.style.display = 'none';
+        const fileInfo = document.getElementById('itemPhotoFileInfo');
+        if (fileInfo) fileInfo.textContent = 'Format didukung: JPG, PNG, WEBP (Maks 5MB).';
+    },
+
+    openAddModal() {
+        document.getElementById('modalTitle').textContent = 'Tambah Item Baru';
+        document.getElementById('itemId').value = '';
+        document.getElementById('itemTipe').value = 'alat';
+        document.getElementById('itemNama').value = '';
+        document.getElementById('itemHarga').value = '';
+        document.getElementById('itemStatus').value = 'tersedia';
+        document.getElementById('itemDeskripsi').value = '';
+        this.clearPhoto();
+
+        const modal = document.getElementById('itemModal');
+        if (modal) modal.classList.add('active');
+    },
+
+    openEditModal(id) {
+        const item = this.items.find(i => i.id == id);
+        if (!item) return;
+
+        document.getElementById('modalTitle').textContent = 'Ubah Data Item';
+        document.getElementById('itemId').value = item.id;
+        document.getElementById('itemTipe').value = item.tipe;
+        document.getElementById('itemNama').value = item.nama;
+        document.getElementById('itemHarga').value = parseFloat(item.harga);
+        document.getElementById('itemStatus').value = item.status;
+        document.getElementById('itemDeskripsi').value = item.deskripsi || '';
+
+        this.selectedFile = null;
+        const fileInput = document.getElementById('itemPhotoFileInput') || document.getElementById('itemFotoFile');
+        if (fileInput) fileInput.value = '';
+
+        const previewImg = document.getElementById('previewItemPhoto') || document.getElementById('itemPhotoPreviewImg');
+        const placeholder = document.getElementById('itemPhotoPlaceholder');
+        const btnHapus = document.getElementById('btnHapusFoto');
+        const fileInfo = document.getElementById('itemPhotoFileInfo');
+        const urlInput = document.getElementById('itemGambar');
+
+        if (item.gambar) {
+            if (urlInput) urlInput.value = item.gambar;
+            if (previewImg) {
+                previewImg.src = this.resolvePhoto(item.gambar);
+                previewImg.style.display = 'block';
+            }
+            if (placeholder) placeholder.style.display = 'none';
+            if (btnHapus) btnHapus.style.display = 'inline-flex';
+            if (fileInfo) fileInfo.textContent = 'Foto saat ini tersimpan di sistem.';
+        } else {
+            this.clearPhoto();
+        }
+
+        const modal = document.getElementById('itemModal');
+        if (modal) modal.classList.add('active');
+    },
+
+    closeModal() {
+        const modal = document.getElementById('itemModal');
+        if (modal) modal.classList.remove('active');
+    },
+
+    async saveItem() {
+        const id = document.getElementById('itemId').value;
+        const tipe = document.getElementById('itemTipe').value;
+        const nama = document.getElementById('itemNama').value.trim();
+        const harga = document.getElementById('itemHarga').value;
+        const status = document.getElementById('itemStatus').value;
+        const deskripsi = document.getElementById('itemDeskripsi').value.trim();
+        const gambar = document.getElementById('itemGambar').value.trim();
+
+        if (!nama || !harga) {
+            alert('Nama dan tarif sewa wajib diisi!');
+            return;
+        }
+
+        const btnSimpan = document.getElementById('btnSaveItem') || document.getElementById('btnSimpanItem');
+        const origBtnText = btnSimpan ? btnSimpan.textContent : 'Simpan';
+        if (btnSimpan) {
+            btnSimpan.textContent = 'Menyimpan ke Database...';
+            btnSimpan.disabled = true;
+        }
+
+        const formData = new FormData();
+        formData.append('tipe', tipe);
+        formData.append('nama', nama);
+        formData.append('harga', harga);
+        formData.append('status', status);
+        formData.append('deskripsi', deskripsi);
+        formData.append('gambar', gambar);
+
+        if (this.selectedFile) {
+            formData.append('foto', this.selectedFile);
+        }
+
+        const action = id ? 'update' : 'add';
+        if (id) formData.append('id', id);
+
+        try {
+            const url = window.resolveApi ? window.resolveApi(`api/items.php?action=${action}`) : `../api/items.php?action=${action}`;
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: window.Auth ? Auth.getAuthHeaders() : {},
+                body: formData
+            });
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                alert(result.message);
+                this.closeModal();
+                await this.loadItems();
+            } else {
+                alert(result.message || 'Gagal menyimpan item.');
+            }
+        } catch (e) {
+            alert('Kesalahan koneksi database.');
+        } finally {
+            if (btnSimpan) {
+                btnSimpan.textContent = origBtnText;
+                btnSimpan.disabled = false;
+            }
+        }
+    },
+
+    async toggleStatus(id, newStatus) {
+        const formData = new FormData();
+        formData.append('id', id);
+        formData.append('status', newStatus);
+
+        try {
+            const url = window.resolveApi ? window.resolveApi('api/items.php?action=toggle_status') : '../api/items.php?action=toggle_status';
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: window.Auth ? Auth.getAuthHeaders() : {},
+                body: formData
+            });
+            const result = await res.json();
+            if (result.status === 'success') {
+                await this.loadItems();
+            } else {
+                alert(result.message || 'Gagal mengubah status.');
+            }
+        } catch (e) {
+            alert('Kesalahan koneksi database.');
+        }
+    },
+
+    async deleteItem(id) {
+        if (!confirm('Hapus item ini dari inventaris studio?')) return;
+        try {
+            const url = window.resolveApi ? window.resolveApi(`api/items.php?action=delete&id=${id}`) : `../api/items.php?action=delete&id=${id}`;
+            const res = await fetch(url, { 
+                method: 'POST',
+                headers: window.Auth ? Auth.getAuthHeaders() : {}
+            });
+            const result = await res.json();
+            if (result.status === 'success') {
+                alert(result.message);
+                await this.loadItems();
+            } else {
+                alert(result.message || 'Gagal menghapus item.');
+            }
+        } catch (e) {
+            alert('Kesalahan koneksi database.');
+        }
+    }
+};
+
+window.InventoryApp = InventoryApp;
+
+document.addEventListener('DOMContentLoaded', () => {
+    InventoryApp.init();
+});
+

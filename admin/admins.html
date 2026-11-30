@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Admin & Sesi - Singgah Sana Musik</title>
+    <!-- Fonts & Anti-FOUC Theme Script -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="../js/theme.js"></script>
+    <script>
+        (function() {
+            try {
+                var u = JSON.parse(localStorage.getItem('ssm_user') || 'null');
+                if (u && u.role === 'admin') {
+                    var role = u.admin_role || ((u.id === 1 || u.email === 'admin@singgahsana.com') ? 'Super Admin' : 'Admin Operasional');
+                    if (role === 'Admin Operasional' || role.toLowerCase().includes('operasional')) {
+                        alert('Akses Ditolak: Hak akses Admin Operasional tidak diizinkan membuka menu Kelola Admin & Sesi. Mengalihkan ke Dashboard...');
+                        window.location.replace('index.html');
+                    }
+                }
+            } catch(e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <div class="app-layout">
+        
+        <!-- ========================================================
+             1. SIDEBAR ADMINISTRATOR (SINGGAH SANA MUSIK)
+             ======================================================== -->
+        <aside class="sidebar" id="adminSidebar">
+            <div>
+                <!-- Brand Logo Singgah Sana Musik (1 Warna Solid Tanpa Gradasi) -->
+                <div class="sidebar-logo">
+                    <div class="brand-badge-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="sidebar-brand-title">SINGGAH SANA</div>
+                        <div class="sidebar-brand-tag">
+                            <span class="live-dot-pulse"></span>
+                            <span>STUDIO MUSIK</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigasi Menu Utama -->
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="index.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                            <span>Dashboard Utama</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="inventory.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                            <span>Inventaris Studio & Alat</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="accounting.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                            <span>Keuangan & Akuntansi</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="reports.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                            <span>Laporan Keuangan Kas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item active" id="navItemAdmins">
+                        <a href="admins.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                            <span>Kelola Admin & Sesi</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Sidebar User Profile Footer -->
+            <div class="sidebar-footer">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div id="adminAvatarInitial" style="width: 36px; height: 36px; border-radius: 50%; background: #E8226C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #FFFFFF; box-shadow: 0 4px 12px rgba(232, 34, 108, 0.4); border: 1.5px solid rgba(255, 255, 255, 0.2);">
+                            AS
+                        </div>
+                        <div style="line-height: 1.25;">
+                            <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF;" id="adminGreetingName">Admin Studio</div>
+                            <span id="adminRoleBadge" style="font-size: 10.5px; color: #10B981; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <span style="width: 5px; height: 5px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
+                                Super Admin
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <a href="../index.html" class="liquid-glass-pill" style="flex: 1; padding: 7px 10px; font-size: 11.5px; color: #CBD5E1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;" title="Lihat Website">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                        <span>Website</span>
+                    </a>
+                    <a href="javascript:void(0)" onclick="Auth.logout(true)" class="liquid-glass-pill" style="padding: 7px 12px; font-size: 11.5px; color: #FCA5A5; border-color: rgba(239, 68, 68, 0.4); display: inline-flex; align-items: center; justify-content: center; gap: 6px;" title="Keluar">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        <span>Keluar</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========================================================
+             2. MAIN CONTENT AREA
+             ======================================================== -->
+        <main class="main-content">
+            
+            <!-- Top Banner Header with Controls -->
+            <div class="admin-top-banner">
+                <div>
+                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Manajemen Admin & Sesi Aktif
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
+                        Pemantauan real-time kehadiran admin studio (online / offline heartbeat), kelola hak akses, dan cabut sesi (force logout).
+                    </p>
+                </div>
+
+                <!-- Liquid Glass Actions -->
+                <div class="pill-bar-glass">
+                    <button onclick="AdminsApp.openCreateModal()" class="liquid-glass-pill active" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>Tambah Akun Admin</span>
+                    </button>
+                    <button onclick="AdminsApp.loadAdmins(false)" class="liquid-glass-pill" title="Segarkan Data Real-time" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
+                        <span>Refresh Sesi</span>
+                    </button>
+                    <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
+                        ☀️ <span class="theme-label">Mode Terang</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Metric Cards -->
+            <div class="grid-cards">
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="document.getElementById('adminsTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat tabel akun admin">
+                    <div class="card-title">Total Administrator Terdaftar</div>
+                    <div class="card-value" id="metricTotalAdmins" style="color: var(--palette-blue);">0 Akun</div>
+                    <div class="card-desc">Super Admin & Admin Operasional</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="AdminsApp.filterSessions('online')" title="Klik untuk memfilter admin yang sedang online">
+                    <div class="card-title">Admin Sedang Online (Live)</div>
+                    <div class="card-value" id="metricOnlineAdmins" style="color: var(--palette-green);">0 Online</div>
+                    <div class="card-desc">Heartbeat aktif dalam 40 detik terakhir</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="AdminsApp.filterSessions('all')" title="Klik untuk melihat semua admin">
+                    <div class="card-title">Admin Sedang Offline</div>
+                    <div class="card-value" id="metricOfflineAdmins" style="color: var(--palette-orange);">0 Offline</div>
+                    <div class="card-desc">Tab ditutup atau sesi dicabut</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="document.getElementById('allUsersTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat data musisi / pelanggan">
+                    <div class="card-title">Total Pelanggan / Musisi</div>
+                    <div class="card-value" id="metricTotalCustomers" style="color: var(--palette-ruby);">0 Akun</div>
+                    <div class="card-desc">Pengguna terdaftar di database</div>
+                </div>
+            </div>
+
+            <!-- Live Session Monitor Cards Section -->
+            <div class="card" style="margin-bottom: 28px; padding: 24px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                            Live Presence Monitor: Sesi Aktif Administrator
+                        </h3>
+                        <p style="font-size: 12.5px; color: var(--text-muted); margin: 3px 0 0 0;">
+                            Kartu sesi mendeteksi keberadaan admin secara live via WebSocket/Heartbeat beacon. Anda dapat mengakhiri sesi (force logout) di sini.
+                        </p>
+                    </div>
+
+                    <!-- Liquid Glass Filter Buttons -->
+                    <div class="pill-bar-glass">
+                        <button id="filterBtnAll" class="liquid-glass-pill active" onclick="AdminsApp.filterSessions('all')" type="button">
+                            Semua Sesi
+                        </button>
+                        <button id="filterBtnOnline" class="liquid-glass-pill" onclick="AdminsApp.filterSessions('online')" type="button">
+                            🟢 Online Saja
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Admin Cards Grid (Diisi oleh AdminsApp.renderActiveSessions) -->
+                <div id="adminCardsGrid" class="admin-sessions-grid">
+                    <div style="text-align: center; color: var(--text-muted); padding: 24px;">Memuat sesi admin...</div>
+                </div>
+            </div>
+
+            <!-- Table 1: Daftar Akun Administrator -->
+            <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm); margin-bottom: 28px;">
+                <div class="table-filter-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Daftar Kredensial Akun Administrator
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                            Super Admin berhak mengelola akun, melihat semua kata sandi, dan mencabut sesi admin.
+                        </div>
+                    </div>
+                    <span class="badge" style="background: rgba(232, 34, 108, 0.12); color: #E8226C; border: 1px solid rgba(232, 34, 108, 0.3); font-size: 11px; padding: 4px 10px; font-weight: 700;">
+                        🔑 Akses Kredensial Super Admin
+                    </span>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="width: 45px; text-align: center;">#</th>
+                                <th>Nama & Email Admin</th>
+                                <th>Role Wewenang</th>
+                                <th>Kata Sandi</th>
+                                <th>Status Kehadiran</th>
+                                <th>Nomor WhatsApp</th>
+                                <th style="text-align: center;">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminsTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                    Memuat daftar administrator...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Table 2: Daftar Pelanggan / Musisi Terdaftar -->
+            <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div class="table-filter-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Daftar Akun Pelanggan Studio (Musisi & Band)
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                            Data member musisi terdaftar. Super Admin dapat memantau info akun dan kata sandi pelanggan.
+                        </div>
+                    </div>
+                    <span class="badge" style="background: rgba(232, 34, 108, 0.12); color: #E8226C; border: 1px solid rgba(232, 34, 108, 0.3); font-size: 11px; padding: 4px 10px; font-weight: 700;">
+                        🎸 Akun & Kredensial Musisi
+                    </span>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="width: 45px; text-align: center;">#</th>
+                                <th>Nama Pelanggan & Email</th>
+                                <th>Nomor WhatsApp</th>
+                                <th>Role / Status</th>
+                                <th>Kata Sandi</th>
+                                <th>Tanggal Daftar</th>
+                                <th style="text-align: center;">Chat WA Langsung</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allUsersTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                    Memuat daftar pelanggan...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================
+         MODAL BUAT AKUN ADMIN BARU (DENGAN VIEW PASSWORD)
+         ======================================================== -->
+    <div class="modal" id="newAdminModal">
+        <div class="modal-content liquid-glass-card" style="max-width: 480px; padding: 28px; border-radius: 24px; border: 1.5px solid var(--border-color);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="font-family: var(--font-heading); font-size: 20px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                    Tambah Akun Administrator Baru
+                </h3>
+                <button type="button" onclick="AdminsApp.closeCreateModal()" class="liquid-glass-pill" style="padding: 4px 10px; font-size: 13px;">✕</button>
+            </div>
+
+            <form id="newAdminForm" onsubmit="event.preventDefault(); AdminsApp.submitCreateAdmin();">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Nama Lengkap Admin <span style="color: #ef4444;">*</span></label>
+                    <input type="text" id="newAdminNama" class="form-control" placeholder="Contoh: Rafi Pratama" style="border-radius: 12px;" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Alamat Email Login <span style="color: #ef4444;">*</span></label>
+                    <input type="email" id="newAdminEmail" class="form-control" placeholder="nama@email.com" style="border-radius: 12px;" required autocomplete="email">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Kata Sandi (Password) <span style="color: #ef4444;">*</span></label>
+                    <div class="password-input-group">
+                        <input type="password" id="newAdminPass" class="form-control" placeholder="Minimal 6 karakter" style="border-radius: 12px;" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('newAdminPass', this)" title="Lihat kata sandi" aria-label="Lihat kata sandi">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Nomor WhatsApp Admin <span style="color: #ef4444;">*</span></label>
+                    <input type="tel" id="newAdminPhone" class="form-control" placeholder="081234567890" style="border-radius: 12px;" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Wewenang / Hak Akses</label>
+                    <select id="newAdminRole" class="form-control" style="border-radius: 12px;">
+                        <option value="Admin Operasional">Admin Operasional</option>
+                        <option value="Super Admin">Super Admin</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+                    <button type="button" onclick="AdminsApp.closeCreateModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSubmitAdmin" class="liquid-glass-pill active" style="padding: 8px 24px;">
+                        💾 Buat Akun Admin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../js/auth.js"></script>
+    <script src="../js/admins.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            AdminsApp.init();
+        });
+    </script>
+</body>
+</html>

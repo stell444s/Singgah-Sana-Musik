@@ -1,0 +1,196 @@
+/**
+ * ========================================================
+ * ACCOUNTING & ERP ROUTES - SINGGAH SANA MUSIK
+ * Double-Entry Bookkeeping, Jurnal Umum, COA, & Neraca Saldo
+ * ========================================================
+ */
+
+const express = require('express');
+const router = express.Router();
+const { db } = require('../db/supabase');
+const { requireAdmin } = require('../middleware/auth');
+
+// Seluruh endpoint Keuangan & Akuntansi ERP HANYA untuk Administrator
+router.use(requireAdmin);
+
+// List Chart of Accounts (COA)
+async function handleCOA(req, res) {
+  try {
+    const coaList = await db.getCOA();
+    return res.json({
+      status: 'success',
+      data: coaList,
+      count: coaList.length
+    });
+  } catch (err) {
+    console.error('COA error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Tambah Akun COA Baru
+async function handleAddCOA(req, res) {
+  try {
+    const { kode_akun, nama_akun, tipe_akun, saldo_normal } = req.body;
+    if (!kode_akun || !nama_akun || !tipe_akun || !saldo_normal) {
+      return res.status(400).json({ status: 'error', message: 'Semua kolom akun COA wajib diisi!' });
+    }
+
+    const newCOA = await db.createCOA({
+      kode_akun: kode_akun.trim(),
+      nama_akun: nama_akun.trim(),
+      tipe_akun,
+      saldo_normal
+    });
+
+    return res.json({
+      status: 'success',
+      message: `Akun ${newCOA.kode_akun} - ${newCOA.nama_akun} berhasil ditambahkan!`,
+      data: newCOA
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Impor Bagan Akun (COA) dari Spreadsheet Excel / JSON
+async function handleImportCOA(req, res) {
+  try {
+    let accounts = req.body.accounts;
+    if (typeof accounts === 'string') {
+      try { accounts = JSON.parse(accounts); } catch (e) {}
+    }
+    if (!accounts || !Array.isArray(accounts)) {
+      return res.status(400).json({ status: 'error', message: 'Data akun tidak valid atau kosong!' });
+    }
+
+    const upsert = req.body.upsert !== false && req.body.upsert !== 'false';
+    const result = await db.importCOA(accounts, upsert);
+
+    return res.json({
+      status: 'success',
+      message: `Berhasil mengimpor ${result.count} akun ke Bagan Akun (COA)!`,
+      count: result.count
+    });
+  } catch (err) {
+    console.error('Import COA error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// List Jurnal Umum (Header & Baris Debit/Kredit)
+async function handleJournals(req, res) {
+  try {
+    const journals = await db.getJournals();
+    return res.json({
+      status: 'success',
+      data: journals,
+      count: journals.length
+    });
+  } catch (err) {
+    console.error('Journals error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Buat Entri Jurnal Umum Manual
+async function handleCreateJournal(req, res) {
+  try {
+    let { tanggal, keterangan, lines } = req.body;
+    if (!tanggal || !keterangan) {
+      return res.status(400).json({ status: 'error', message: 'Tanggal dan keterangan jurnal wajib diisi!' });
+    }
+
+    if (typeof lines === 'string') {
+      try {
+        lines = JSON.parse(lines);
+      } catch (e) {
+        return res.status(400).json({ status: 'error', message: 'Format baris jurnal tidak valid' });
+      }
+    }
+
+    if (!Array.isArray(lines) || lines.length < 2) {
+      return res.status(400).json({ status: 'error', message: 'Jurnal minimal membutuhkan 2 baris (Debit & Kredit berpasangan)!' });
+    }
+
+    const newJournal = await db.createJournal({
+      tanggal,
+      keterangan: keterangan.trim(),
+      booking_id: null
+    }, lines);
+
+    return res.json({
+      status: 'success',
+      message: 'Jurnal umum berhasil disimpan dan dibukukan ke buku besar!',
+      data: newJournal
+    });
+  } catch (err) {
+    console.error('Create journal error:', err);
+    return res.status(400).json({ status: 'error', message: err.message });
+  }
+}
+
+// Neraca Saldo (Trial Balance)
+async function handleTrialBalance(req, res) {
+  try {
+    const tb = await db.getTrialBalance();
+    const formatted = tb.trial_balance.map(r => ({
+      ...r,
+      final_debit: r.debit,
+      final_kredit: r.kredit
+    }));
+    return res.json({
+      status: 'success',
+      data: formatted,
+      trial_balance: formatted,
+      grand_debit: tb.grand_debit,
+      grand_kredit: tb.grand_kredit,
+      is_balanced: tb.is_balanced
+    });
+  } catch (err) {
+    console.error('Trial balance error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Ringkasan Akuntansi (Overview)
+async function handleOverview(req, res) {
+  try {
+    const overview = await db.getAccountingOverview();
+    return res.json({
+      status: 'success',
+      data: overview
+    });
+  } catch (err) {
+    console.error('Accounting overview error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Dispatcher untuk fleksibilitas (?action=...)
+router.all('/', (req, res) => {
+  const action = req.query.action || req.body.action || 'overview';
+  if (action === 'overview') return handleOverview(req, res);
+  if (action === 'coa') return handleCOA(req, res);
+  if (action === 'add_coa') return handleAddCOA(req, res);
+  if (action === 'import_coa') return handleImportCOA(req, res);
+  if (action === 'journals') return handleJournals(req, res);
+  if (action === 'create_journal' || action === 'add_journal') return handleCreateJournal(req, res);
+  if (action === 'trial_balance') return handleTrialBalance(req, res);
+  return handleOverview(req, res);
+});
+
+// RESTful routes
+router.get('/overview', handleOverview);
+router.get('/summary', handleOverview);
+router.get('/coa', handleCOA);
+router.post('/coa', handleAddCOA);
+router.post('/coa/import', handleImportCOA);
+router.post('/import_coa', handleImportCOA);
+router.get('/journals', handleJournals);
+router.post('/journals', handleCreateJournal);
+router.post('/add_journal', handleCreateJournal);
+router.get('/trial_balance', handleTrialBalance);
+router.get('/trial-balance', handleTrialBalance);
+
+module.exports = router;

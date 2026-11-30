@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk / Login - Singgah Sana Musik</title>
+    <!-- Google Fonts & Anti-FOUC Theme Script -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg-main); color: var(--text-dark);">
+
+    <div style="width: 100%; max-width: 440px;">
+        <!-- Brand Logo Header Singgah Sana Musik (1 Warna Solid Tanpa Gradasi) -->
+        <div style="text-align: center; margin-bottom: 24px;">
+            <a href="index.html" class="brand-logo" style="justify-content: center; margin-bottom: 8px; text-decoration: none; gap: 12px;">
+                <div class="brand-badge-icon" style="width: 44px; height: 44px; background: #E8226C; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; box-shadow: 0 4px 14px rgba(232, 34, 108, 0.35); flex-shrink: 0;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                </div>
+                <div style="text-align: left; line-height: 1.15;">
+                    <div style="font-family: var(--font-heading); font-size: 20px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark);">SINGGAH SANA</div>
+                    <span style="font-size: 11px; font-weight: 700; color: #E8226C; display: block; letter-spacing: 0.5px;">STUDIO MUSIK & RENTAL</span>
+                </div>
+            </a>
+            <p style="color: var(--text-muted); font-size: 13px; margin: 6px 0 0 0;">Portal Reservasi Studio & Panel Kontrol Administrator</p>
+        </div>
+
+        <div class="card liquid-glass-card auth-card" style="padding: 32px; border-radius: 24px; border: 1.5px solid var(--border-color); box-shadow: var(--shadow-lg);">
+            <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; text-align: center; margin-bottom: 6px;">Masuk ke Akun Anda</h2>
+            <p style="text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 22px;">
+                Silakan masukkan email dan password terdaftar
+            </p>
+
+            <!-- Notifikasi Akses Admin (jika diarahkan dari panel admin) -->
+            <div id="adminNoticeBox" style="display: none; background: rgba(232, 34, 108, 0.12); border: 1.5px solid #E8226C; border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 20px; font-size: 13px; color: var(--text-dark); align-items: center; gap: 10px;">
+                <span style="font-size: 20px; flex-shrink: 0;">🔒</span>
+                <div>
+                    <strong style="color: #E8226C;">Akses Khusus Administrator</strong><br>
+                    <span style="color: var(--text-muted); font-size: 12px;">Halaman yang dituju memerlukan otorisasi administrator. Silakan login terlebih dahulu.</span>
+                </div>
+            </div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Alamat Email</label>
+                    <input type="email" name="email" id="loginEmail" class="form-control" placeholder="nama@email.com" style="border-radius: 12px;" required autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Kata Sandi (Password)</label>
+                    <div class="password-input-group">
+                        <input type="password" name="password" id="loginPassword" class="form-control" placeholder="••••••••" style="border-radius: 12px;" required autocomplete="current-password">
+                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPassword', this)" title="Lihat kata sandi" aria-label="Lihat kata sandi">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 15px; font-weight: 800; margin-top: 10px; border-radius: 12px; font-family: var(--font-heading); background: #E8226C; color: #FFFFFF; border: none; box-shadow: 0 4px 14px rgba(232, 34, 108, 0.35);">
+                    Masuk ke Sistem
+                </button>
+            </form>
+
+            <div style="margin-top: 24px; text-align: center; font-size: 13px; color: var(--text-muted);">
+                Belum memiliki akun? <a href="register.html" style="font-weight: 800; color: #E8226C;">Daftar Akun Baru</a>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 20px; display: flex; justify-content: center; align-items: center; gap: 16px;">
+            <a href="index.html" style="font-size: 13px; color: var(--text-muted); font-weight: 600;">
+                &larr; Kembali ke Halaman Utama
+            </a>
+            <button class="theme-toggle-btn liquid-glass-pill" type="button" style="padding: 4px 14px; font-size: 11.5px;">
+                ☀️ Mode Terang
+            </button>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script>
+        (function() {
+            var params = new URLSearchParams(window.location.search);
+            if (params.get('notice') === 'admin_required') {
+                var box = document.getElementById('adminNoticeBox');
+                if (box) box.style.display = 'flex';
+            }
+        })();
+    </script>
+</body>
+</html>

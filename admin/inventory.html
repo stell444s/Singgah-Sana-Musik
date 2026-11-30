@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventaris Studio & Alat - Singgah Sana Musik</title>
+    <!-- Fonts & Anti-FOUC Theme Script -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="../js/theme.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+    <div class="app-layout">
+        
+        <!-- ========================================================
+             1. SIDEBAR ADMINISTRATOR (SINGGAH SANA MUSIK)
+             ======================================================== -->
+        <aside class="sidebar" id="adminSidebar">
+            <div>
+                <!-- Brand Logo Singgah Sana Musik (1 Warna Solid Tanpa Gradasi) -->
+                <div class="sidebar-logo">
+                    <div class="brand-badge-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18V5l12-2v13"></path>
+                            <circle cx="6" cy="18" r="3"></circle>
+                            <circle cx="18" cy="16" r="3"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="sidebar-brand-title">SINGGAH SANA</div>
+                        <div class="sidebar-brand-tag">
+                            <span class="live-dot-pulse"></span>
+                            <span>STUDIO MUSIK</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigasi Menu Utama -->
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="index.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                            <span>Dashboard Utama</span>
+                        </a>
+                    </li>
+                    <li class="nav-item active">
+                        <a href="inventory.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                            <span>Inventaris Studio & Alat</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="accounting.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                            <span>Keuangan & Akuntansi</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="reports.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                            <span>Laporan Keuangan Kas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item" id="navItemAdmins">
+                        <a href="admins.html">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                            <span>Kelola Admin & Sesi</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Sidebar User Profile Footer -->
+            <div class="sidebar-footer">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <div id="adminAvatarInitial" style="width: 36px; height: 36px; border-radius: 50%; background: #E8226C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #FFFFFF; box-shadow: 0 4px 12px rgba(232, 34, 108, 0.4); border: 1.5px solid rgba(255, 255, 255, 0.2);">
+                            AS
+                        </div>
+                        <div style="line-height: 1.25;">
+                            <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF;" id="adminGreetingName">Admin Studio</div>
+                            <span id="adminRoleBadge" style="font-size: 10.5px; color: #10B981; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                                <span style="width: 5px; height: 5px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
+                                Super Admin
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <a href="../index.html" class="liquid-glass-pill" style="flex: 1; padding: 7px 10px; font-size: 11.5px; color: #CBD5E1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;" title="Lihat Website">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                        <span>Website</span>
+                    </a>
+                    <a href="javascript:void(0)" onclick="Auth.logout(true)" class="liquid-glass-pill" style="padding: 7px 12px; font-size: 11.5px; color: #FCA5A5; border-color: rgba(239, 68, 68, 0.4); display: inline-flex; align-items: center; justify-content: center; gap: 6px;" title="Keluar">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        <span>Keluar</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========================================================
+             2. MAIN CONTENT AREA
+             ======================================================== -->
+        <main class="main-content">
+            
+            <!-- Top Banner Header with Actions -->
+            <div class="admin-top-banner">
+                <div>
+                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Inventaris Studio & Peralatan Musik
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
+                        Kelola katalog studio kedap suara, drum set, amplifier gitar/bass, keyboard, dan upload foto perangkat.
+                    </p>
+                </div>
+
+                <!-- Liquid Glass Actions -->
+                <div class="pill-bar-glass">
+                    <button onclick="InventoryApp.openAddModal()" class="liquid-glass-pill active" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>Tambah Item Baru</span>
+                    </button>
+                    <button onclick="InventoryApp.loadItems()" class="liquid-glass-pill" title="Segarkan Data" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
+                        <span>Refresh</span>
+                    </button>
+                    <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
+                        ☀️ <span class="theme-label">Mode Terang</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Metric Cards -->
+            <div class="grid-cards">
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="InventoryApp.setFilter('all', document.querySelector('[data-filter=\'all\']'))" title="Klik untuk menampilkan semua unit">
+                    <div class="card-title">Total Unit Alat & Studio</div>
+                    <div class="card-value" id="metricTotalItems" style="color: var(--palette-ruby);">0 Unit</div>
+                    <div class="card-desc">Semua instrumen & room studio terdaftar</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="InventoryApp.setFilter('studio', document.querySelector('[data-filter=\'studio\']'))" title="Klik untuk memfilter Ruang Studio">
+                    <div class="card-title">Ruangan Studio Room</div>
+                    <div class="card-value" id="metricTotalStudios" style="color: var(--palette-orange);">0 Studio</div>
+                    <div class="card-desc">Studio 1, Studio 2, Studio 3 podcast</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="InventoryApp.setFilter('alat', document.querySelector('[data-filter=\'alat\']'))" title="Klik untuk memfilter Peralatan & Instrumen">
+                    <div class="card-title">Peralatan / Instrumen Musik</div>
+                    <div class="card-value" id="metricTotalGears" style="color: var(--palette-green);">0 Unit</div>
+                    <div class="card-desc">Drum kit, ampli gitar, keyboard, mic</div>
+                </div>
+
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="InventoryApp.setFilter('all', document.querySelector('[data-filter=\'all\']'))" title="Klik untuk melihat unit siap sewa">
+                    <div class="card-title">Unit Siap Sewa (Ready)</div>
+                    <div class="card-value" id="metricTotalReady" style="color: var(--palette-blue);">0 Unit</div>
+                    <div class="card-desc">Status operasional normal & terawat</div>
+                </div>
+            </div>
+
+            <!-- Table Card with LIQUID GLASS FILTER PILL BAR -->
+            <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                
+                <div class="table-filter-bar">
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Katalog Inventaris
+                        </strong>
+
+                        <!-- Filter Pill Bar Glass -->
+                        <div class="pill-bar-glass">
+                            <button class="liquid-glass-pill filter-pill-btn active" data-filter="all" onclick="InventoryApp.setFilter('all', this)" type="button">
+                                Semua Unit
+                            </button>
+                            <button class="liquid-glass-pill filter-pill-btn" data-filter="studio" onclick="InventoryApp.setFilter('studio', this)" type="button">
+                                🏢 Studio Room
+                            </button>
+                            <button class="liquid-glass-pill filter-pill-btn" data-filter="alat" onclick="InventoryApp.setFilter('alat', this)" type="button">
+                                🎸 Alat & Instrumen
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Input Liquid Glass Pill -->
+                    <div class="search-input-wrap">
+                        <svg class="search-icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="searchInventoryInput" placeholder="Cari nama alat / studio musik...">
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div style="overflow-x: auto;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Foto</th>
+                                <th>Nama Unit / Item</th>
+                                <th>Kategori</th>
+                                <th>Tarif Sewa (Per Jam)</th>
+                                <th>Kesiapan Status</th>
+                                <th>Deskripsi Spesifikasi</th>
+                                <th style="text-align: center;">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody">
+                            <tr>
+                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                    Memuat katalog inventaris dari database...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================
+         MODAL TAMBAH / EDIT ITEM INVENTARIS DENGAN FOTO UPLOAD
+         ======================================================== -->
+    <div class="modal" id="itemModal">
+        <div class="modal-content liquid-glass-card" style="max-width: 540px; padding: 28px; border-radius: 24px; border: 1.5px solid var(--border-color); max-height: 90vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 id="modalTitle" style="font-family: var(--font-heading); font-size: 20px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                    Tambah Item Inventaris Baru
+                </h3>
+                <button type="button" onclick="InventoryApp.closeModal()" class="liquid-glass-pill" style="padding: 4px 10px; font-size: 13px;">✕</button>
+            </div>
+
+            <form id="itemForm" onsubmit="event.preventDefault(); InventoryApp.saveItem();">
+                <input type="hidden" id="itemId" name="id">
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Nama Alat / Studio <span style="color: #ef4444;">*</span></label>
+                    <input type="text" id="itemNama" name="nama" class="form-control" placeholder="Contoh: Studio 1 atau Drum Tama Silverstar" style="border-radius: 12px;" required>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 700;">Kategori <span style="color: #ef4444;">*</span></label>
+                        <select id="itemTipe" name="tipe" class="form-control" style="border-radius: 12px;" required>
+                            <option value="studio">Studio Musik (Room)</option>
+                            <option value="alat">Alat Musik & Instrumen</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 700;">Status Kesiapan <span style="color: #ef4444;">*</span></label>
+                        <select id="itemStatus" name="status" class="form-control" style="border-radius: 12px;" required>
+                            <option value="tersedia">Tersedia (Ready)</option>
+                            <option value="disewa">Sedang Disewa</option>
+                            <option value="perbaikan">Maintenance / Servis</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Tarif Sewa (Rp per jam / sesi) <span style="color: #ef4444;">*</span></label>
+                    <input type="number" id="itemHarga" name="harga" class="form-control" placeholder="Contoh: 60000" style="border-radius: 12px;" required min="0">
+                </div>
+
+                <!-- FOTO UPLOAD & PREVIEW AREA -->
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Foto Alat / Studio Musik</label>
+                    <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 8px;">
+                        <img id="previewItemPhoto" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80" 
+                             alt="Preview Foto" 
+                             style="width: 72px; height: 72px; border-radius: 12px; object-fit: cover; border: 1.5px solid var(--border-color); background: var(--bg-subtle);">
+                        <div style="flex: 1;">
+                            <input type="file" id="itemPhotoFileInput" accept="image/*" class="form-control" style="border-radius: 10px; font-size: 12px; padding: 6px 10px;" onchange="InventoryApp.handlePhotoFileSelect(event)">
+                            <small style="color: var(--text-muted); font-size: 11px; display: block; margin-top: 4px;">Pilih foto langsung dari komputer / HP (JPG, PNG, WEBP max 5MB)</small>
+                        </div>
+                    </div>
+                    <input type="text" id="itemGambar" name="gambar" class="form-control" placeholder="Atau paste URL foto online..." style="border-radius: 12px; font-size: 12px;" oninput="document.getElementById('previewItemPhoto').src = this.value || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80'">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 700;">Deskripsi & Spesifikasi Fasilitas</label>
+                    <textarea id="itemDeskripsi" name="deskripsi" class="form-control" rows="3" placeholder="Contoh: Ampli Marshall JCM 900 tabung 100W, kabinet 4x12 celestion..." style="border-radius: 12px;"></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+                    <button type="button" onclick="InventoryApp.closeModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSaveItem" class="liquid-glass-pill active" style="padding: 8px 24px;">
+                        💾 Simpan ke Database
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../js/auth.js"></script>
+    <script src="../js/inventory.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            InventoryApp.init();
+        });
+    </script>
+</body>
+</html>

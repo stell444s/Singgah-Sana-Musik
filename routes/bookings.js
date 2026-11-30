@@ -1,0 +1,281 @@
+/**
+ * ========================================================
+ * BOOKINGS & PENYEWAAN ROUTES - SINGGAH SANA MUSIK
+ * Transaksi Sewa Studio, Jadwal, Kwitansi, & Auto-Jurnal ERP
+ * ========================================================
+ */
+
+const express = require('express');
+const router = express.Router();
+const { db } = require('../db/supabase');
+const { optionalAuth, requireAdmin } = require('../middleware/auth');
+
+// Harga addons resmi di sisi server (mencegah manipulasi harga dari client)
+const ADDON_PRICES = {
+  'double pedal drum': 15000,
+  'wireless mic shure': 15000,
+  'synthesizer roland': 25000,
+  'audio multi-track wav': 50000
+};
+
+// List Bookings (Admin: Semua Data; Publik: Wajib menyertakan keyword Invoice/No HP minimal 6 karakter)
+async function handleList(req, res) {
+  try {
+    const isAdminUser = Boolean(req.user && req.user.role === 'admin');
+    const status = req.query.status || 'all';
+    const search = (req.query.search || '').trim();
+    const date = (req.query.date || '').trim();
+
+    if (!isAdminUser) {
+      if (!search || search.length < 6) {
+        return res.status(401).json({
+          status: 'error',
+          message: 'Akses daftar transaksi memerlukan login Administrator, atau masukkan minimal 6 karakter Kode Invoice / No. WhatsApp pada Cek Booking.'
+        });
+      }
+      const allMatched = await db.getBookings({ status: 'all', search, date: '' });
+      const exactOrSafe = allMatched.map(b => ({
+        invoice_code: b.invoice_code,
+        item_name: b.item_name,
+        booking_date: b.booking_date,
+        start_time: b.start_time,
+        end_time: b.end_time,
+        duration_hours: b.duration_hours,
+        total_price: b.total_price,
+        payment_status: b.payment_status,
+        booking_status: b.booking_status
+      }));
+      return res.json({
+        status: 'success',
+        data: exactOrSafe,
+        count: exactOrSafe.length
+      });
+    }
+
+    const bookings = await db.getBookings({ status, search, date });
+    return res.json({
+      status: 'success',
+      data: bookings,
+      count: bookings.length
+    });
+  } catch (err) {
+    console.error('List bookings error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Cek Bentrok Jadwal Studio
+async function handleCheckConflict(req, res) {
+  try {
+    const item_id = parseInt(req.query.item_id || 0, 10);
+    const date = (req.query.date || '').trim();
+    const start_time = (req.query.start_time || '').trim();
+    const duration = parseInt(req.query.duration || 2, 10);
+
+    if (item_id <= 0 || !date || !start_time) {
+      return res.json({ status: 'success', conflict: false });
+    }
+
+    const conflict = await db.checkBookingConflict(item_id, date, start_time, duration);
+    if (conflict) {
+      return res.json({
+        status: 'success',
+        conflict: true,
+        message: `Jadwal bentrok dengan ${conflict.customer_name} (${conflict.start_time} - ${conflict.end_time} WIB)`,
+        data: conflict
+      });
+    } else {
+      return res.json({
+        status: 'success',
+        conflict: false,
+        message: 'Jadwal tersedia dan siap dipesan!'
+      });
+    }
+  } catch (err) {
+    console.error('Conflict check error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Buat Booking Baru
+async function handleCreate(req, res) {
+  try {
+    const {
+      customer_name,
+      customer_phone,
+      item_id,
+      booking_date,
+      start_time = '14:00',
+      duration_hours = 2,
+      extra_items = '',
+      payment_method = 'QRIS',
+      payment_status = 'Lunas',
+      notes = '',
+      total_price
+    } = req.body;
+
+    if (!customer_name || !customer_phone || !booking_date) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Nama lengkap, nomor WhatsApp, dan tanggal sewa wajib diisi!'
+      });
+    }
+
+    // Ambil info studio / alat
+    let itemName = 'Sewa Studio Musik';
+    let ratePerHour = 60000;
+    if (item_id) {
+      const item = await db.getItemById(item_id);
+      if (item) {
+        itemName = item.nama;
+        ratePerHour = parseFloat(item.harga || 60000);
+      }
+    }
+
+    // Validasi durasi & metode pembayaran
+    let durH = parseInt(duration_hours, 10);
+    if (isNaN(durH) || durH < 1) durH = 1;
+    if (durH > 720) durH = 720; // Maksimal 30 hari per sekali booking
+
+    const allowedMethods = ['QRIS', 'Transfer BNI', 'Tunai di Kasir'];
+    const safePayMethod = allowedMethods.includes(payment_method) ? payment_method : 'QRIS';
+    const allowedPayStatuses = ['Lunas', 'DP', 'Belum Bayar'];
+    const safePayStatus = allowedPayStatuses.includes(payment_status) ? payment_status : 'Lunas';
+
+    // Hitung total harga MUTLAK di server (abaikan total_price manipulatif dari client)
+    let extraTotal = 0;
+    const addonList = (extra_items || '').split(',').map(s => s.trim()).filter(Boolean);
+    addonList.forEach(addon => {
+      extraTotal += ADDON_PRICES[addon.toLowerCase()] || 15000;
+    });
+    const finalTotal = (ratePerHour * durH) + extraTotal;
+
+    // Hitung jam selesai (adaptif untuk sewa per jam maupun peminjaman harian)
+    const startParts = start_time.split(':');
+    const startH = parseInt(startParts[0], 10) || 9;
+    const startM = parseInt(startParts[1] || '0', 10);
+    let endTime = '';
+    if (durH >= 24) {
+      const remH = durH % 24;
+      const endH = (startH + remH) % 24;
+      endTime = `${String(endH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
+    } else {
+      const endH = startH + durH;
+      endTime = `${String(endH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
+    }
+
+    const newBooking = await db.createBooking({
+      customer_name: customer_name.trim(),
+      customer_phone: customer_phone.trim(),
+      item_id: item_id ? parseInt(item_id, 10) : null,
+      item_name: itemName,
+      booking_date,
+      start_time,
+      duration_hours: durH,
+      end_time: endTime,
+      extra_items: (extra_items || '').trim(),
+      total_price: finalTotal,
+      payment_method: safePayMethod,
+      payment_status: safePayStatus,
+      booking_status: 'Aktif',
+      notes: (notes || '').trim(),
+      user_id: req.user ? req.user.id : null
+    });
+
+    const durationText = durH >= 24 
+      ? `${Math.floor(durH / 24)} Hari` + (durH % 24 > 0 ? ` ${durH % 24} Jam` : ` (${durH} Jam)`)
+      : `${durH} Jam`;
+
+    const waText = encodeURIComponent(
+      `*KONFIRMASI BOOKING STUDIO - SINGGAH SANA MUSIK*\n` +
+      `--------------------------------------\n` +
+      `📄 No. Invoice : ${newBooking.invoice_code}\n` +
+      `👤 Nama Penyewa : ${newBooking.customer_name}\n` +
+      `📱 WhatsApp : ${newBooking.customer_phone}\n` +
+      `🎸 Studio / Alat: ${newBooking.item_name}\n` +
+      `📅 Tanggal : ${newBooking.booking_date}\n` +
+      `🕒 Durasi & Jam : ${newBooking.start_time} - ${newBooking.end_time} WIB (${durationText})\n` +
+      (newBooking.extra_items ? `➕ Tambahan : ${newBooking.extra_items}\n` : '') +
+      `💰 Total Biaya : Rp ${parseFloat(newBooking.total_price || 0).toLocaleString('id-ID')}\n` +
+      `💳 Pembayaran : ${newBooking.payment_method} (${newBooking.payment_status})\n` +
+      `--------------------------------------\n` +
+      `Halo Admin, saya telah melakukan pemesanan sewa / peminjaman studio musik. Mohon konfirmasinya. Terima kasih!`
+    );
+    const wa_url = `https://wa.me/6281226759891?text=${waText}`;
+
+    return res.json({
+      status: 'success',
+      message: `Pemesanan berhasil dibuat! Kode Invoice: ${newBooking.invoice_code}`,
+      data: newBooking,
+      invoice_code: newBooking.invoice_code,
+      total_price: newBooking.total_price,
+      wa_url
+    });
+  } catch (err) {
+    console.error('Create booking error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Update Status Booking (Admin)
+async function handleUpdateStatus(req, res) {
+  try {
+    const id = req.body.id || req.params.id;
+    const { booking_status, payment_status } = req.body;
+
+    if (!id) return res.status(400).json({ status: 'error', message: 'ID transaksi wajib disertakan!' });
+
+    const updated = await db.updateBookingStatus(id, { booking_status, payment_status });
+    if (!updated) return res.status(404).json({ status: 'error', message: 'Transaksi tidak ditemukan' });
+
+    return res.json({
+      status: 'success',
+      message: `Status transaksi berhasil diperbarui!`,
+      data: updated
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Delete Booking (Admin)
+async function handleDelete(req, res) {
+  try {
+    const id = req.body.id || req.params.id || req.query.id;
+    if (!id) return res.status(400).json({ status: 'error', message: 'ID transaksi wajib disertakan!' });
+
+    const success = await db.deleteBooking(id);
+    if (!success) return res.status(404).json({ status: 'error', message: 'Transaksi tidak ditemukan' });
+
+    return res.json({
+      status: 'success',
+      message: 'Transaksi booking berhasil dihapus!'
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Dispatcher untuk fleksibilitas (?action=...)
+router.all('/', optionalAuth, (req, res) => {
+  const action = req.query.action || req.body.action || 'list';
+  if (action === 'list') return handleList(req, res);
+  if (action === 'check_conflict') return handleCheckConflict(req, res);
+  if (action === 'create') return handleCreate(req, res);
+  if (action === 'update_status') return requireAdmin(req, res, () => handleUpdateStatus(req, res));
+  if (action === 'delete') return requireAdmin(req, res, () => handleDelete(req, res));
+  return handleList(req, res);
+});
+
+// RESTful routes
+router.get('/list', optionalAuth, handleList);
+router.get('/check_conflict', handleCheckConflict);
+router.post('/create', optionalAuth, handleCreate);
+router.post('/update_status', requireAdmin, handleUpdateStatus);
+router.post('/delete', requireAdmin, handleDelete);
+router.post('/', optionalAuth, handleCreate);
+router.put('/:id/status', requireAdmin, handleUpdateStatus);
+router.delete('/:id', requireAdmin, handleDelete);
+
+module.exports = router;
+

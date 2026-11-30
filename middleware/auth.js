@@ -1,0 +1,120 @@
+/**
+ * ========================================================
+ * AUTH & JWT MIDDLEWARE - SINGGAH SANA MUSIK
+ * Menangani Verifikasi JSON Web Token (JWT) & Role Admin Guard
+ * ========================================================
+ */
+
+const jwt = require('jsonwebtoken');
+const { db } = require('../db/supabase');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'singgah_sana_jwt_secret_2026_super_secure';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
+/**
+ * Buat token JWT baru untuk pengguna
+ */
+function generateToken(user) {
+  const adminRole = (user.id === 1 || user.email === 'admin@singgahsana.com' || user.admin_role === 'Super Admin')
+    ? 'Super Admin'
+    : (user.admin_role || 'Admin Operasional');
+  const payload = {
+    id: user.id,
+    nama: user.nama,
+    email: user.email,
+    role: user.role,
+    admin_role: user.role === 'admin' ? adminRole : undefined,
+    no_hp: user.no_hp || ''
+  };
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+}
+
+/**
+ * Ekstrak token dari request header (Authorization / x-access-token)
+ */
+function extractToken(req) {
+  const authHeader = req.headers['authorization'] || req.headers['x-access-token'];
+  if (authHeader && typeof authHeader === 'string') {
+    if (authHeader.startsWith('Bearer ')) {
+      return authHeader.slice(7).trim();
+    }
+    return authHeader.trim();
+  }
+  return null;
+}
+
+/**
+ * Middleware: Cek autentikasi (Opsional / Lampirkan user jika token valid)
+ */
+function optionalAuth(req, res, next) {
+  const token = extractToken(req);
+  if (!token) {
+    req.user = null;
+    return next();
+  }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (db.isTokenRevoked(token, decoded)) {
+      req.user = null;
+    } else {
+      req.user = decoded;
+    }
+  } catch (err) {
+    req.user = null;
+  }
+  next();
+}
+
+/**
+ * Middleware: Wajib login (Strict Auth)
+ */
+function requireAuth(req, res, next) {
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({
+      status: 'error',
+      message: 'Akses ditolak. Token autentikasi JWT tidak ditemukan!'
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (db.isTokenRevoked(token, decoded)) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Sesi login Anda telah diakhiri. Silakan login kembali.'
+      });
+    }
+    req.user = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({
+      status: 'error',
+      message: 'Token tidak valid atau telah kedaluwarsa. Silakan login kembali.'
+    });
+  }
+}
+
+/**
+ * Middleware: Khusus Administrator
+ */
+function requireAdmin(req, res, next) {
+  requireAuth(req, res, () => {
+    if (req.user && req.user.role === 'admin') {
+      return next();
+    }
+    return res.status(403).json({
+      status: 'error',
+      message: 'Akses terlarang. Fitur ini hanya dapat diakses oleh Administrator!'
+    });
+  });
+}
+
+module.exports = {
+  generateToken,
+  extractToken,
+  optionalAuth,
+  requireAuth,
+  requireAdmin
+};
+

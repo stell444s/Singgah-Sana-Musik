@@ -1,0 +1,31 @@
+# ========================================================
+# KEAMANAN APACHE / LARAGON - SINGGAH SANA MUSIK
+# Melindungi file sensitif, konfigurasi, & direktori sistem
+# ========================================================
+
+Options -Indexes
+
+# Header keamanan HTTP
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Blokir akses langsung ke berkas sensitif (.env, sql, json, js server, cmd)
+<FilesMatch "(^\.env|\.sql$|\.cmd$|\.sh$|\.bak$|\.log$|^server\.js$|^package(-lock)?\.json$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Blokir akses langsung ke folder internal backend
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(db|routes|middleware|config|node_modules|\.git)/ - [F,L]
+</IfModule>

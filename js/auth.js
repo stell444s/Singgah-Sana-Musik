@@ -1,0 +1,480 @@
+/**
+ * ========================================================
+ * AUTH CONTROLLER - SINGGAH SANA MUSIK
+ * Menangani Login, Registrasi, Cek Sesi JWT, & Logout
+ * ========================================================
+ */
+
+// Resolusi URL API agar bekerja baik dibuka dari http://localhost:3000, Live Server, maupun file:///
+window.API_BASE = (function() {
+    if (typeof window !== 'undefined') {
+        if (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '3000' && window.location.port !== '80' && window.location.port !== '')) {
+            return 'http://localhost:3000';
+        }
+    }
+    return '';
+})();
+
+window.resolveApi = function(url) {
+    if (!url) return '';
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    const clean = url.replace(/^(\.\.\/)+/, '').replace(/^\//, '');
+
+    if (window.API_BASE) {
+        return `${window.API_BASE}/${clean}`;
+    }
+
+    if (typeof window !== 'undefined' && window.location.pathname) {
+        const pathname = window.location.pathname;
+        const adminIdx = pathname.indexOf('/admin/');
+        if (adminIdx !== -1) {
+            const baseDir = pathname.substring(0, adminIdx);
+            return baseDir ? `${baseDir}/${clean}` : `/${clean}`;
+        }
+        if (pathname.endsWith('/admin') || pathname.endsWith('/admin/')) {
+            const cleanPath = pathname.replace(/\/admin\/?$/, '');
+            return cleanPath ? `${cleanPath}/${clean}` : `/${clean}`;
+        }
+        const lastSlash = pathname.lastIndexOf('/');
+        if (lastSlash > 0) {
+            const baseDir = pathname.substring(0, lastSlash);
+            return `${baseDir}/${clean}`;
+        }
+    }
+    return `/${clean}`;
+};
+
+// Helper Global Anti-XSS (Sanitasi HTML sebelum dirender ke innerHTML)
+window.escapeHtml = function(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+};
+
+// Helper Global untuk Toggle Lihat / Sembunyikan Kata Sandi (View Password)
+window.togglePasswordVisibility = function(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    if (btn) {
+        btn.setAttribute('aria-label', isPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi');
+        btn.setAttribute('title', isPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi');
+        btn.innerHTML = isPassword 
+            ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`
+            : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+        btn.style.color = isPassword ? 'var(--primary)' : 'var(--text-muted)';
+    }
+};
+
+const Auth = {
+    currentUser: null,
+
+    getToken() {
+        return localStorage.getItem('ssm_jwt_token') || '';
+    },
+
+    getAuthHeaders() {
+        const token = this.getToken();
+        return token ? { 'Authorization': `Bearer ${token}` } : {};
+    },
+
+    async fetchWithAuth(url, options = {}) {
+        const finalUrl = window.resolveApi(url);
+        options.headers = {
+            ...this.getAuthHeaders(),
+            ...(options.headers || {})
+        };
+        return fetch(finalUrl, options);
+    },
+
+    // Cek status sesi login dari API menggunakan JWT
+    async checkSession() {
+        try {
+            const res = await fetch(window.resolveApi('api/auth.php?action=check'), {
+                headers: this.getAuthHeaders()
+            });
+            const result = await res.json();
+            if (result.status === 'success' && result.logged_in) {
+                this.currentUser = result.user;
+                localStorage.setItem('ssm_user', JSON.stringify(result.user));
+                this.updateUI();
+                return result.user;
+            } else {
+                this.currentUser = null;
+                localStorage.removeItem('ssm_jwt_token');
+                localStorage.removeItem('ssm_user');
+                this.updateUI();
+                return null;
+            }
+        } catch (e) {
+            console.warn('Gagal memverifikasi sesi login:', e);
+            return null;
+        }
+    },
+
+    // Guard untuk halaman Admin (Redirect jika bukan admin)
+    async requireAdmin() {
+        try {
+            const token = this.getToken();
+            let storedUser = null;
+            try {
+                storedUser = JSON.parse(localStorage.getItem('ssm_user') || 'null');
+            } catch (err) {}
+
+            if (!token && (!storedUser || storedUser.role !== 'admin')) {
+                window.location.replace('../login.html?notice=admin_required');
+                return null;
+            }
+
+            if (storedUser && storedUser.role === 'admin') {
+                this.currentUser = storedUser;
+                this.applyAdminUI(storedUser);
+            }
+
+            const checkUrl = window.resolveApi('api/auth.php?action=check');
+            const res = await fetch(checkUrl, {
+                headers: this.getAuthHeaders()
+            });
+
+            if (!res.ok) {
+                if (storedUser && storedUser.role === 'admin') {
+                    console.warn('API check non-OK, menggunakan sesi admin tersimpan');
+                    this.applyAdminUI(storedUser);
+                    return storedUser;
+                }
+                throw new Error('Gagal memverifikasi sesi admin');
+            }
+
+            const result = await res.json();
+            if (!result.logged_in || result.user.role !== 'admin') {
+                window.location.replace('../login.html?notice=admin_required');
+                return null;
+            }
+
+            this.currentUser = result.user;
+            localStorage.setItem('ssm_user', JSON.stringify(result.user));
+            this.applyAdminUI(result.user);
+            this.startHeartbeat();
+            return result.user;
+        } catch (e) {
+            console.error('Guard admin error:', e);
+            let storedUser = null;
+            try {
+                storedUser = JSON.parse(localStorage.getItem('ssm_user') || 'null');
+            } catch (err) {}
+            if (storedUser && storedUser.role === 'admin') {
+                this.startHeartbeat();
+                this.applyAdminUI(storedUser);
+                return storedUser;
+            }
+            window.location.replace('../login.html?notice=admin_required');
+            return null;
+        }
+    },
+
+    // Sinkronisasi info profil & hak akses menu navigasi di panel admin
+    applyAdminUI(user) {
+        if (!user) return;
+        const nameEl = document.getElementById('adminGreetingName');
+        if (nameEl && user.nama) nameEl.textContent = user.nama;
+
+        // Inisial Avatar
+        const avatarEl = document.getElementById('adminAvatarInitial');
+        if (avatarEl && user.nama) {
+            const initials = user.nama.trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+            avatarEl.textContent = initials || 'AD';
+        }
+
+        // Badge Peran Hak Akses di Sidebar Footer
+        const roleEl = document.getElementById('adminRoleBadge');
+        const roleName = user.admin_role || ((user.id === 1 || user.email === 'admin@singgahsana.com') ? 'Super Admin' : 'Admin Operasional');
+        if (roleEl) {
+            roleEl.innerHTML = `
+                <span style="width: 5px; height: 5px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
+                ${roleName}
+            `;
+        }
+
+        // HAK AKSES KHUSUS: Admin Operasional DILARANG melihat / mengakses menu Kelola Admin & Sesi
+        const isOperasional = roleName === 'Admin Operasional' || roleName.toLowerCase().includes('operasional');
+        const navAdmins = document.getElementById('navItemAdmins');
+        if (navAdmins) {
+            if (isOperasional) {
+                navAdmins.style.display = 'none';
+            } else {
+                navAdmins.style.display = '';
+            }
+        }
+    },
+
+    // Update elemen UI navigasi berdasarkan status login
+    updateUI() {
+        const userBadge = document.getElementById('userNavBadge');
+        if (!userBadge) return;
+
+        const esc = window.escapeHtml || (s => String(s || ''));
+        if (this.currentUser) {
+            userBadge.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;">
+                    <span class="nav-greeting-text" style="font-size: 13px; font-weight: 600; color: var(--text-dark); white-space: nowrap;">
+                        👋 Halo, <strong>${esc(this.currentUser.nama)}</strong>
+                    </span>
+                    ${this.currentUser.role === 'admin' ? '<a href="admin/index.html" class="btn btn-sm btn-primary" style="white-space: nowrap; background: #E8226C; color: #FFFFFF; flex-shrink: 0;"><span class="hide-xs">Dashboard </span>Admin</a>' : ''}
+                    <button onclick="Auth.logout()" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: #fca5a5; white-space: nowrap; flex-shrink: 0;">Keluar</button>
+                </div>
+            `;
+        } else {
+            userBadge.innerHTML = `
+                <div style="display: flex; gap: 10px;">
+                    <a href="login.html" class="btn btn-outline btn-sm">Masuk / Login</a>
+                    <a href="register.html" class="btn btn-sm">Daftar</a>
+                </div>
+            `;
+        }
+    },
+
+    // Logout dan bersihkan token JWT
+    async logout(isAdminArea = false) {
+        if (!confirm('Apakah Anda yakin ingin keluar dari akun?')) return;
+        try {
+            this.sendLeaveBeacon();
+            if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
+            const apiUrl = window.resolveApi('api/auth.php?action=logout');
+            await fetch(apiUrl, { headers: this.getAuthHeaders() });
+        } catch (e) {
+            // Ignore error
+        } finally {
+            localStorage.removeItem('ssm_jwt_token');
+            localStorage.removeItem('ssm_user');
+            this.currentUser = null;
+            window.location.href = isAdminArea ? '../login.html' : 'login.html';
+        }
+    },
+
+    // --- REAL-TIME PRESENCE & HEARTBEAT SYSTEM ---
+    heartbeatInterval: null,
+    _unloadBound: false,
+
+    startHeartbeat() {
+        if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
+
+        // Ping perdana saat halaman dimuat
+        this.sendPing();
+
+        // Ping berkala tiap 15 detik untuk mempertahankan status online
+        this.heartbeatInterval = setInterval(() => {
+            this.sendPing();
+        }, 15000);
+
+        // Pantau ketika admin menutup tab, browser, atau berpindah halaman
+        if (!this._unloadBound) {
+            this._unloadBound = true;
+            const handleUnload = () => {
+                this.sendLeaveBeacon();
+            };
+            window.addEventListener('beforeunload', handleUnload);
+            window.addEventListener('pagehide', handleUnload);
+        }
+    },
+
+    async sendPing() {
+        const token = this.getToken();
+        if (!token) return;
+        try {
+            const url = window.resolveApi('api/auth.php?action=ping');
+            await fetch(url, {
+                method: 'POST',
+                headers: this.getAuthHeaders()
+            });
+        } catch (e) {}
+    },
+
+    sendLeaveBeacon() {
+        const token = this.getToken();
+        let user = null;
+        try {
+            user = JSON.parse(localStorage.getItem('ssm_user') || 'null');
+        } catch (e) {}
+
+        if (token && user && user.role === 'admin') {
+            const leaveUrl = window.resolveApi('api/auth.php?action=leave');
+            const payload = JSON.stringify({ token: token, user_id: user.id });
+            if (navigator.sendBeacon) {
+                const blob = new Blob([payload], { type: 'application/json' });
+                navigator.sendBeacon(leaveUrl, blob);
+            } else {
+                fetch(leaveUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: payload,
+                    keepalive: true
+                }).catch(() => {});
+            }
+        }
+    }
+};
+
+window.Auth = Auth;
+
+// Inisialisasi binding form jika berada di halaman login / register
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. FORM LOGIN
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btnSubmit = loginForm.querySelector('button[type="submit"]');
+            const origText = btnSubmit.innerHTML;
+            btnSubmit.innerHTML = 'Memproses...';
+            btnSubmit.disabled = true;
+
+            const formData = new FormData(loginForm);
+            const payload = {};
+            formData.forEach((value, key) => { payload[key] = (typeof value === 'string' ? value.trim() : value); });
+
+            try {
+                const res = await fetch(window.resolveApi('api/auth.php?action=login'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+
+                if (result.status === 'success') {
+                    if (result.token) {
+                        localStorage.setItem('ssm_jwt_token', result.token);
+                    }
+                    if (result.user) {
+                        localStorage.setItem('ssm_user', JSON.stringify(result.user));
+                    }
+                    if (result.role === 'admin') {
+                        window.location.href = 'admin/index.html';
+                    } else {
+                        window.location.href = 'index.html';
+                    }
+                } else {
+                    alert(result.message || 'Login gagal!');
+                    btnSubmit.innerHTML = origText;
+                    btnSubmit.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Terjadi kesalahan koneksi ke server database.');
+                btnSubmit.innerHTML = origText;
+                btnSubmit.disabled = false;
+            }
+        });
+    }
+
+    // 2. FORM REGISTER
+    const registerForm = document.getElementById('registerForm');
+    if (registerForm) {
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btnSubmit = registerForm.querySelector('button[type="submit"]');
+            const origText = btnSubmit.innerHTML;
+            btnSubmit.innerHTML = 'Mendaftarkan...';
+            btnSubmit.disabled = true;
+
+            const pass1 = document.getElementById('regPass')?.value;
+            const pass2 = document.getElementById('regPassConfirm')?.value;
+
+            if (pass1 && pass2 && pass1 !== pass2) {
+                alert('Konfirmasi kata sandi tidak cocok!');
+                btnSubmit.innerHTML = origText;
+                btnSubmit.disabled = false;
+                return;
+            }
+
+            const formData = new FormData(registerForm);
+            const payload = {};
+            formData.forEach((value, key) => { payload[key] = value; });
+
+            try {
+                const res = await fetch(window.resolveApi('api/auth.php?action=register'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+
+                if (result.status === 'success') {
+                    if (result.token) {
+                        localStorage.setItem('ssm_jwt_token', result.token);
+                    }
+                    if (result.user) {
+                        localStorage.setItem('ssm_user', JSON.stringify(result.user));
+                    }
+                    alert(result.message);
+                    window.location.href = 'index.html';
+                } else {
+                    alert(result.message || 'Registrasi gagal.');
+                    btnSubmit.innerHTML = origText;
+                    btnSubmit.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Terjadi kesalahan koneksi database.');
+                btnSubmit.innerHTML = origText;
+                btnSubmit.disabled = false;
+            }
+        });
+    }
+});
+
+// Instant sync hak akses & UI saat halaman admin dimuat + Mobile Drawer Toggle
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        const u = JSON.parse(localStorage.getItem('ssm_user') || 'null');
+        if (u && u.role === 'admin' && window.Auth) {
+            Auth.applyAdminUI(u);
+        }
+    } catch (e) {}
+
+    // Inject Mobile Hamburger Menu Toggle untuk Admin Sidebar di semua halaman admin
+    const sidebar = document.querySelector('.sidebar');
+    const sidebarLogo = sidebar ? sidebar.querySelector('.sidebar-logo') : null;
+    if (sidebar && sidebarLogo && !sidebarLogo.querySelector('.admin-mobile-toggle')) {
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'admin-mobile-toggle';
+        toggleBtn.setAttribute('aria-label', 'Buka Menu Admin');
+        toggleBtn.innerHTML = '☰ Menu';
+        toggleBtn.addEventListener('click', () => {
+            const isOpen = sidebar.classList.toggle('mobile-open');
+            toggleBtn.innerHTML = isOpen ? '✕ Tutup' : '☰ Menu';
+        });
+        sidebarLogo.appendChild(toggleBtn);
+
+        sidebar.querySelectorAll('.nav-item a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 900) {
+                    sidebar.classList.remove('mobile-open');
+                    toggleBtn.innerHTML = '☰ Menu';
+                }
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900 && sidebar.classList.contains('mobile-open')) {
+                sidebar.classList.remove('mobile-open');
+                toggleBtn.innerHTML = '☰ Menu';
+            }
+        });
+    }
+
+    // Inject Mobile Scroll Hint pada seluruh tabel admin agar rapi dan mudah digeser di HP
+    document.querySelectorAll('div[style*="overflow-x: auto"]').forEach(wrapper => {
+        if (wrapper.querySelector('table') && (!wrapper.previousElementSibling || !wrapper.previousElementSibling.classList.contains('mobile-scroll-hint'))) {
+            const hint = document.createElement('div');
+            hint.className = 'mobile-scroll-hint';
+            hint.innerHTML = '<span>↔️ Geser tabel ke kiri / kanan untuk melihat semua kolom</span>';
+            wrapper.parentNode.insertBefore(hint, wrapper);
+        }
+    });
+});

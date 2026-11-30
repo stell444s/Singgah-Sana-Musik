@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets (JANGAN PERNAH COMMIT .env KE GITHUB!)
+.env
+.env.local
+.env.*.local
+
+# Vercel & Logs
+.vercel/
+*.log
+npm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/

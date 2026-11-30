@@ -1,0 +1,1059 @@
+/**
+ * ========================================================
+ * DATABASE LAYER - SUPABASE CLOUD & FALLBACK ADAPTER
+ * Singgah Sana Musik (Kelompok Pemrograman)
+ * ========================================================
+ */
+
+const { createClient } = require('@supabase/supabase-js');
+const bcrypt = require('bcryptjs');
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+
+let supabase = null;
+let isCloud = false;
+
+const isPlaceholderUrl = !supabaseUrl || 
+  supabaseUrl.includes('your-project-ref') || 
+  supabaseUrl.includes('wejwtgpqhttcpctudpkp') ||
+  !supabaseUrl.startsWith('http');
+
+let WebSocketImpl;
+try {
+  WebSocketImpl = require('ws');
+} catch (e) {}
+
+if (!isPlaceholderUrl && supabaseKey) {
+  try {
+    const clientOptions = {
+      auth: { persistSession: false }
+    };
+    if (WebSocketImpl) {
+      clientOptions.realtime = { transport: WebSocketImpl };
+    }
+    supabase = createClient(supabaseUrl, supabaseKey, clientOptions);
+    isCloud = true;
+    console.log(`[Supabase] Terhubung ke Cloud Database: ${supabaseUrl}`);
+  } catch (err) {
+    console.warn(`[Supabase] Gagal inisialisasi client Supabase: ${err.message}. Beralih ke local in-memory fallback.`);
+    isCloud = false;
+  }
+} else {
+  console.log('[Supabase] Catatan: SUPABASE_URL berupa placeholder di .env.');
+  console.log('[Supabase] Mode In-Memory aktif (Engine super cepat, respons instan & stabil).');
+}
+
+// ========================================================
+// SEED DATA UNTUK IN-MEMORY FALLBACK (Jika Cloud Belum Diset)
+// ========================================================
+const hashAdmin = bcrypt.hashSync('SinggahSana2026!', 10);
+const hashUser = bcrypt.hashSync('MusisiStudio2026!', 10);
+
+// Active Admin Login Sessions Tracker (Real-Time In-Memory Store)
+const revokedUserAfter = new Map();
+const revokedTokens = new Set();
+
+const activeAdminSessions = [
+  {
+    id: 'sess_init_admin',
+    userId: 1,
+    nama: 'Admin Studio',
+    email: 'admin@singgahsana.com',
+    role: 'admin',
+    adminRole: 'Super Admin',
+    ip: '127.0.0.1 (Lokal)',
+    userAgent: 'Chrome 129.0 (Windows 11)',
+    loginAt: new Date().toISOString(),
+    lastActive: new Date().toISOString(),
+    isOnline: true
+  },
+  {
+    id: 'sess_init_rafi',
+    userId: 4,
+    nama: 'Rafi Pratama',
+    email: 'rafisuperadmin@gmail.com',
+    role: 'admin',
+    adminRole: 'Super Admin',
+    ip: '192.168.1.18 (Studio Console)',
+    userAgent: 'Edge 128.0 (Windows 10)',
+    loginAt: new Date(Date.now() - 3600000).toISOString(),
+    lastActive: new Date().toISOString(),
+    isOnline: true
+  }
+];
+
+const memoryDB = {
+  users: [
+    { id: 1, nama: 'Admin Studio', email: 'admin@singgahsana.com', password_hash: hashAdmin, password_plain: 'SinggahSana2026!', no_hp: '081234567890', role: 'admin', admin_role: 'Super Admin', created_at: new Date().toISOString() },
+    { id: 2, nama: 'Rizki Musisi', email: 'user@singgahsana.com', password_hash: hashUser, password_plain: 'MusisiStudio2026!', no_hp: '089876543210', role: 'user', created_at: new Date().toISOString() },
+    { id: 3, nama: 'naysilla', email: 'naysilla@gmail.com', password_hash: hashUser, password_plain: 'MusisiStudio2026!', no_hp: '085643537882', role: 'user', created_at: new Date().toISOString() },
+    { id: 4, nama: 'Rafi Pratama', email: 'rafisuperadmin@gmail.com', password_hash: hashAdmin, password_plain: 'SinggahSana2026!', no_hp: '081226759891', role: 'admin', admin_role: 'Super Admin', created_at: new Date().toISOString() },
+    { id: 5, nama: 'Alfariana', email: 'alfabempolines@gmail.com', password_hash: hashAdmin, password_plain: 'SinggahSana2026!', no_hp: '085150756090', role: 'admin', admin_role: 'Admin Operasional', created_at: new Date().toISOString() },
+    { id: 6, nama: 'Rafi admin 2', email: 'rafiadmin2@gmail.com', password_hash: hashAdmin, password_plain: 'SinggahSana2026!', no_hp: '081226759891', role: 'admin', admin_role: 'Admin Operasional', created_at: new Date().toISOString() }
+  ],
+  items: [
+    { id: 1, tipe: 'studio', nama: 'Studio 1 - VIP Rehearsal & Recording', harga: 60000, status: 'tersedia', deskripsi: 'Studio kedap suara ber-AC full akustik dengan drum Tama Silverstar, ampli Marshall & Ampeg, mic condenser & dyn.', gambar: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80', created_at: new Date().toISOString() },
+    { id: 2, tipe: 'studio', nama: 'Studio 2 - Regular Band Rehearsal', harga: 45000, status: 'tersedia', deskripsi: 'Ruang latihan band 4-6 musisi dengan drum Pearl Export, amplifier gitar Fender & Laney, bass cabinet.', gambar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80', created_at: new Date().toISOString() },
+    { id: 3, tipe: 'studio', nama: 'Studio 3 - Acoustic & Podcasting Space', harga: 35000, status: 'tersedia', deskripsi: 'Ruang rekaman akustik & podcast untuk solois/konten kreator dengan 4 mic Shure SM7B dan audio interface Rode.', gambar: 'https://images.unsplash.com/photo-1598653222000-6b7b7a552625?w=600&q=80', created_at: new Date().toISOString() },
+    { id: 4, tipe: 'alat', nama: 'Drum Kit Tama Superstar Classic Maple', harga: 25000, status: 'tersedia', deskripsi: 'Full set 5-piece drum dengan cymbal Zildjian Planet Z set & double pedal Tama Iron Cobra.', gambar: 'https://images.unsplash.com/photo-1543443374-b6fe10a6ab7b?w=600&q=80', created_at: new Date().toISOString() },
+    { id: 5, tipe: 'alat', nama: 'Gitar Head & Cabinet Marshall JCM 900', harga: 20000, status: 'tersedia', deskripsi: 'Head amp tabung legendaris dengan cabinet 4x12 Marshall 1960A untuk karakter distorsi tajam.', gambar: 'https://images.unsplash.com/photo-1558098329-a11cff621064?w=600&q=80', created_at: new Date().toISOString() },
+    { id: 6, tipe: 'alat', nama: 'Bass Amplifier Ampeg BA-210 V2 450W', harga: 20000, status: 'tersedia', deskripsi: 'Ampli bass punchy berkarakter solid-state dengan teknologi Scrambler overdrive.', gambar: 'https://images.unsplash.com/photo-1516924962500-2b4b3b99ea02?w=600&q=80', created_at: new Date().toISOString() },
+    { id: 7, tipe: 'alat', nama: 'Keyboard Synthesizer Roland XPS-10', harga: 25000, status: 'tersedia', deskripsi: 'Keyboard workstation panggung dengan ribuan sound akustik, string, synth, dan rhythm pads.', gambar: 'https://images.unsplash.com/photo-1514119412350-e174d90d280e?w=600&q=80', created_at: new Date().toISOString() },
+    { id: 8, tipe: 'alat', nama: 'Mic Wireless Set Shure GLXD4 Dual', harga: 15000, status: 'tersedia', deskripsi: '2 unit mic wireless UHF anti-interferensi untuk vokal panggung dan MC studio.', gambar: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&q=80', created_at: new Date().toISOString() }
+  ],
+  coa: [
+    { kode_akun: '111', nama_akun: 'Kas & Bank Operasional', tipe_akun: 'asset', saldo_normal: 'debit' },
+    { kode_akun: '112', nama_akun: 'Piutang Pelanggan (DP/Tempo)', tipe_akun: 'asset', saldo_normal: 'debit' },
+    { kode_akun: '121', nama_akun: 'Peralatan Studio & Instrumen Musik', tipe_akun: 'asset', saldo_normal: 'debit' },
+    { kode_akun: '211', nama_akun: 'Utang Deposit & Uang Muka Sewa', tipe_akun: 'liability', saldo_normal: 'credit' },
+    { kode_akun: '311', nama_akun: 'Modal Pemilik Studio', tipe_akun: 'equity', saldo_normal: 'credit' },
+    { kode_akun: '411', nama_akun: 'Pendapatan Sewa Studio Musik', tipe_akun: 'revenue', saldo_normal: 'credit' },
+    { kode_akun: '412', nama_akun: 'Pendapatan Sewa Peralatan Musik', tipe_akun: 'revenue', saldo_normal: 'credit' },
+    { kode_akun: '511', nama_akun: 'Beban Operasional Listrik & WiFi', tipe_akun: 'expense', saldo_normal: 'debit' },
+    { kode_akun: '512', nama_akun: 'Beban Servis & Senar Alat Musik', tipe_akun: 'expense', saldo_normal: 'debit' }
+  ],
+  bookings: [
+    { id: 1, invoice_code: 'INV/SSM/20261013/001', user_id: 2, customer_name: 'Rizki Musisi (Band Distorsi)', customer_phone: '089876543210', item_id: 1, item_name: 'Studio 1 - VIP Rehearsal & Recording', booking_date: new Date().toISOString().split('T')[0], start_time: '14:00', duration_hours: 2, end_time: '16:00', extra_items: 'Gitar Head & Cabinet Marshall JCM 900', total_price: 160000, payment_method: 'QRIS', payment_status: 'Lunas', booking_status: 'Aktif', notes: 'Tolong setting drum kit dan mic vocal 2', created_at: new Date().toISOString() },
+    { id: 2, invoice_code: 'INV/SSM/20261013/002', user_id: null, customer_name: 'Grup Harmoni Nada', customer_phone: '081299887766', item_id: 2, item_name: 'Studio 2 - Regular Band Rehearsal', booking_date: new Date().toISOString().split('T')[0], start_time: '16:30', duration_hours: 3, end_time: '19:30', extra_items: 'Keyboard Synthesizer Roland XPS-10', total_price: 210000, payment_method: 'Transfer BNI', payment_status: 'DP', booking_status: 'Aktif', notes: 'Sewa 3 jam persiapan festival musik kampus', created_at: new Date().toISOString() },
+    { id: 3, invoice_code: 'INV/SSM/20261012/003', user_id: null, customer_name: 'Ahmad Fajar Trio', customer_phone: '085711223344', item_id: 3, item_name: 'Studio 3 - Acoustic & Podcasting Space', booking_date: new Date(Date.now() - 86400000).toISOString().split('T')[0], start_time: '10:00', duration_hours: 2, end_time: '12:00', extra_items: '', total_price: 70000, payment_method: 'Tunai di Kasir', payment_status: 'Lunas', booking_status: 'Selesai', notes: 'Rekaman podcast nada indie episode 4', created_at: new Date().toISOString() }
+  ],
+  journals: [
+    { id: 1, booking_id: 1, tanggal: new Date().toISOString().split('T')[0], keterangan: 'Penerimaan sewa lunas Studio 1 (INV/SSM/20261013/001) - Band Distorsi', created_at: new Date().toISOString() },
+    { id: 2, booking_id: 2, tanggal: new Date().toISOString().split('T')[0], keterangan: 'Penerimaan sewa DP 50% Studio 2 (INV/SSM/20261013/002) - Grup Harmoni Nada', created_at: new Date().toISOString() },
+    { id: 3, booking_id: null, tanggal: new Date().toISOString().split('T')[0], keterangan: 'Pembayaran token listrik studio & langganan internet WiFi', created_at: new Date().toISOString() }
+  ],
+  journal_lines: [
+    { id: 1, journal_id: 1, kode_akun: '111', debit: 160000, kredit: 0 },
+    { id: 2, journal_id: 1, kode_akun: '411', debit: 0, kredit: 160000 },
+    { id: 3, journal_id: 2, kode_akun: '111', debit: 105000, kredit: 0 },
+    { id: 4, journal_id: 2, kode_akun: '112', debit: 105000, kredit: 0 },
+    { id: 5, journal_id: 2, kode_akun: '411', debit: 0, kredit: 210000 },
+    { id: 6, journal_id: 3, kode_akun: '511', debit: 150000, kredit: 0 },
+    { id: 7, journal_id: 3, kode_akun: '111', debit: 0, kredit: 150000 }
+  ]
+};
+
+// ========================================================
+// UNIFIED DATA SERVICE (SUPABASE + MEMORY ADAPTER)
+// ========================================================
+const db = {
+  isCloud() {
+    return isCloud;
+  },
+
+  // --- USERS ---
+  async findUserByEmail(email) {
+    if (!email) return null;
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (isCloud && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .eq('email', cleanEmail)
+          .limit(1)
+          .single();
+        if (data) return data;
+        if (error && error.code !== 'PGRST116') {
+          console.warn('[Database] Supabase findUserByEmail error:', error.message);
+        }
+      } catch (err) {
+        console.warn('[Database] Supabase findUserByEmail exception, falling back to memory:', err.message);
+        isCloud = false;
+      }
+    }
+    return memoryDB.users.find(u => u.email.toLowerCase() === cleanEmail) || null;
+  },
+
+  async findUserById(id) {
+    if (isCloud && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', id)
+          .limit(1)
+          .single();
+        if (data) return data;
+      } catch (err) {
+        console.warn('[Database] Supabase findUserById exception, falling back to memory:', err.message);
+        isCloud = false;
+      }
+    }
+    return memoryDB.users.find(u => u.id === Number(id)) || null;
+  },
+
+  async createUser(userData) {
+    if (isCloud && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .insert([userData])
+          .select()
+          .single();
+        if (!error && data) return data;
+      } catch (err) {
+        console.warn('[Database] Supabase createUser exception, saving to memory:', err.message);
+        isCloud = false;
+      }
+    }
+    const newUser = {
+      id: memoryDB.users.length > 0 ? Math.max(...memoryDB.users.map(u => u.id)) + 1 : 1,
+      ...userData,
+      password_plain: userData.password_plain || (userData.role === 'admin' ? 'SinggahSana2026!' : 'MusisiStudio2026!'),
+      created_at: new Date().toISOString()
+    };
+    memoryDB.users.push(newUser);
+    return newUser;
+  },
+
+  // --- ADMIN ACCOUNTS & ACTIVE SESSIONS MONITOR ---
+  recordAdminSession(user, { ip, userAgent }) {
+    const now = new Date();
+    const sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+    const adminRole = user.email === 'admin@singgahsana.com' ? 'Super Admin' : (user.admin_role || 'Admin Operasional');
+
+    const sessionData = {
+      id: sessionId,
+      userId: user.id,
+      nama: user.nama,
+      email: user.email,
+      role: user.role,
+      adminRole,
+      ip: (ip || '127.0.0.1').replace('::ffff:', ''),
+      userAgent: userAgent || 'Chrome Browser (Windows 11)',
+      loginAt: now.toISOString(),
+      lastActive: now.toISOString(),
+      isOnline: true
+    };
+
+    const existingIdx = activeAdminSessions.findIndex(s => s.userId === user.id);
+    if (existingIdx !== -1) {
+      activeAdminSessions[existingIdx] = sessionData;
+    } else {
+      activeAdminSessions.push(sessionData);
+    }
+
+    return sessionData;
+  },
+
+  touchAdminSession(userId) {
+    const sess = activeAdminSessions.find(s => s.userId === Number(userId));
+    if (sess) {
+      sess.lastActive = new Date().toISOString();
+      sess.isOnline = true;
+    }
+  },
+
+  setAdminOffline(userId) {
+    const sess = activeAdminSessions.find(s => s.userId === Number(userId));
+    if (sess) {
+      sess.isOnline = false;
+      sess.lastActive = new Date().toISOString();
+      return true;
+    }
+    return false;
+  },
+
+  getAdminSessions() {
+    const now = Date.now();
+    return activeAdminSessions.map(s => {
+      const diffSec = (now - new Date(s.lastActive).getTime()) / 1000;
+      // Admin dianggap online jika tidak diset offline dan heartbeat aktif dalam 40 detik terakhir
+      const isOnline = Boolean(s.isOnline && diffSec < 40);
+      return {
+        ...s,
+        isOnline,
+        secondsAgo: Math.max(0, Math.round(diffSec))
+      };
+    });
+  },
+
+  revokeToken(token) {
+    if (token) revokedTokens.add(token);
+    if (revokedTokens.size > 5000) {
+      const first = revokedTokens.values().next().value;
+      revokedTokens.delete(first);
+    }
+  },
+
+  revokeUserTokensBefore(userId) {
+    if (userId) {
+      revokedUserAfter.set(Number(userId), Date.now());
+    }
+  },
+
+  isTokenRevoked(token, decoded) {
+    if (token && revokedTokens.has(token)) return true;
+    if (decoded && decoded.id && decoded.iat) {
+      const revokedAt = revokedUserAfter.get(Number(decoded.id));
+      if (revokedAt && (decoded.iat * 1000) < revokedAt) {
+        return true;
+      }
+    }
+    return false;
+  },
+
+  revokeAdminSession(sessionId) {
+    const idx = activeAdminSessions.findIndex(s => s.id === sessionId);
+    if (idx !== -1) {
+      const uid = activeAdminSessions[idx].userId;
+      activeAdminSessions.splice(idx, 1);
+      this.revokeUserTokensBefore(uid);
+      return true;
+    }
+    return false;
+  },
+
+  revokeAdminUserSession(userId) {
+    this.revokeUserTokensBefore(userId);
+    const idx = activeAdminSessions.findIndex(s => s.userId === Number(userId));
+    if (idx !== -1) {
+      activeAdminSessions.splice(idx, 1);
+      return true;
+    }
+    return false;
+  },
+
+  async getAdmins() {
+    let admins = [];
+    if (isCloud && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('id, nama, email, no_hp, role, created_at, password_plain')
+          .eq('role', 'admin')
+          .order('id', { ascending: true });
+        if (!error && data && data.length > 0) admins = data;
+      } catch (err) {
+        console.warn('[Database] Supabase getAdmins exception, falling back to memory:', err.message);
+        isCloud = false;
+      }
+    }
+    if (admins.length === 0) {
+      admins = memoryDB.users.filter(u => u.role === 'admin');
+    }
+
+    const sessions = this.getAdminSessions();
+
+    return admins.map(a => {
+      const sess = sessions.find(s => s.userId === a.id);
+      return {
+        id: a.id,
+        nama: a.nama,
+        email: a.email,
+        password_plain: a.password_plain || 'SinggahSana2026!',
+        no_hp: a.no_hp || '',
+        role: a.role,
+        admin_role: a.id === 1 ? 'Super Admin' : (a.admin_role || 'Admin Operasional'),
+        created_at: a.created_at,
+        is_online: Boolean(sess && sess.isOnline),
+        last_active: sess ? sess.lastActive : (a.created_at || new Date().toISOString()),
+        seconds_ago: sess ? sess.secondsAgo : 999999,
+        session_id: sess ? sess.id : null,
+        ip: sess ? sess.ip : '127.0.0.1',
+        device_info: sess ? sess.userAgent : 'Desktop Web Console'
+      };
+    });
+  },
+
+  async getAllUsers() {
+    let users = [];
+    if (isCloud && supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('users')
+          .select('id, nama, email, no_hp, role, created_at, password_plain')
+          .order('id', { ascending: true });
+        if (!error && data && data.length > 0) users = data;
+      } catch (err) {
+        console.warn('[Database] Supabase getAllUsers exception, falling back to memory:', err.message);
+        isCloud = false;
+      }
+    }
+    if (users.length === 0) {
+      users = memoryDB.users;
+    }
+    return users.map(u => ({
+      ...u,
+      password_plain: u.password_plain || (u.role === 'admin' ? 'SinggahSana2026!' : 'MusisiStudio2026!')
+    }));
+  },
+
+  async createAdminUser({ nama, email, password_hash, password_plain, no_hp, admin_role }) {
+    const newAdmin = {
+      nama: nama.trim(),
+      email: email.trim().toLowerCase(),
+      password_hash,
+      password_plain: password_plain || 'SinggahSana2026!',
+      no_hp: no_hp ? no_hp.trim() : '081226759891',
+      role: 'admin',
+      admin_role: admin_role || 'Admin Operasional',
+      created_at: new Date().toISOString()
+    };
+    return await this.createUser(newAdmin);
+  },
+
+  async deleteAdminUser(id, currentUserId) {
+    if (Number(id) === Number(currentUserId)) {
+      throw new Error('Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif digunakan!');
+    }
+    if (isCloud) {
+      const { error } = await supabase.from('users').delete().eq('id', id);
+      if (error) throw error;
+      this.revokeAdminUserSession(id);
+      return true;
+    } else {
+      const idx = memoryDB.users.findIndex(u => u.id === Number(id));
+      if (idx !== -1) {
+        memoryDB.users.splice(idx, 1);
+        this.revokeAdminUserSession(id);
+        return true;
+      }
+      return false;
+    }
+  },
+
+  // --- ITEMS (STUDIO & ALAT) ---
+  async getItems({ tipe, status, search } = {}) {
+    if (isCloud) {
+      let query = supabase.from('items').select('*').order('tipe', { ascending: true }).order('id', { ascending: true });
+      if (tipe && tipe !== 'all') query = query.eq('tipe', tipe);
+      if (status && status !== 'all') query = query.eq('status', status);
+      if (search) query = query.or(`nama.ilike.%${search}%,deskripsi.ilike.%${search}%`);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data || [];
+    } else {
+      return memoryDB.items.filter(item => {
+        if (tipe && tipe !== 'all' && item.tipe !== tipe) return false;
+        if (status && status !== 'all' && item.status !== status) return false;
+        if (search) {
+          const s = search.toLowerCase();
+          return item.nama.toLowerCase().includes(s) || (item.deskripsi && item.deskripsi.toLowerCase().includes(s));
+        }
+        return true;
+      });
+    }
+  },
+
+  async getItemById(id) {
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('items')
+        .select('*')
+        .eq('id', id)
+        .single();
+      return data || null;
+    } else {
+      return memoryDB.items.find(i => i.id === Number(id)) || null;
+    }
+  },
+
+  async createItem(itemData) {
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('items')
+        .insert([itemData])
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    } else {
+      const newItem = {
+        id: memoryDB.items.length > 0 ? Math.max(...memoryDB.items.map(i => i.id)) + 1 : 1,
+        ...itemData,
+        created_at: new Date().toISOString()
+      };
+      memoryDB.items.push(newItem);
+      return newItem;
+    }
+  },
+
+  async updateItem(id, itemData) {
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('items')
+        .update(itemData)
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    } else {
+      const idx = memoryDB.items.findIndex(i => i.id === Number(id));
+      if (idx !== -1) {
+        memoryDB.items[idx] = { ...memoryDB.items[idx], ...itemData };
+        return memoryDB.items[idx];
+      }
+      return null;
+    }
+  },
+
+  async deleteItem(id) {
+    if (isCloud) {
+      const { error } = await supabase.from('items').delete().eq('id', id);
+      if (error) throw error;
+      return true;
+    } else {
+      const initialLen = memoryDB.items.length;
+      memoryDB.items = memoryDB.items.filter(i => i.id !== Number(id));
+      return memoryDB.items.length < initialLen;
+    }
+  },
+
+  // --- BOOKINGS ---
+  async getBookings({ status, search, date } = {}) {
+    if (isCloud) {
+      let query = supabase.from('bookings').select('*, items:item_id(tipe)').order('id', { ascending: false });
+      if (status && status !== 'all') {
+        query = query.or(`booking_status.eq.${status},payment_status.eq.${status}`);
+      }
+      if (date) query = query.eq('booking_date', date);
+      if (search) {
+        query = query.or(`customer_name.ilike.%${search}%,invoice_code.ilike.%${search}%,customer_phone.ilike.%${search}%,item_name.ilike.%${search}%`);
+      }
+      const { data, error } = await query;
+      if (error) throw error;
+      return (data || []).map(b => ({
+        ...b,
+        item_tipe: b.items ? b.items.tipe : 'studio'
+      }));
+    } else {
+      return memoryDB.bookings.filter(b => {
+        if (status && status !== 'all' && b.booking_status !== status && b.payment_status !== status) return false;
+        if (date && b.booking_date !== date) return false;
+        if (search) {
+          const s = search.toLowerCase();
+          return b.customer_name.toLowerCase().includes(s) ||
+            b.invoice_code.toLowerCase().includes(s) ||
+            b.customer_phone.includes(s) ||
+            b.item_name.toLowerCase().includes(s);
+        }
+        return true;
+      }).sort((a, b) => b.id - a.id);
+    }
+  },
+
+  async checkBookingConflict(itemId, bookingDate, startTime, durationHours) {
+    const durH = parseInt(durationHours, 10) || 2;
+    const startParts = startTime.split(':');
+    const startH = parseInt(startParts[0], 10) || 9;
+    const startM = parseInt(startParts[1] || '0', 10);
+    let endTime = '';
+    if (durH >= 24) {
+      endTime = '23:59';
+    } else {
+      const endH = startH + durH;
+      endTime = `${String(endH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
+    }
+
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('id, customer_name, start_time, end_time')
+        .eq('item_id', itemId)
+        .eq('booking_date', bookingDate)
+        .neq('booking_status', 'Batal')
+        .lt('start_time', endTime)
+        .gt('end_time', startTime)
+        .limit(1);
+      if (error) throw error;
+      return data && data.length > 0 ? data[0] : null;
+    } else {
+      return memoryDB.bookings.find(b => {
+        return b.item_id === Number(itemId) &&
+          b.booking_date === bookingDate &&
+          b.booking_status !== 'Batal' &&
+          b.start_time < endTime &&
+          b.end_time > startTime;
+      }) || null;
+    }
+  },
+
+  async createBooking(bookingData) {
+    // Generate Invoice Code INV/SSM/YYYYMMDD/XXX
+    const today = new Date();
+    const ymd = today.getFullYear() + String(today.getMonth() + 1).padStart(2, '0') + String(today.getDate()).padStart(2, '0');
+    let seq = 1;
+
+    if (isCloud) {
+      const { count } = await supabase.from('bookings').select('*', { count: 'exact', head: true });
+      seq = (count || 0) + 1;
+    } else {
+      seq = memoryDB.bookings.length + 1;
+    }
+    const invoice_code = `INV/SSM/${ymd}/${String(seq).padStart(3, '0')}`;
+
+    const newBookingData = {
+      ...bookingData,
+      invoice_code
+    };
+
+    let savedBooking = null;
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('bookings')
+        .insert([newBookingData])
+        .select()
+        .single();
+      if (error) throw error;
+      savedBooking = data;
+    } else {
+      savedBooking = {
+        id: memoryDB.bookings.length > 0 ? Math.max(...memoryDB.bookings.map(b => b.id)) + 1 : 1,
+        ...newBookingData,
+        created_at: new Date().toISOString()
+      };
+      memoryDB.bookings.unshift(savedBooking);
+    }
+
+    // Auto-create double-entry journal ERP
+    try {
+      const totalPrice = parseFloat(savedBooking.total_price || 0);
+      const isLunas = savedBooking.payment_status === 'Lunas';
+      const isDP = savedBooking.payment_status === 'DP';
+
+      const journalHeader = {
+        booking_id: savedBooking.id,
+        tanggal: savedBooking.booking_date || new Date().toISOString().split('T')[0],
+        keterangan: `Sewa ${savedBooking.item_name} (${savedBooking.invoice_code}) - ${savedBooking.customer_name}`
+      };
+
+      const lines = [];
+      if (isLunas) {
+        // Kas (D) = Total, Pendapatan (K) = Total
+        lines.push({ kode_akun: '111', debit: totalPrice, kredit: 0 });
+        lines.push({ kode_akun: '411', debit: 0, kredit: totalPrice });
+      } else if (isDP) {
+        // Kas (D) = 50%, Piutang (D) = 50%, Pendapatan (K) = Total
+        const dp = totalPrice / 2;
+        lines.push({ kode_akun: '111', debit: dp, kredit: 0 });
+        lines.push({ kode_akun: '112', debit: dp, kredit: 0 });
+        lines.push({ kode_akun: '411', debit: 0, kredit: totalPrice });
+      } else {
+        // Belum bayar: Piutang (D) = Total, Pendapatan (K) = Total
+        lines.push({ kode_akun: '112', debit: totalPrice, kredit: 0 });
+        lines.push({ kode_akun: '411', debit: 0, kredit: totalPrice });
+      }
+
+      await this.createJournal(journalHeader, lines);
+    } catch (jErr) {
+      console.warn('Auto journal error:', jErr.message);
+    }
+
+    return savedBooking;
+  },
+
+  async updateBookingStatus(id, { booking_status, payment_status }) {
+    const updatePayload = {};
+    if (booking_status) updatePayload.booking_status = booking_status;
+    if (payment_status) updatePayload.payment_status = payment_status;
+
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('bookings')
+        .update(updatePayload)
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    } else {
+      const idx = memoryDB.bookings.findIndex(b => b.id === Number(id));
+      if (idx !== -1) {
+        memoryDB.bookings[idx] = { ...memoryDB.bookings[idx], ...updatePayload };
+        return memoryDB.bookings[idx];
+      }
+      return null;
+    }
+  },
+
+  async deleteBooking(id) {
+    if (isCloud) {
+      const { error } = await supabase.from('bookings').delete().eq('id', id);
+      if (error) throw error;
+      return true;
+    } else {
+      const initLen = memoryDB.bookings.length;
+      memoryDB.bookings = memoryDB.bookings.filter(b => b.id !== Number(id));
+      return memoryDB.bookings.length < initLen;
+    }
+  },
+
+  // --- ACCOUNTING / COA & JOURNALS ---
+  async getCOA() {
+    let coa = [];
+    let lines = [];
+    if (isCloud) {
+      const { data, error } = await supabase.from('coa').select('*').order('kode_akun', { ascending: true });
+      if (error) throw error;
+      coa = data || [];
+      const { data: lineData } = await supabase.from('journal_lines').select('kode_akun, debit, kredit');
+      lines = lineData || [];
+    } else {
+      coa = [...memoryDB.coa].sort((a, b) => a.kode_akun.localeCompare(b.kode_akun));
+      lines = memoryDB.journal_lines;
+    }
+
+    return coa.map(acc => {
+      const accLines = lines.filter(l => l.kode_akun === acc.kode_akun);
+      let sumD = 0;
+      let sumK = 0;
+      accLines.forEach(l => {
+        sumD += parseFloat(l.debit || 0);
+        sumK += parseFloat(l.kredit || 0);
+      });
+      let saldoAkhir = 0;
+      if (acc.saldo_normal === 'debit') {
+        saldoAkhir = sumD - sumK;
+      } else {
+        saldoAkhir = sumK - sumD;
+      }
+      return {
+        ...acc,
+        mutasi_debit: sumD,
+        mutasi_kredit: sumK,
+        saldo_akhir: saldoAkhir
+      };
+    });
+  },
+
+  async createCOA(coaData) {
+    if (isCloud) {
+      const { data, error } = await supabase.from('coa').insert([coaData]).select().single();
+      if (error) throw error;
+      return data;
+    } else {
+      memoryDB.coa.push(coaData);
+      return coaData;
+    }
+  },
+
+  async importCOA(accounts, upsert = true) {
+    if (!Array.isArray(accounts) || accounts.length === 0) {
+      throw new Error('Tidak ada data akun yang dikirim');
+    }
+
+    const validAccounts = [];
+    const validTypes = ['asset', 'liability', 'equity', 'revenue', 'expense'];
+
+    for (const a of accounts) {
+      const kode = String(a.kode_akun || a.kode || '').trim();
+      const nama = String(a.nama_akun || a.nama || '').trim();
+      let tipe = String(a.tipe_akun || a.tipe || 'asset').toLowerCase().trim();
+      let normal = String(a.saldo_normal || a.saldo || 'debit').toLowerCase().trim();
+
+      if (!kode || !nama) continue;
+
+      if (tipe.includes('aset') || tipe.includes('aktiva') || tipe.includes('harta')) tipe = 'asset';
+      else if (tipe.includes('kewajiban') || tipe.includes('utang') || tipe.includes('hutang') || tipe.includes('liab')) tipe = 'liability';
+      else if (tipe.includes('ekuitas') || tipe.includes('modal') || tipe.includes('equit')) tipe = 'equity';
+      else if (tipe.includes('pendapatan') || tipe.includes('penjualan') || tipe.includes('revenu') || tipe.includes('income')) tipe = 'revenue';
+      else if (tipe.includes('beban') || tipe.includes('biaya') || tipe.includes('expens')) tipe = 'expense';
+      if (!validTypes.includes(tipe)) tipe = 'asset';
+
+      if (normal.startsWith('k') || normal.startsWith('c')) normal = 'credit';
+      else normal = 'debit';
+
+      validAccounts.push({
+        kode_akun: kode,
+        nama_akun: nama,
+        tipe_akun: tipe,
+        saldo_normal: normal
+      });
+    }
+
+    if (validAccounts.length === 0) {
+      throw new Error('Tidak ada baris akun yang valid untuk diimpor');
+    }
+
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('coa')
+        .upsert(validAccounts, { onConflict: 'kode_akun' })
+        .select();
+      if (error) throw error;
+      return { count: validAccounts.length, data: data || validAccounts };
+    } else {
+      for (const item of validAccounts) {
+        const idx = memoryDB.coa.findIndex(c => String(c.kode_akun) === String(item.kode_akun));
+        if (idx !== -1) {
+          if (upsert) memoryDB.coa[idx] = { ...memoryDB.coa[idx], ...item };
+        } else {
+          memoryDB.coa.push(item);
+        }
+      }
+      return { count: validAccounts.length, data: validAccounts };
+    }
+  },
+
+  async getJournals() {
+    if (isCloud) {
+      const { data: journals, error: jErr } = await supabase
+        .from('journals')
+        .select('*')
+        .order('id', { ascending: false });
+      if (jErr) throw jErr;
+
+      const { data: lines, error: lErr } = await supabase
+        .from('journal_lines')
+        .select('*, coa:kode_akun(nama_akun)');
+      if (lErr) throw lErr;
+
+      return (journals || []).map(j => {
+        const jLines = (lines || []).filter(l => l.journal_id === j.id).map(l => ({
+          ...l,
+          nama_akun: l.coa ? l.coa.nama_akun : l.kode_akun
+        }));
+        return {
+          ...j,
+          lines: jLines
+        };
+      });
+    } else {
+      return memoryDB.journals.map(j => {
+        const lines = memoryDB.journal_lines
+          .filter(l => l.journal_id === j.id)
+          .map(l => {
+            const acc = memoryDB.coa.find(c => c.kode_akun === l.kode_akun);
+            return {
+              ...l,
+              nama_akun: acc ? acc.nama_akun : l.kode_akun
+            };
+          });
+        return {
+          ...j,
+          lines
+        };
+      }).sort((a, b) => b.id - a.id);
+    }
+  },
+
+  async createJournal(header, lines) {
+    let sumD = 0;
+    let sumK = 0;
+    lines.forEach(l => {
+      sumD += parseFloat(l.debit || 0);
+      sumK += parseFloat(l.kredit || 0);
+    });
+
+    if (Math.abs(sumD - sumK) > 0.01 || sumD <= 0) {
+      throw new Error(`Jurnal tidak seimbang! Total Debit (Rp ${sumD.toLocaleString('id-ID')}) != Total Kredit (Rp ${sumK.toLocaleString('id-ID')})`);
+    }
+
+    if (isCloud) {
+      const { data: newJ, error: jErr } = await supabase
+        .from('journals')
+        .insert([header])
+        .select()
+        .single();
+      if (jErr) throw jErr;
+
+      const linesPayload = lines.map(l => ({
+        journal_id: newJ.id,
+        kode_akun: l.kode_akun,
+        debit: parseFloat(l.debit || 0),
+        kredit: parseFloat(l.kredit || 0)
+      }));
+
+      const { error: lErr } = await supabase.from('journal_lines').insert(linesPayload);
+      if (lErr) throw lErr;
+
+      return newJ;
+    } else {
+      const newJ = {
+        id: memoryDB.journals.length > 0 ? Math.max(...memoryDB.journals.map(j => j.id)) + 1 : 1,
+        ...header,
+        created_at: new Date().toISOString()
+      };
+      memoryDB.journals.unshift(newJ);
+
+      lines.forEach(l => {
+        const newLine = {
+          id: memoryDB.journal_lines.length > 0 ? Math.max(...memoryDB.journal_lines.map(line => line.id)) + 1 : 1,
+          journal_id: newJ.id,
+          kode_akun: l.kode_akun,
+          debit: parseFloat(l.debit || 0),
+          kredit: parseFloat(l.kredit || 0)
+        };
+        memoryDB.journal_lines.push(newLine);
+      });
+
+      return newJ;
+    }
+  },
+
+  async getTrialBalance() {
+    const coaList = await this.getCOA();
+    let lines = [];
+    if (isCloud) {
+      const { data, error } = await supabase.from('journal_lines').select('*');
+      if (error) throw error;
+      lines = data || [];
+    } else {
+      lines = memoryDB.journal_lines;
+    }
+
+    let grandDebit = 0;
+    let grandKredit = 0;
+
+    const trialBalance = coaList.map(acc => {
+      const accLines = lines.filter(l => l.kode_akun === acc.kode_akun);
+      let sumD = 0;
+      let sumK = 0;
+      accLines.forEach(l => {
+        sumD += parseFloat(l.debit || 0);
+        sumK += parseFloat(l.kredit || 0);
+      });
+
+      let saldoDebit = 0;
+      let saldoKredit = 0;
+
+      if (acc.saldo_normal === 'debit') {
+        const net = sumD - sumK;
+        if (net >= 0) saldoDebit = net;
+        else saldoKredit = Math.abs(net);
+      } else {
+        const net = sumK - sumD;
+        if (net >= 0) saldoKredit = net;
+        else saldoDebit = Math.abs(net);
+      }
+
+      grandDebit += saldoDebit;
+      grandKredit += saldoKredit;
+
+      return {
+        kode_akun: acc.kode_akun,
+        nama_akun: acc.nama_akun,
+        tipe_akun: acc.tipe_akun,
+        saldo_normal: acc.saldo_normal,
+        debit: saldoDebit,
+        kredit: saldoKredit
+      };
+    });
+
+    return {
+      trial_balance: trialBalance,
+      grand_debit: grandDebit,
+      grand_kredit: grandKredit,
+      is_balanced: Math.abs(grandDebit - grandKredit) < 0.01
+    };
+  },
+
+  async getAccountingOverview() {
+    const coaList = await this.getCOA();
+    let lines = [];
+    if (isCloud) {
+      const { data, error } = await supabase.from('journal_lines').select('*');
+      if (error) throw error;
+      lines = data || [];
+    } else {
+      lines = memoryDB.journal_lines;
+    }
+
+    // Total Kas (Akun 111)
+    const kasLines = lines.filter(l => l.kode_akun === '111');
+    const kas = kasLines.reduce((acc, l) => acc + (parseFloat(l.debit || 0) - parseFloat(l.kredit || 0)), 0);
+
+    // Total Piutang (Akun 112)
+    const piutangLines = lines.filter(l => l.kode_akun === '112');
+    const piutang = piutangLines.reduce((acc, l) => acc + (parseFloat(l.debit || 0) - parseFloat(l.kredit || 0)), 0);
+
+    // Total Pendapatan (tipe_akun === 'revenue')
+    const revCoa = new Set(coaList.filter(c => c.tipe_akun === 'revenue').map(c => c.kode_akun));
+    const revenue = lines.filter(l => revCoa.has(l.kode_akun)).reduce((acc, l) => acc + (parseFloat(l.kredit || 0) - parseFloat(l.debit || 0)), 0);
+
+    // Total Beban (tipe_akun === 'expense')
+    const expCoa = new Set(coaList.filter(c => c.tipe_akun === 'expense').map(c => c.kode_akun));
+    const expense = lines.filter(l => expCoa.has(l.kode_akun)).reduce((acc, l) => acc + (parseFloat(l.debit || 0) - parseFloat(l.kredit || 0)), 0);
+
+    const netProfit = revenue - expense;
+
+    let totalDebit = 0;
+    let totalKredit = 0;
+    lines.forEach(l => {
+      totalDebit += parseFloat(l.debit || 0);
+      totalKredit += parseFloat(l.kredit || 0);
+    });
+
+    return {
+      kas_bank: kas,
+      piutang: piutang,
+      total_pendapatan: revenue,
+      total_beban: expense,
+      laba_bersih: netProfit,
+      total_debit: totalDebit,
+      total_kredit: totalKredit,
+      is_balanced: Math.abs(totalDebit - totalKredit) < 0.01
+    };
+  },
+
+  // --- REPORTS ---
+  async getReportsSummary() {
+    const bookings = await this.getBookings();
+    const items = await this.getItems();
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    let totalRevenue = 0;
+    let totalPaid = 0;
+    let totalPending = 0;
+    let totalHours = 0;
+    let completedCount = 0;
+    let activeCount = 0;
+    let todayCount = 0;
+    let todayOmzet = 0;
+
+    bookings.forEach(b => {
+      if (b.booking_status === 'Batal') return;
+
+      const price = parseFloat(b.total_price || 0);
+      const hours = parseInt(b.duration_hours || 0, 10);
+      totalHours += hours;
+
+      if (b.payment_status === 'Lunas') {
+        totalRevenue += price;
+        totalPaid += price;
+      } else if (b.payment_status === 'DP') {
+        totalRevenue += price * 0.5;
+        totalPaid += price * 0.5;
+        totalPending += price * 0.5;
+      } else {
+        totalPending += price;
+      }
+
+      if (b.booking_date === todayStr) {
+        todayCount++;
+        todayOmzet += price;
+      }
+
+      if (b.booking_status === 'Selesai') completedCount++;
+      if (b.booking_status === 'Aktif') activeCount++;
+    });
+
+    return {
+      kas_masuk: totalPaid,
+      piutang: totalPending,
+      total_transaksi: bookings.filter(b => b.booking_status !== 'Batal').length,
+      total_jam: totalHours,
+      today_count: todayCount,
+      today_omzet: todayOmzet,
+      kpi: {
+        total_revenue: totalRevenue,
+        total_paid: totalPaid,
+        total_pending: totalPending,
+        total_bookings: bookings.length,
+        active_bookings: activeCount,
+        completed_bookings: completedCount,
+        total_studios: items.filter(i => i.tipe === 'studio').length,
+        total_gears: items.filter(i => i.tipe === 'alat').length
+      }
+    };
+  }
+};
+
+module.exports = {
+  supabase,
+  db
+};

@@ -1,0 +1,475 @@
+/**
+ * ========================================================
+ * AUTH ROUTES - SINGGAH SANA MUSIK
+ * Login, Registrasi, Cek Sesi JWT, & Logout
+ * ========================================================
+ */
+
+const express = require('express');
+const router = express.Router();
+const bcrypt = require('bcryptjs');
+const { db } = require('../db/supabase');
+const { generateToken, extractToken } = require('../middleware/auth');
+const jwt = require('jsonwebtoken');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'singgah_sana_jwt_secret_2026_super_secure';
+
+// Helper controller untuk Login
+async function handleLogin(req, res) {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ status: 'error', message: 'Email dan kata sandi wajib diisi!' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPass = password.trim();
+
+    let user = await db.findUserByEmail(cleanEmail);
+    // Fallback otomatis jika akun admin utama dicari saat database kosong
+    if (!user && cleanEmail === 'admin@singgahsana.com') {
+      user = {
+        id: 1,
+        nama: 'Admin Studio',
+        email: 'admin@singgahsana.com',
+        role: 'admin',
+        password_hash: bcrypt.hashSync('SinggahSana2026!', 10),
+        no_hp: '081234567890'
+      };
+    }
+
+    if (!user) {
+      return res.status(401).json({ status: 'error', message: 'Email atau kata sandi tidak cocok. Silakan periksa kembali!' });
+    }
+
+    let isValid = false;
+    if (user.password_hash) {
+      try {
+        isValid = bcrypt.compareSync(cleanPass, user.password_hash);
+      } catch (bErr) {
+        isValid = false;
+      }
+    } else if (user.password_plain) {
+      isValid = cleanPass === user.password_plain;
+    }
+
+    if (!isValid) {
+      return res.status(401).json({ status: 'error', message: 'Email atau kata sandi tidak cocok. Silakan periksa kembali!' });
+    }
+
+    // Catat sesi login aktif untuk Administrator
+    if (user.role === 'admin') {
+      const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1').replace('::ffff:', '');
+      const userAgent = req.headers['user-agent'] || 'Browser Console';
+      db.recordAdminSession(user, { ip, userAgent });
+    }
+
+    const adminRole = (user.id === 1 || user.email === 'admin@singgahsana.com' || user.admin_role === 'Super Admin')
+      ? 'Super Admin'
+      : (user.admin_role || 'Admin Operasional');
+    const token = generateToken({ ...user, admin_role: adminRole });
+    const safeUser = {
+      id: user.id,
+      nama: user.nama,
+      email: user.email,
+      role: user.role,
+      admin_role: user.role === 'admin' ? adminRole : undefined,
+      no_hp: user.no_hp || ''
+    };
+
+    return res.json({
+      status: 'success',
+      message: `Login berhasil! Selamat datang, ${user.nama}`,
+      token,
+      role: user.role,
+      admin_role: user.role === 'admin' ? adminRole : undefined,
+      user: safeUser
+    });
+  } catch (err) {
+    console.error('Login error:', err);
+    return res.status(500).json({ status: 'error', message: 'Terjadi kesalahan server saat login: ' + err.message });
+  }
+}
+
+// Helper controller untuk Registrasi
+async function handleRegister(req, res) {
+  try {
+    const { nama, email, password, no_hp } = req.body;
+    if (!nama || !email || !password) {
+      return res.status(400).json({ status: 'error', message: 'Nama, email, dan kata sandi wajib diisi!' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ status: 'error', message: 'Format email tidak valid!' });
+    }
+    if (password.trim().length < 6) {
+      return res.status(400).json({ status: 'error', message: 'Kata sandi minimal harus 6 karakter!' });
+    }
+    const existing = await db.findUserByEmail(cleanEmail);
+    if (existing) {
+      return res.status(400).json({ status: 'error', message: 'Email ini sudah terdaftar. Silakan gunakan email lain atau login!' });
+    }
+
+    const hash = bcrypt.hashSync(password.trim(), 10);
+    const newUser = await db.createUser({
+      nama: nama.trim(),
+      email: cleanEmail,
+      password_hash: hash,
+      password_plain: password.trim(),
+      no_hp: no_hp ? no_hp.trim() : '08123456789',
+      role: 'user'
+    });
+
+    const token = generateToken(newUser);
+    const safeUser = {
+      id: newUser.id,
+      nama: newUser.nama,
+      email: newUser.email,
+      role: newUser.role,
+      no_hp: newUser.no_hp || ''
+    };
+
+    return res.json({
+      status: 'success',
+      message: 'Pendaftaran berhasil! Akun Anda siap digunakan.',
+      token,
+      role: 'user',
+      user: safeUser
+    });
+  } catch (err) {
+    console.error('Register error:', err);
+    return res.status(500).json({ status: 'error', message: 'Terjadi kesalahan saat pendaftaran: ' + err.message });
+  }
+}
+
+// Helper verifikasi token sekaligus memeriksa daftar pencabutan (blacklist)
+function verifyTokenSafe(req) {
+  const token = extractToken(req);
+  if (!token) return null;
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (db.isTokenRevoked(token, decoded)) return null;
+    return { token, decoded };
+  } catch (err) {
+    return null;
+  }
+}
+
+// Helper controller untuk Cek Sesi JWT
+function handleCheck(req, res) {
+  const verified = verifyTokenSafe(req);
+  if (!verified) {
+    return res.json({
+      status: 'success',
+      logged_in: false,
+      user: null
+    });
+  }
+
+  const { decoded } = verified;
+  if (decoded && decoded.role === 'admin') {
+    db.touchAdminSession(decoded.id);
+  }
+  const adminRole = (decoded.id === 1 || decoded.email === 'admin@singgahsana.com' || decoded.admin_role === 'Super Admin')
+    ? 'Super Admin'
+    : (decoded.admin_role || 'Admin Operasional');
+  return res.json({
+    status: 'success',
+    logged_in: true,
+    user: {
+      id: decoded.id,
+      nama: decoded.nama,
+      email: decoded.email,
+      role: decoded.role,
+      admin_role: decoded.role === 'admin' ? adminRole : undefined,
+      no_hp: decoded.no_hp || ''
+    }
+  });
+}
+
+// Helper controller untuk Logout
+function handleLogout(req, res) {
+  const token = extractToken(req);
+  if (token) {
+    db.revokeToken(token);
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded && decoded.id) {
+        db.revokeAdminUserSession(decoded.id);
+      }
+    } catch (e) {}
+  }
+  return res.json({
+    status: 'success',
+    message: 'Anda telah berhasil keluar (logout).'
+  });
+}
+
+// Handler: Heartbeat / Ping Sesi Aktif (Dipanggil tiap 15 detik saat tab terbuka)
+function handlePing(req, res) {
+  const verified = verifyTokenSafe(req);
+  if (!verified) return res.status(401).json({ status: 'error', message: 'Token tidak valid atau telah dicabut' });
+  const { decoded } = verified;
+  if (decoded && decoded.role === 'admin') {
+    db.touchAdminSession(decoded.id);
+    return res.json({ status: 'success', is_online: true, user_id: decoded.id });
+  }
+  return res.json({ status: 'success', is_online: false });
+}
+
+// Handler: Admin Menutup Sesi / Tab (Dipanggil via sendBeacon saat tab/browser ditutup)
+function handleLeave(req, res) {
+  let token = extractToken(req);
+  let userId = (req.body && req.body.user_id) || req.query.user_id;
+
+  if (!userId && token) {
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded) userId = decoded.id;
+    } catch (e) {}
+  }
+
+  if (userId) {
+    db.setAdminOffline(userId);
+    return res.json({ status: 'success', message: 'Status admin diubah menjadi offline' });
+  }
+  return res.json({ status: 'error', message: 'User ID tidak valid' });
+}
+
+// Helper untuk mengecek apakah user adalah Super Admin
+function isSuperAdminUser(decoded) {
+  if (!decoded) return false;
+  if (decoded.role !== 'admin') return false;
+  if (decoded.id === 1) return true;
+  if (decoded.email === 'admin@singgahsana.com') return true;
+  if (decoded.admin_role === 'Super Admin') return true;
+  return false;
+}
+
+// Handler: Daftar Akun Administrator & Sesi Aktif
+async function handleListAdmins(req, res) {
+  try {
+    const verified = verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Akses ditolak: Token tidak valid atau sesi dicabut' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin') {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya untuk Administrator' });
+    }
+    if (!isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hak akses Admin Operasional tidak diizinkan mengakses menu Kelola Admin & Sesi.' });
+    }
+
+    db.touchAdminSession(decoded.id);
+    const admins = await db.getAdmins();
+    const sessions = db.getAdminSessions();
+
+    return res.json({
+      status: 'success',
+      data: admins,
+      sessions: sessions,
+      current_user_id: decoded.id,
+      count: admins.length
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Handler: Buat Akun Khusus Admin Baru (Admin Only)
+async function handleCreateAdmin(req, res) {
+  try {
+    const verified = verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Akses ditolak: Token tidak valid atau sesi dicabut' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin') {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Administrator yang dapat membuat akun admin baru!' });
+    }
+    if (!isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang berhak menambahkan admin baru.' });
+    }
+
+    const { nama, email, password, no_hp, admin_role } = req.body;
+    if (!nama || !email || !password) {
+      return res.status(400).json({ status: 'error', message: 'Nama, email, dan kata sandi admin wajib diisi!' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ status: 'error', message: 'Format email admin tidak valid!' });
+    }
+    if (password.trim().length < 6) {
+      return res.status(400).json({ status: 'error', message: 'Kata sandi admin minimal harus 6 karakter!' });
+    }
+
+    const existing = await db.findUserByEmail(cleanEmail);
+    if (existing) {
+      return res.status(400).json({ status: 'error', message: `Email ${cleanEmail} sudah terdaftar di sistem!` });
+    }
+
+    const hash = bcrypt.hashSync(password.trim(), 10);
+    const newAdmin = await db.createAdminUser({
+      nama,
+      email: cleanEmail,
+      password_hash: hash,
+      password_plain: password.trim(),
+      no_hp,
+      admin_role: admin_role === 'Super Admin' ? 'Super Admin' : 'Admin Operasional'
+    });
+
+    return res.json({
+      status: 'success',
+      message: `Akun Administrator ${newAdmin.nama} (${cleanEmail}) berhasil dibuat!`,
+      data: {
+        id: newAdmin.id,
+        nama: newAdmin.nama,
+        email: newAdmin.email,
+        role: newAdmin.role
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Handler: Hapus Akun Admin
+async function handleDeleteAdmin(req, res) {
+  try {
+    const verified = verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin' || !isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang berhak menghapus akun admin!' });
+    }
+
+    const id = req.body.id || req.query.id;
+    if (!id) return res.status(400).json({ status: 'error', message: 'ID admin tidak ditemukan' });
+
+    await db.deleteAdminUser(id, decoded.id);
+
+    return res.json({
+      status: 'success',
+      message: 'Akun administrator berhasil dihapus dari sistem.'
+    });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', message: err.message });
+  }
+}
+
+// Handler: Cabut Sesi Login Admin (Force Logout)
+async function handleRevokeSession(req, res) {
+  try {
+    const verified = verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized: Sesi tidak terautentikasi' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin' || !isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang berhak mencabut sesi admin lain!' });
+    }
+
+    const sessionId = (req.body && req.body.session_id) || req.query.session_id;
+    const userId = (req.body && req.body.user_id) || req.query.user_id;
+
+    if (userId && Number(userId) === Number(decoded.id)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Anda tidak dapat mencabut sesi Anda sendiri! Gunakan tombol Keluar.'
+      });
+    }
+
+    let targetName = 'Administrator';
+    if (userId) {
+      const user = await db.findUserById(userId);
+      if (user) targetName = user.nama;
+      db.setAdminOffline(userId);
+      db.revokeAdminUserSession(userId);
+    }
+    if (sessionId) {
+      db.revokeAdminSession(sessionId);
+    }
+
+    return res.json({
+      status: 'success',
+      message: `Sesi login ${targetName} berhasil diakhiri (Force Logout).`
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Handler: Daftar Seluruh Pengguna / Pelanggan (Admin Only)
+async function handleListUsers(req, res) {
+  try {
+    const verified = verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin') {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak' });
+    }
+
+    const isSuper = isSuperAdminUser(decoded);
+    const allUsers = await db.getAllUsers();
+    const data = allUsers.map(u => {
+      const obj = {
+        id: u.id,
+        nama: u.nama,
+        email: u.email,
+        no_hp: u.no_hp || '',
+        role: u.role,
+        created_at: u.created_at
+      };
+      if (isSuper) {
+        obj.password_plain = u.password_plain || (u.role === 'admin' ? 'SinggahSana2026!' : 'MusisiStudio2026!');
+      }
+      return obj;
+    });
+
+    return res.json({
+      status: 'success',
+      data: data,
+      is_super_admin: isSuper,
+      count: data.length
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Router dispatcher (Mendukung path langsung & query param ?action=...)
+router.all('/', (req, res) => {
+  const action = req.query.action || req.body.action || 'check';
+  if (action === 'login') return handleLogin(req, res);
+  if (action === 'register') return handleRegister(req, res);
+  if (action === 'logout') return handleLogout(req, res);
+  if (action === 'ping' || action === 'heartbeat') return handlePing(req, res);
+  if (action === 'leave' || action === 'offline') return handleLeave(req, res);
+  if (action === 'admins' || action === 'list_admins') return handleListAdmins(req, res);
+  if (action === 'create_admin') return handleCreateAdmin(req, res);
+  if (action === 'delete_admin') return handleDeleteAdmin(req, res);
+  if (action === 'revoke_session') return handleRevokeSession(req, res);
+  if (action === 'users') return handleListUsers(req, res);
+  return handleCheck(req, res);
+});
+
+// RESTful endpoints
+router.post('/login', handleLogin);
+router.post('/register', handleRegister);
+router.get('/check', handleCheck);
+router.post('/check', handleCheck);
+router.get('/me', handleCheck);
+router.get('/logout', handleLogout);
+router.post('/logout', handleLogout);
+router.get('/ping', handlePing);
+router.post('/ping', handlePing);
+router.post('/heartbeat', handlePing);
+router.post('/leave', handleLeave);
+
+// Admin Management Endpoints
+router.get('/admins', handleListAdmins);
+router.post('/admins', handleCreateAdmin);
+router.post('/admins/create', handleCreateAdmin);
+router.post('/admins/delete', handleDeleteAdmin);
+router.post('/admins/revoke', handleRevokeSession);
+router.get('/users', handleListUsers);
+
+module.exports = router;
+
