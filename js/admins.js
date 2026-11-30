@@ -203,7 +203,7 @@ const AdminsApp = {
         return phone;
     },
 
-    // 4b. HELPER FORMAT WAKTU "BERAPA LAMA LALU"
+    // 4b. HELPER FORMAT WAKTU "BERAPA LAMA LALU" & RIWAYAT LOGIN LOKAL
     formatTimeAgo(secondsAgo, lastActive) {
         if (secondsAgo === undefined || secondsAgo === null || secondsAgo >= 999999) {
             return 'Belum pernah login';
@@ -214,7 +214,27 @@ const AdminsApp = {
         if (min < 60) return `${min} menit yang lalu`;
         const hours = Math.floor(min / 60);
         if (hours < 24) return `${hours} jam yang lalu`;
-        return lastActive ? lastActive.slice(0, 16).replace('T', ' ') : 'Kemarin';
+        return this.formatLocalDateTime(lastActive) || 'Kemarin';
+    },
+
+    formatLocalDateTime(isoStr) {
+        if (!isoStr) return '-';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '-';
+        return d.toLocaleString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    },
+
+    formatLoginHistory(secondsAgo, lastActive) {
+        if (secondsAgo === undefined || secondsAgo === null || secondsAgo >= 999999 || !lastActive) {
+            return 'Belum pernah login';
+        }
+        return `${this.formatLocalDateTime(lastActive)} (${this.formatTimeAgo(secondsAgo, lastActive)})`;
     },
 
     // 5. TOAST NOTIFIKASI REAL-TIME
@@ -537,7 +557,11 @@ const AdminsApp = {
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                             <span style="color: var(--text-muted);">Alamat IP:</span>
-                            <span style="font-family: monospace; font-weight: 600; color: var(--text-dark); text-align: right;">${a.ip || '127.0.0.1'}</span>
+                            <span style="font-family: monospace; font-weight: 600; color: var(--text-dark); text-align: right;">${this.escapeAttr(a.ip || '127.0.0.1')}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+                            <span style="color: var(--text-muted);">Perangkat:</span>
+                            <span style="font-weight: 600; color: var(--text-dark); text-align: right;">${a.seconds_ago < 999999 ? this.escapeAttr(a.device_info || 'Desktop Web Console') : '-'}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                             <span style="color: var(--text-muted);">Kata Sandi:</span>
@@ -547,9 +571,13 @@ const AdminsApp = {
                                 <button type="button" onclick="AdminsApp.copyPasswordCell('pass_card_${a.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 12px; line-height: 1;">📋</button>
                             </span>
                         </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                             <span style="color: var(--text-muted);">Status Aktivitas:</span>
                             <span>${isOnline ? '<strong style="color: #10B981;">🟢 Membuka panel kontrol</strong>' : `<span style="color: var(--text-muted);">⚪ Tidak aktif (${this.formatTimeAgo(a.seconds_ago, a.last_active)})</span>`}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                            <span style="color: var(--text-muted);">Terakhir Login:</span>
+                            <span style="font-size: 11.5px; font-weight: 600; color: var(--text-dark); text-align: right;">${this.formatLoginHistory(a.seconds_ago, a.last_active)}</span>
                         </div>
                     </div>
 
@@ -629,9 +657,12 @@ const AdminsApp = {
                         </div>
                     </td>
                     <td>
-                        <span class="badge ${isOnline ? 'badge-lunas' : 'badge-belum'}" style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
-                            ${isOnline ? '🟢 Online' : '⚪ Offline'}
-                        </span>
+                        <div style="display: flex; flex-direction: column; gap: 3px; align-items: flex-start;">
+                            <span class="badge ${isOnline ? 'badge-lunas' : 'badge-belum'}" style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
+                                ${isOnline ? '🟢 Online' : '⚪ Offline'}
+                            </span>
+                            <span style="font-size: 11px; color: var(--text-muted);">${a.seconds_ago < 999999 ? `${this.escapeAttr(a.device_info || '')} • ${this.formatTimeAgo(a.seconds_ago, a.last_active)}` : 'Belum pernah login'}</span>
+                        </div>
                     </td>
                     <td>
                         <div style="display: inline-flex; align-items: center; gap: 6px; font-family: monospace; font-size: 13px; font-weight: 600; color: var(--text-dark);">
