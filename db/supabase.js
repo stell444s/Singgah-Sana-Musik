@@ -193,6 +193,10 @@ const db = {
           .select()
           .single();
         if (!error && data) return data;
+        if (error) {
+          console.warn('[Database] Supabase createUser error:', error.message);
+          throw new Error(error.message);
+        }
       } catch (err) {
         console.warn('[Database] Supabase createUser exception, saving to memory:', err.message);
         isCloud = false;
@@ -322,7 +326,7 @@ const db = {
       try {
         const { data, error } = await supabase
           .from('users')
-          .select('id, nama, email, no_hp, role, created_at, password_plain')
+          .select('id, nama, email, no_hp, role, admin_role, created_at, password_plain')
           .eq('role', 'admin')
           .order('id', { ascending: true });
         if (!error && data && data.length > 0) admins = data;

@@ -18,8 +18,10 @@ CREATE TABLE users (
     nama VARCHAR(100) NOT NULL,
     email VARCHAR(100) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    password_plain VARCHAR(255),
     no_hp VARCHAR(30) DEFAULT '08123456789',
     role VARCHAR(20) NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    admin_role VARCHAR(50) DEFAULT 'Admin Operasional',
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -31,7 +33,7 @@ CREATE TABLE items (
     harga NUMERIC(12,2) NOT NULL DEFAULT 0.00,
     status VARCHAR(20) NOT NULL DEFAULT 'tersedia' CHECK (status IN ('tersedia', 'disewa')),
     deskripsi TEXT,
-    gambar VARCHAR(500),
+    gambar TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -121,14 +123,16 @@ CREATE POLICY "Allow service_role all on journal_lines" ON journal_lines FOR ALL
 
 -- A. USERS (Admin: admin@singgahsana.com / SinggahSana2026! | User: user@singgahsana.com / MusisiStudio2026!)
 -- Hash password dibuat dengan bcrypt $2a$10$
-INSERT INTO users (id, nama, email, password_hash, no_hp, role) VALUES
-(1, 'Admin Studio', 'admin@singgahsana.com', '$2a$10$NiqY7FsGq/YTWqNjYDqDneIzNVDQyKeHpavCJrHyuPhyluEI/0zuq', '081234567890', 'admin'),
-(2, 'Rizki Musisi', 'user@singgahsana.com', '$2a$10$8UOo6MiVbn2h4epAQMriOuGBDF/FpRrBXgpzAgn2lHtuxc8QGK7Wq', '089876543210', 'user')
+INSERT INTO users (id, nama, email, password_hash, password_plain, no_hp, role, admin_role) VALUES
+(1, 'Admin Studio', 'admin@singgahsana.com', '$2a$10$NiqY7FsGq/YTWqNjYDqDneIzNVDQyKeHpavCJrHyuPhyluEI/0zuq', 'SinggahSana2026!', '081234567890', 'admin', 'Super Admin'),
+(2, 'Rizki Musisi', 'user@singgahsana.com', '$2a$10$8UOo6MiVbn2h4epAQMriOuGBDF/FpRrBXgpzAgn2lHtuxc8QGK7Wq', 'MusisiStudio2026!', '089876543210', 'user', NULL)
 ON CONFLICT (id) DO UPDATE SET 
     nama = EXCLUDED.nama, 
     email = EXCLUDED.email, 
     password_hash = EXCLUDED.password_hash,
-    role = EXCLUDED.role;
+    password_plain = EXCLUDED.password_plain,
+    role = EXCLUDED.role,
+    admin_role = EXCLUDED.admin_role;
 
 -- Sinkronisasi urutan sequence tabel users
 SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE(MAX(id), 1)) FROM users;
