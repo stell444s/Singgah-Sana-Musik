@@ -1380,6 +1380,10 @@ select.form-control option {
     color: var(--primary);
 }
 
+section[id] {
+    scroll-margin-top: 86px;
+}
+
 /* ========================================================
    TABLET & MOBILE RESPONSIVE BREAKPOINTS
    ======================================================== */
@@ -1392,9 +1396,13 @@ select.form-control option {
     }
 }
 
-@media (max-width: 1140px) {
+@media (max-width: 1260px) {
+    .public-header .header-inner {
+        padding: 12px 16px;
+        gap: 12px;
+    }
     .public-nav {
-        gap: 10px;
+        gap: 11px;
     }
     .public-nav a {
         font-size: 13px;
@@ -1405,6 +1413,44 @@ select.form-control option {
     }
     .public-header .theme-toggle-btn {
         padding: 7px 11px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .public-header .header-inner {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        gap: 10px;
+    }
+    .mobile-menu-btn {
+        display: inline-flex;
+    }
+    .header-actions {
+        margin-left: auto;
+    }
+    .public-nav {
+        display: none;
+        width: 100%;
+        order: 10;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 12px 0 4px;
+        border-top: 1px solid var(--border-color);
+        margin-top: 4px;
+    }
+    .public-nav.mobile-open {
+        display: flex;
+        animation: modalSlide 0.2s ease;
+    }
+    .public-nav a,
+    .public-nav button {
+        width: 100%;
+        text-align: left;
+        padding: 10px 14px;
+        border-radius: var(--radius-md);
+        background: var(--bg-subtle);
+        justify-content: flex-start;
     }
 }
 
@@ -1465,40 +1511,6 @@ select.form-control option {
     .nav-item a {
         padding: 10px 14px;
         font-size: 13.5px;
-    }
-
-    /* Public Navbar Mobile Drawer */
-    .public-header .header-inner {
-        flex-wrap: wrap;
-        padding: 12px 16px;
-        gap: 10px;
-    }
-    .mobile-menu-btn {
-        display: inline-flex;
-    }
-    .public-nav {
-        display: none;
-        width: 100%;
-        order: 10;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-        padding: 12px 0 4px;
-        border-top: 1px solid var(--border-color);
-        margin-top: 4px;
-    }
-    .public-nav.mobile-open {
-        display: flex;
-        animation: modalSlide 0.2s ease;
-    }
-    .public-nav a,
-    .public-nav button {
-        width: 100%;
-        text-align: left;
-        padding: 10px 14px;
-        border-radius: var(--radius-md);
-        background: var(--bg-subtle);
-        justify-content: flex-start;
     }
 
     .main-content {

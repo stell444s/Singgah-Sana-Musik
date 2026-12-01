@@ -17,6 +17,7 @@ const App = {
         await this.loadItems();
         this.setDefaultDateTime();
         this.bindEvents();
+        this.setupNavScrollSpy();
         this.calculateTotal();
     },
 
@@ -383,10 +384,98 @@ const App = {
             });
         }
         window.addEventListener('resize', () => {
-            if (window.innerWidth > 900) {
+            if (window.innerWidth > 1024) {
                 this.closeMobileNav();
             }
         });
+    },
+
+    setupNavScrollSpy() {
+        const publicNav = document.getElementById('publicNav');
+        if (!publicNav) return;
+
+        const navLinks = Array.from(publicNav.querySelectorAll('a[href^="#"]'));
+        if (navLinks.length === 0) return;
+
+        const sections = navLinks
+            .map(link => {
+                const targetId = link.getAttribute('href').slice(1);
+                const el = document.getElementById(targetId);
+                return el ? { link, el, hash: '#' + targetId } : null;
+            })
+            .filter(Boolean);
+
+        if (sections.length === 0) return;
+
+        const setActiveLink = (activeHash) => {
+            navLinks.forEach(link => {
+                link.classList.toggle('active', link.getAttribute('href') === activeHash);
+            });
+        };
+
+        let clickLockUntil = 0;
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                const hash = link.getAttribute('href');
+                if (hash) {
+                    clickLockUntil = Date.now() + 600;
+                    setActiveLink(hash);
+                }
+            });
+        });
+
+        const updateFromScroll = () => {
+            if (Date.now() < clickLockUntil) return;
+
+            const scrollTop = window.scrollY || window.pageYOffset || 0;
+            if (scrollTop < 40) {
+                setActiveLink(sections[0].hash);
+                return;
+            }
+
+            // Jika sudah di paling bawah halaman, aktifkan bagian terakhir
+            if ((window.innerHeight + scrollTop) >= (document.documentElement.scrollHeight - 24)) {
+                setActiveLink(sections[sections.length - 1].hash);
+                return;
+            }
+
+            const offset = 120;
+            let currentHash = sections[0].hash;
+            for (const item of sections) {
+                const top = item.el.getBoundingClientRect().top;
+                if (top <= offset) {
+                    currentHash = item.hash;
+                }
+            }
+            setActiveLink(currentHash);
+        };
+
+        // Sinkronkan segera jika URL memiliki hash (mis. index.html#catalogSection)
+        if (window.location.hash && sections.some(s => s.hash === window.location.hash)) {
+            clickLockUntil = Date.now() + 400;
+            setActiveLink(window.location.hash);
+        } else {
+            updateFromScroll();
+        }
+
+        window.addEventListener('hashchange', () => {
+            if (window.location.hash && sections.some(s => s.hash === window.location.hash)) {
+                clickLockUntil = Date.now() + 600;
+                setActiveLink(window.location.hash);
+            }
+        });
+
+        let ticking = false;
+        window.addEventListener('scroll', () => {
+            if (!ticking) {
+                window.requestAnimationFrame(() => {
+                    updateFromScroll();
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        }, { passive: true });
     },
 
     // 5. HELPER MENGHITUNG DURASI AKTIF (JAM, HARI, ATAU KUSTOM TULIS SENDIRI)

@@ -9,6 +9,7 @@ const AdminsApp = {
     adminsList: [],
     usersList: [],
     currentUserId: null,
+    isSuperAdminViewer: false,
     previousAdminsState: {},
     hasLoadedOnce: false,
     refreshTimer: null,
@@ -25,10 +26,22 @@ const AdminsApp = {
                 return;
             }
             this.currentUserId = user.id;
+            this.isSuperAdminViewer = true;
         }
         await this.loadAdmins();
         await this.loadUsers();
         this.startAutoRefresh();
+    },
+
+    async initCustomers() {
+        if (window.Auth) {
+            const user = await Auth.requireAdmin();
+            if (!user) return;
+            this.currentUserId = user.id;
+            const role = user.admin_role || ((user.id === 1 || user.email === 'admin@singgahsana.com') ? 'Super Admin' : 'Admin Operasional');
+            this.isSuperAdminViewer = role === 'Super Admin' || !role.toLowerCase().includes('operasional');
+        }
+        await this.loadUsers(false);
     },
 
     // 1. INTERVAL AUTO-REFRESH REAL-TIME (Tiap 5 Detik)
@@ -359,9 +372,10 @@ const AdminsApp = {
     },
 
     // 7. MEMUAT DAFTAR PENGGUNA TERDAFTAR DENGAN TAUTAN WHATSAPP LANGSUNG
-    async loadUsers() {
+    async loadUsers(showRefreshToast = false) {
         const tbody = document.getElementById('allUsersTableBody') || document.getElementById('usersTableBody');
-        if (!tbody) return;
+        const userCountEl = document.getElementById('metricTotalCustomers') || document.getElementById('metricTotalUsers') || document.getElementById('kpiTotalUsers');
+        if (!tbody && !userCountEl) return;
 
         try {
             const url = window.resolveApi 
@@ -375,90 +389,126 @@ const AdminsApp = {
 
             if (result.status === 'success') {
                 this.usersList = result.data || [];
+                if (typeof result.is_super_admin === 'boolean') {
+                    this.isSuperAdminViewer = result.is_super_admin;
+                }
                 const regularUsers = this.usersList.filter(u => u.role !== 'admin');
-                const userCountEl = document.getElementById('metricTotalCustomers') || document.getElementById('metricTotalUsers') || document.getElementById('kpiTotalUsers');
                 if (userCountEl) userCountEl.textContent = `${regularUsers.length} Akun`;
-                tbody.innerHTML = regularUsers.length > 0 ? regularUsers.map((u, idx) => {
-                    const waUrl = this.getWhatsAppUrl(u.no_hp, u.nama, 'user');
-                    const initial = (u.nama || 'M').charAt(0).toUpperCase();
-                    const formattedPhone = this.formatDisplayPhone(u.no_hp);
-                    const cleanPhone = this.normalizeWhatsAppNumber(u.no_hp);
-                    const dateFormatted = u.created_at ? u.created_at.slice(0, 10) : '-';
-                    const userPass = this.escapeAttr(u.password_plain || 'MusisiStudio2026!');
 
-                    // Avatar palet warna bervariasi sesuai palette Timmerman Industries
-                    const avatarStyles = [
-                        'background: rgba(82, 69, 189, 0.15); color: #5245BD; border-color: rgba(82, 69, 189, 0.4);',
-                        'background: rgba(252, 183, 72, 0.15); color: #FCB748; border-color: rgba(252, 183, 72, 0.4);',
-                        'background: rgba(133, 214, 252, 0.20); color: #0284C7; border-color: rgba(133, 214, 252, 0.5);',
-                        'background: rgba(23, 22, 20, 0.12); color: #171614; border-color: rgba(23, 22, 20, 0.35);',
-                        'background: rgba(99, 85, 212, 0.15); color: #6355D4; border-color: rgba(99, 85, 212, 0.4);'
-                    ];
-                    const chosenStyle = avatarStyles[idx % avatarStyles.length];
+                const waCountEl = document.getElementById('metricCustomersWithWa');
+                if (waCountEl) {
+                    const withWa = regularUsers.filter(u => Boolean(this.normalizeWhatsAppNumber(u.no_hp))).length;
+                    waCountEl.textContent = `${withWa} Akun`;
+                }
 
-                    return `
-                        <tr class="table-row-hover">
-                            <td style="font-family: monospace; font-weight: 700; color: var(--text-light); text-align: center;">#${idx + 1}</td>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <div style="width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; border: 1.5px solid; flex-shrink: 0; ${chosenStyle}">
-                                        ${initial}
-                                    </div>
-                                    <div>
-                                        <div style="font-weight: 700; font-size: 14px; color: var(--text-dark);">${this.escapeAttr(u.nama)}</div>
-                                        <div style="font-size: 12px; color: var(--text-muted); font-family: monospace;">${this.escapeAttr(u.email)}</div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>
-                                <div style="display: inline-flex; align-items: center; gap: 6px; font-family: monospace; font-size: 13px; font-weight: 600; color: var(--text-dark);">
-                                    <span style="font-size: 14px;">📱</span>
-                                    <span>${formattedPhone}</span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="badge" style="background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-soft); font-size: 11px; padding: 4px 9px; font-weight: 700;">
-                                    🎵 Pelanggan / Musisi
-                                </span>
-                            </td>
-                            <td>
-                                <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-subtle); padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border-color); font-family: monospace; font-size: 12.5px;">
-                                    <span id="pass_user_${u.id}" data-real-pass="${userPass}" data-masked="true" style="color: var(--text-dark); letter-spacing: 1.5px; font-weight: 700;">••••••••</span>
-                                    <button type="button" onclick="AdminsApp.togglePasswordCell('pass_user_${u.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
-                                        👁️
-                                    </button>
-                                    <button type="button" onclick="AdminsApp.copyPasswordCell('pass_user_${u.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
-                                        📋
-                                    </button>
-                                </div>
-                            </td>
-                            <td>
-                                <div style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px;">
-                                    <span>📅</span>
-                                    <span>${dateFormatted}</span>
-                                </div>
-                            </td>
-                            <td>
-                                ${waUrl ? `
-                                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill" title="Langsung Chat WhatsApp ke +${cleanPhone}">
-                                        <svg class="wa-icon-svg" viewBox="0 0 24 24" fill="currentColor">
-                                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
-                                        </svg>
-                                        <span>Chat WhatsApp</span>
-                                    </a>
-                                ` : `
-                                    <button type="button" class="btn-wa-pill disabled" onclick="alert('Musisi ${u.nama} belum mencantumkan nomor WhatsApp yang valid.')" title="Nomor WhatsApp tidak tersedia">
-                                        <span>Belum Ada WA</span>
-                                    </button>
-                                `}
-                            </td>
-                        </tr>
-                    `;
-                }).join('') : '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 30px;">Belum ada akun musisi/pelanggan terdaftar.</td></tr>';
+                this.renderUsersTable();
+                if (showRefreshToast) {
+                    this.showToast('Data Pelanggan Diperbarui', `${regularUsers.length} akun musisi/pelanggan berhasil dimuat.`, 'online');
+                }
             }
         } catch (e) {
             console.error('Error loadUsers:', e);
         }
+    },
+
+    renderUsersTable() {
+        const tbody = document.getElementById('allUsersTableBody') || document.getElementById('usersTableBody');
+        if (!tbody) return;
+
+        const passHeader = document.getElementById('customerPassHeader');
+        if (passHeader) {
+            passHeader.style.display = this.isSuperAdminViewer ? '' : 'none';
+        }
+
+        const q = (document.getElementById('customerSearchInput')?.value || '').trim().toLowerCase();
+        const regularUsers = this.usersList.filter(u => {
+            if (u.role === 'admin') return false;
+            if (!q) return true;
+            return (
+                (u.nama || '').toLowerCase().includes(q) ||
+                (u.email || '').toLowerCase().includes(q) ||
+                (u.no_hp || '').toLowerCase().includes(q)
+            );
+        });
+
+        const colCount = this.isSuperAdminViewer ? 7 : 6;
+        tbody.innerHTML = regularUsers.length > 0 ? regularUsers.map((u, idx) => {
+            const waUrl = this.getWhatsAppUrl(u.no_hp, u.nama, 'user');
+            const initial = (u.nama || 'M').charAt(0).toUpperCase();
+            const formattedPhone = this.formatDisplayPhone(u.no_hp);
+            const cleanPhone = this.normalizeWhatsAppNumber(u.no_hp);
+            const dateFormatted = u.created_at ? u.created_at.slice(0, 10) : '-';
+            const userPass = this.escapeAttr(u.password_plain || 'MusisiStudio2026!');
+
+            const avatarStyles = [
+                'background: rgba(82, 69, 189, 0.15); color: #5245BD; border-color: rgba(82, 69, 189, 0.4);',
+                'background: rgba(252, 183, 72, 0.15); color: #FCB748; border-color: rgba(252, 183, 72, 0.4);',
+                'background: rgba(133, 214, 252, 0.20); color: #0284C7; border-color: rgba(133, 214, 252, 0.5);',
+                'background: rgba(23, 22, 20, 0.12); color: #171614; border-color: rgba(23, 22, 20, 0.35);',
+                'background: rgba(99, 85, 212, 0.15); color: #6355D4; border-color: rgba(99, 85, 212, 0.4);'
+            ];
+            const chosenStyle = avatarStyles[idx % avatarStyles.length];
+
+            return `
+                <tr class="table-row-hover">
+                    <td style="font-family: monospace; font-weight: 700; color: var(--text-light); text-align: center;">#${idx + 1}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; border: 1.5px solid; flex-shrink: 0; ${chosenStyle}">
+                                ${initial}
+                            </div>
+                            <div>
+                                <div style="font-weight: 700; font-size: 14px; color: var(--text-dark);">${this.escapeAttr(u.nama)}</div>
+                                <div style="font-size: 12px; color: var(--text-muted); font-family: monospace;">${this.escapeAttr(u.email)}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: inline-flex; align-items: center; gap: 6px; font-family: monospace; font-size: 13px; font-weight: 600; color: var(--text-dark);">
+                            <span style="font-size: 14px;">📱</span>
+                            <span>${formattedPhone}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge" style="background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-soft); font-size: 11px; padding: 4px 9px; font-weight: 700;">
+                            🎵 Pelanggan / Musisi
+                        </span>
+                    </td>
+                    ${this.isSuperAdminViewer ? `
+                    <td>
+                        <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-subtle); padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border-color); font-family: monospace; font-size: 12.5px;">
+                            <span id="pass_user_${u.id}" data-real-pass="${userPass}" data-masked="true" style="color: var(--text-dark); letter-spacing: 1.5px; font-weight: 700;">••••••••</span>
+                            <button type="button" onclick="AdminsApp.togglePasswordCell('pass_user_${u.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
+                                👁️
+                            </button>
+                            <button type="button" onclick="AdminsApp.copyPasswordCell('pass_user_${u.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
+                                📋
+                            </button>
+                        </div>
+                    </td>` : ''}
+                    <td>
+                        <div style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px;">
+                            <span>📅</span>
+                            <span>${dateFormatted}</span>
+                        </div>
+                    </td>
+                    <td>
+                        ${waUrl ? `
+                            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill" title="Langsung Chat WhatsApp ke +${cleanPhone}">
+                                <svg class="wa-icon-svg" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
+                                </svg>
+                                <span>Chat WhatsApp</span>
+                            </a>
+                        ` : `
+                            <button type="button" class="btn-wa-pill disabled" onclick="alert('Musisi ${this.escapeAttr(u.nama)} belum mencantumkan nomor WhatsApp yang valid.')" title="Nomor WhatsApp tidak tersedia">
+                                <span>Belum Ada WA</span>
+                            </button>
+                        `}
+                    </td>
+                </tr>
+            `;
+        }).join('') : `<tr><td colspan="${colCount}" style="text-align: center; color: var(--text-muted); padding: 30px;">${q ? 'Tidak ditemukan akun pelanggan yang cocok.' : 'Belum ada akun musisi/pelanggan terdaftar.'}</td></tr>`;
     },
 
     // 8. RENDER METRIK KPI DENGAN HITUNGAN REAL-TIME
@@ -582,12 +632,17 @@ const AdminsApp = {
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                        <div>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                             ${waUrl ? `
-                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" title="Chat WhatsApp Admin ${a.nama}">
+                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" title="Chat WhatsApp Admin ${this.escapeAttr(a.nama)}">
                                     <svg class="wa-icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
                                     <span>WA</span>
                                 </a>
+                            ` : ''}
+                            ${!isSelf ? `
+                                <button type="button" onclick="AdminsApp.deleteAdmin(${a.id}, '${this.escapeAttr(a.nama)}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.35); padding: 4px 10px; font-size: 11.5px; cursor: pointer;" title="Hapus Akun Admin">
+                                    🗑️ Hapus
+                                </button>
                             ` : ''}
                         </div>
 
@@ -595,7 +650,7 @@ const AdminsApp = {
                             ${isSelf ? `
                                 <span style="font-size: 11.5px; color: var(--text-muted); align-self: center;">Sesi login aktif di browser ini</span>
                             ` : (isOnline ? `
-                                <button type="button" onclick="AdminsApp.revokeSession('${a.session_id || ''}', ${a.id}, '${a.nama}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.45); font-weight: 700; font-size: 11.5px; padding: 5px 12px; cursor: pointer;" title="Paksa logout admin ini sekarang">
+                                <button type="button" onclick="AdminsApp.revokeSession('${a.session_id || ''}', ${a.id}, '${this.escapeAttr(a.nama)}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.45); font-weight: 700; font-size: 11.5px; padding: 5px 12px; cursor: pointer;" title="Paksa logout admin ini sekarang">
                                     🔴 Akhiri / Cabut Sesi
                                 </button>
                             ` : `
