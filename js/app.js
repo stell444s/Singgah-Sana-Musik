@@ -11,10 +11,10 @@ const App = {
     selectedItemId: 1,
 
     async init() {
-        if (window.Auth) {
-            await Auth.checkSession();
-        }
-        await this.loadItems();
+        await Promise.all([
+            window.Auth ? Auth.checkSession() : Promise.resolve(),
+            this.loadItems()
+        ]);
         this.setDefaultDateTime();
         this.bindEvents();
         this.setupNavScrollSpy();
@@ -59,24 +59,37 @@ const App = {
         return url.replace(/^\/+/, '');
     },
 
-    // 1. MEMUAT DATA DARI API
+    // 1. MEMUAT DATA DARI API (Dengan Instant Cache agar langsung tampil 0ms)
     async loadItems() {
-        const studioContainer = document.getElementById('studiosContainer');
-        const gearsContainer = document.getElementById('gearsContainer');
+        const applyItems = (data) => {
+            if (!Array.isArray(data) || data.length === 0) return;
+            this.items = data;
+            this.currentCategory = this.currentCategory || 'all';
+            this.renderCatalog();
+            this.renderConsoleDeck();
+            this.populateBookingDropdown();
+        };
+
+        const cached = window.SsmCache ? SsmCache.get('items_public') : null;
+        if (cached) {
+            applyItems(cached);
+        }
 
         try {
             const apiUrl = window.resolveApi ? window.resolveApi('api/items.php?action=list') : 'api/items.php?action=list';
             const res = await fetch(apiUrl);
             const result = await res.json();
             if (result.status === 'success' && Array.isArray(result.data) && result.data.length > 0) {
-                this.items = result.data;
-            } else {
+                if (window.SsmCache) SsmCache.set('items_public', result.data);
+                applyItems(result.data);
+            } else if (!cached) {
                 throw new Error(result.message || 'Data inventaris kosong');
             }
         } catch (e) {
+            if (cached) return;
             console.warn('Gagal memuat katalog dari API, menggunakan data cadangan lokal:', e);
             // Cadangan data jika API belum siap
-            this.items = [
+            applyItems([
                 { id: 1, tipe: 'studio', nama: 'Studio 1 - VIP Rehearsal & Recording', harga: 60000, status: 'tersedia', deskripsi: 'Studio kedap suara ber-AC full akustik dengan drum Tama Silverstar, ampli Marshall & Ampeg, mic condenser & dyn.', gambar: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80' },
                 { id: 2, tipe: 'studio', nama: 'Studio 2 - Regular Band Rehearsal', harga: 45000, status: 'tersedia', deskripsi: 'Ruang latihan band 4-6 musisi dengan drum Pearl Export, amplifier gitar Fender & Laney, bass cabinet.', gambar: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80' },
                 { id: 3, tipe: 'studio', nama: 'Studio 3 - Acoustic & Podcasting Space', harga: 35000, status: 'tersedia', deskripsi: 'Ruang rekaman akustik & podcast untuk solois/konten kreator dengan 4 mic Shure SM7B dan audio interface Rode.', gambar: 'https://images.unsplash.com/photo-1598653222000-6b7b7a552625?w=600&q=80' },
@@ -85,13 +98,8 @@ const App = {
                 { id: 6, tipe: 'alat', nama: 'Bass Amplifier Ampeg BA-210 V2 450W', harga: 20000, status: 'tersedia', deskripsi: 'Ampli bass punchy berkarakter solid-state dengan teknologi Scrambler overdrive.', gambar: 'https://images.unsplash.com/photo-1516924962500-2b4b3b99ea02?w=600&q=80' },
                 { id: 7, tipe: 'alat', nama: 'Keyboard Synthesizer Roland XPS-10', harga: 25000, status: 'tersedia', deskripsi: 'Keyboard workstation panggung dengan ribuan sound akustik, string, synth, dan rhythm pads.', gambar: 'https://images.unsplash.com/photo-1514119412350-e174d90d280e?w=600&q=80' },
                 { id: 8, tipe: 'alat', nama: 'Mic Wireless Set Shure GLXD4 Dual', harga: 15000, status: 'tersedia', deskripsi: '2 unit mic wireless UHF anti-interferensi untuk vokal panggung dan MC studio.', gambar: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&q=80' }
-            ];
+            ]);
         }
-
-        this.currentCategory = 'all';
-        this.renderCatalog();
-        this.renderConsoleDeck();
-        this.populateBookingDropdown();
     },
 
     // Filter Kategori Katalog

@@ -15,9 +15,11 @@ const AccountingApp = {
             const user = await Auth.requireAdmin();
             if (!user) return;
         }
-        await this.loadOverview();
-        await this.loadCOA();
-        await this.loadJournals();
+        await Promise.all([
+            this.loadOverview(),
+            this.loadCOA(),
+            this.loadJournals()
+        ]);
         this.bindEvents();
     },
 
@@ -50,53 +52,60 @@ const AccountingApp = {
         if (tabId === 'trial_balance') this.loadTrialBalance();
     },
 
-    // 1. MEMUAT OVERVIEW STATS & BALANCE CHECK
+    // 1. MEMUAT OVERVIEW STATS & BALANCE CHECK (Dengan Instant Cache)
     async loadOverview() {
+        const applyOverview = (d) => {
+            if (!d) return;
+            const elKas = document.getElementById('statKasBank');
+            const elPiutang = document.getElementById('statPiutang');
+            const elRev = document.getElementById('statRevenue');
+            const elExp = document.getElementById('statExpense');
+            const elProfit = document.getElementById('statNetProfit');
+            const elBal = document.getElementById('journalBalanceBadge');
+
+            if (elKas) elKas.textContent = this.formatRupiah(d.kas_bank);
+            if (elPiutang) elPiutang.textContent = this.formatRupiah(d.piutang);
+            if (elRev) elRev.textContent = this.formatRupiah(d.total_pendapatan);
+            if (elExp) elExp.textContent = this.formatRupiah(d.total_beban);
+            if (elProfit) elProfit.textContent = this.formatRupiah(d.laba_bersih);
+
+            const statDebit = document.getElementById('statDebitTotal');
+            const statCredit = document.getElementById('statCreditTotal');
+            const statBalStatus = document.getElementById('statBalanceStatus');
+
+            if (statDebit) statDebit.textContent = this.formatRupiah(d.total_debit);
+            if (statCredit) statCredit.textContent = this.formatRupiah(d.total_kredit);
+            if (statBalStatus) {
+                if (d.is_balanced) {
+                    statBalStatus.textContent = 'SEIMBANG';
+                    statBalStatus.style.color = 'var(--palette-green)';
+                } else {
+                    statBalStatus.textContent = 'SELISIH ' + this.formatRupiah(Math.abs(d.total_debit - d.total_kredit));
+                    statBalStatus.style.color = '#ef4444';
+                }
+            }
+
+            if (elBal) {
+                if (d.is_balanced) {
+                    elBal.className = 'badge badge-success';
+                    elBal.innerHTML = '✅ Jurnal Umum Seimbang (Balanced)';
+                } else {
+                    elBal.className = 'badge badge-danger';
+                    elBal.innerHTML = `⚠️ Selisih: ${this.formatRupiah(Math.abs(d.total_debit - d.total_kredit))}`;
+                }
+            }
+        };
+
+        const cached = window.SsmCache ? SsmCache.get('acc_overview') : null;
+        if (cached) applyOverview(cached);
+
         try {
             const url = window.resolveApi ? window.resolveApi('api/accounting.php?action=overview') : '../api/accounting.php?action=overview';
             const res = await fetch(url, { headers: window.Auth ? Auth.getAuthHeaders() : {} });
             const result = await res.json();
             if (result.status === 'success') {
-                const d = result.data;
-                const elKas = document.getElementById('statKasBank');
-                const elPiutang = document.getElementById('statPiutang');
-                const elRev = document.getElementById('statRevenue');
-                const elExp = document.getElementById('statExpense');
-                const elProfit = document.getElementById('statNetProfit');
-                const elBal = document.getElementById('journalBalanceBadge');
-
-                if (elKas) elKas.textContent = this.formatRupiah(d.kas_bank);
-                if (elPiutang) elPiutang.textContent = this.formatRupiah(d.piutang);
-                if (elRev) elRev.textContent = this.formatRupiah(d.total_pendapatan);
-                if (elExp) elExp.textContent = this.formatRupiah(d.total_beban);
-                if (elProfit) elProfit.textContent = this.formatRupiah(d.laba_bersih);
-
-                // Top KPI elements in accounting.html
-                const statDebit = document.getElementById('statDebitTotal');
-                const statCredit = document.getElementById('statCreditTotal');
-                const statBalStatus = document.getElementById('statBalanceStatus');
-
-                if (statDebit) statDebit.textContent = this.formatRupiah(d.total_debit);
-                if (statCredit) statCredit.textContent = this.formatRupiah(d.total_kredit);
-                if (statBalStatus) {
-                    if (d.is_balanced) {
-                        statBalStatus.textContent = 'SEIMBANG';
-                        statBalStatus.style.color = 'var(--palette-green)';
-                    } else {
-                        statBalStatus.textContent = 'SELISIH ' + this.formatRupiah(Math.abs(d.total_debit - d.total_kredit));
-                        statBalStatus.style.color = '#ef4444';
-                    }
-                }
-
-                if (elBal) {
-                    if (d.is_balanced) {
-                        elBal.className = 'badge badge-success';
-                        elBal.innerHTML = '✅ Jurnal Umum Seimbang (Balanced)';
-                    } else {
-                        elBal.className = 'badge badge-danger';
-                        elBal.innerHTML = `⚠️ Selisih: ${this.formatRupiah(Math.abs(d.total_debit - d.total_kredit))}`;
-                    }
-                }
+                if (window.SsmCache) SsmCache.set('acc_overview', result.data);
+                applyOverview(result.data);
             }
         } catch (e) {
             console.error('Gagal load overview accounting:', e);
@@ -109,29 +118,19 @@ const AccountingApp = {
         const tbody = document.getElementById('journalsTableBody');
         if (!container && !tbody) return;
 
-        if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 32px;">Memuat buku jurnal umum dari database...</td></tr>';
-        }
-        if (container) {
-            container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 20px;">Memuat entri jurnal umum...</p>';
-        }
+        const search = document.getElementById('searchJournalInput')?.value.trim() || '';
+        const cacheKey = `acc_journals_${search || 'all'}`;
+        const cached = window.SsmCache ? SsmCache.get(cacheKey) : null;
 
-        try {
-            const search = document.getElementById('searchJournalInput')?.value.trim() || '';
-            const endpoint = `api/accounting.php?action=journals&search=${encodeURIComponent(search)}`;
-            const url = window.resolveApi ? window.resolveApi(endpoint) : `../${endpoint}`;
-            const res = await fetch(url, { headers: window.Auth ? Auth.getAuthHeaders() : {} });
-            const result = await res.json();
-
-            if (result.status === 'success' && result.data.length > 0) {
-                // Update counter KPI
+        const renderJournals = (rows) => {
+            if (rows && rows.length > 0) {
                 const journalCountEl = document.getElementById('statJournalCount');
                 if (journalCountEl) {
-                    journalCountEl.textContent = `${result.data.length} Transaksi`;
+                    journalCountEl.textContent = `${rows.length} Transaksi`;
                 }
 
                 if (tbody) {
-                    tbody.innerHTML = result.data.map(j => {
+                    tbody.innerHTML = rows.map(j => {
                         const lines = j.lines || [];
                         if (lines.length === 0) return '';
                         
@@ -166,7 +165,7 @@ const AccountingApp = {
                 }
 
                 if (container) {
-                    container.innerHTML = result.data.map(j => {
+                    container.innerHTML = rows.map(j => {
                         const linesHtml = (j.lines || []).map(l => `
                             <tr style="border-bottom: 1px dashed var(--border-color); font-size: 13px;">
                                 <td style="padding: 8px 12px; ${parseFloat(l.kredit) > 0 ? 'padding-left: 36px;' : ''}">
@@ -216,9 +215,34 @@ const AccountingApp = {
                     container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 30px;">Belum ada entri jurnal umum.</p>';
                 }
             }
+        };
+
+        if (cached) {
+            renderJournals(cached);
+        } else {
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 32px;">Memuat buku jurnal umum dari database...</td></tr>';
+            }
+            if (container) {
+                container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 20px;">Memuat entri jurnal umum...</p>';
+            }
+        }
+
+        try {
+            const endpoint = `api/accounting.php?action=journals&search=${encodeURIComponent(search)}`;
+            const url = window.resolveApi ? window.resolveApi(endpoint) : `../${endpoint}`;
+            const res = await fetch(url, { headers: window.Auth ? Auth.getAuthHeaders() : {} });
+            const result = await res.json();
+
+            if (result.status === 'success') {
+                if (window.SsmCache) SsmCache.set(cacheKey, result.data || []);
+                renderJournals(result.data || []);
+            }
         } catch (e) {
-            if (tbody) tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #ef4444; padding: 32px;">Gagal memuat jurnal dari database.</td></tr>';
-            if (container) container.innerHTML = '<p style="text-align: center; color: #ef4444;">Gagal memuat jurnal dari database.</p>';
+            if (!cached) {
+                if (tbody) tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #ef4444; padding: 32px;">Gagal memuat jurnal dari database.</td></tr>';
+                if (container) container.innerHTML = '<p style="text-align: center; color: #ef4444;">Gagal memuat jurnal dari database.</p>';
+            }
         }
     },
 
@@ -227,7 +251,28 @@ const AccountingApp = {
         const tbody = document.getElementById('coaTableBody');
         if (!tbody) return;
 
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">Memuat Chart of Accounts...</td></tr>';
+        const renderCoa = (list) => {
+            this.coaList = list || [];
+            tbody.innerHTML = this.coaList.map(acc => `
+                <tr>
+                    <td style="white-space: nowrap;"><strong style="color: var(--primary); font-family: monospace;">${acc.kode_akun}</strong></td>
+                    <td style="min-width: 190px;"><strong>${acc.nama_akun}</strong></td>
+                    <td style="white-space: nowrap;"><span class="badge" style="text-transform: uppercase; font-size: 11px;">${acc.tipe_akun}</span></td>
+                    <td style="text-transform: uppercase; font-size: 12px; font-weight: 700; white-space: nowrap;">${acc.saldo_normal}</td>
+                    <td style="text-align: right; font-family: monospace; font-size: 12px; white-space: nowrap;">${this.formatRupiah(acc.mutasi_debit)} / ${this.formatRupiah(acc.mutasi_kredit)}</td>
+                    <td style="text-align: right; font-family: monospace; font-weight: 700; white-space: nowrap; color: ${acc.saldo_akhir >= 0 ? 'var(--palette-green)' : '#ef4444'};">
+                        ${this.formatRupiah(acc.saldo_akhir)}
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        const cached = window.SsmCache ? SsmCache.get('acc_coa') : null;
+        if (cached) {
+            renderCoa(cached);
+        } else {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">Memuat Chart of Accounts...</td></tr>';
+        }
 
         try {
             const url = window.resolveApi ? window.resolveApi('api/accounting.php?action=coa') : '../api/accounting.php?action=coa';
@@ -235,22 +280,11 @@ const AccountingApp = {
             const result = await res.json();
 
             if (result.status === 'success') {
-                this.coaList = result.data;
-                tbody.innerHTML = this.coaList.map(acc => `
-                    <tr>
-                        <td style="white-space: nowrap;"><strong style="color: var(--primary); font-family: monospace;">${acc.kode_akun}</strong></td>
-                        <td style="min-width: 190px;"><strong>${acc.nama_akun}</strong></td>
-                        <td style="white-space: nowrap;"><span class="badge" style="text-transform: uppercase; font-size: 11px;">${acc.tipe_akun}</span></td>
-                        <td style="text-transform: uppercase; font-size: 12px; font-weight: 700; white-space: nowrap;">${acc.saldo_normal}</td>
-                        <td style="text-align: right; font-family: monospace; font-size: 12px; white-space: nowrap;">${this.formatRupiah(acc.mutasi_debit)} / ${this.formatRupiah(acc.mutasi_kredit)}</td>
-                        <td style="text-align: right; font-family: monospace; font-weight: 700; white-space: nowrap; color: ${acc.saldo_akhir >= 0 ? 'var(--palette-green)' : '#ef4444'};">
-                            ${this.formatRupiah(acc.saldo_akhir)}
-                        </td>
-                    </tr>
-                `).join('');
+                if (window.SsmCache) SsmCache.set('acc_coa', result.data || []);
+                renderCoa(result.data || []);
             }
         } catch (e) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #ef4444;">Gagal memuat COA.</td></tr>';
+            if (!cached) tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #ef4444;">Gagal memuat COA.</td></tr>';
         }
     },
 
@@ -469,10 +503,10 @@ const AccountingApp = {
             });
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) SsmCache.clearPrefix('acc_');
                 alert(result.message);
                 this.closeJournalModal();
-                await this.loadOverview();
-                await this.loadJournals();
+                await Promise.all([this.loadOverview(), this.loadJournals()]);
             } else {
                 alert(result.message || 'Gagal menyimpan jurnal.');
             }
@@ -520,6 +554,7 @@ const AccountingApp = {
             });
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) SsmCache.clearPrefix('acc_');
                 alert(result.message);
                 this.closeCoaModal();
                 await this.loadCOA();

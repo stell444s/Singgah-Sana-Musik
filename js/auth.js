@@ -71,6 +71,79 @@ window.togglePasswordVisibility = function(inputId, btn) {
     }
 };
 
+// Helper Cache Menu & API Sisi Klien (Stale-While-Revalidate via sessionStorage)
+window.SsmCache = {
+    prefix: 'ssm_cache_',
+    defaultMaxAgeMs: 10 * 60 * 1000, // 10 menit
+
+    get(key, maxAgeMs = this.defaultMaxAgeMs) {
+        try {
+            const raw = sessionStorage.getItem(this.prefix + key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed.ts !== 'number') return null;
+            if ((Date.now() - parsed.ts) > maxAgeMs) {
+                sessionStorage.removeItem(this.prefix + key);
+                return null;
+            }
+            return parsed.data;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    set(key, data) {
+        try {
+            sessionStorage.setItem(this.prefix + key, JSON.stringify({
+                ts: Date.now(),
+                data: data
+            }));
+        } catch (e) {}
+    },
+
+    remove(key) {
+        try {
+            sessionStorage.removeItem(this.prefix + key);
+        } catch (e) {}
+    },
+
+    clearPrefix(prefix) {
+        try {
+            const fullPrefix = this.prefix + prefix;
+            for (let i = sessionStorage.length - 1; i >= 0; i--) {
+                const k = sessionStorage.key(i);
+                if (k && k.startsWith(fullPrefix)) {
+                    sessionStorage.removeItem(k);
+                }
+            }
+        } catch (e) {}
+    },
+
+    clearAll() {
+        this.clearPrefix('');
+    },
+
+    async swr(key, fetcher, onData, maxAgeMs = this.defaultMaxAgeMs) {
+        const cached = this.get(key, maxAgeMs);
+        if (cached !== null) {
+            try {
+                onData(cached, true);
+            } catch (e) {}
+        }
+        try {
+            const fresh = await fetcher();
+            if (fresh !== undefined && fresh !== null) {
+                this.set(key, fresh);
+                onData(fresh, false);
+            }
+            return fresh;
+        } catch (err) {
+            if (cached !== null) return cached;
+            throw err;
+        }
+    }
+};
+
 const Auth = {
     currentUser: null,
 
@@ -117,7 +190,7 @@ const Auth = {
         }
     },
 
-    // Guard untuk halaman Admin (Redirect jika bukan admin)
+    // Guard untuk halaman Admin (Instan dari sesi lokal + verifikasi background agar pindah menu cepat)
     async requireAdmin() {
         try {
             const token = this.getToken();
@@ -131,22 +204,46 @@ const Auth = {
                 return null;
             }
 
-            if (storedUser && storedUser.role === 'admin') {
+            const checkUrl = window.resolveApi('api/auth.php?action=check');
+
+            // Jika sesi admin sudah tersimpan lokal, langsung tampilkan halaman (0 ms) sambil validasi di background
+            if (token && storedUser && storedUser.role === 'admin') {
                 this.currentUser = storedUser;
                 this.applyAdminUI(storedUser);
+                this.startHeartbeat();
+
+                fetch(checkUrl, { headers: this.getAuthHeaders() })
+                    .then(async (res) => {
+                        if (res.status === 401 || res.status === 403) {
+                            throw new Error('Unauthorized');
+                        }
+                        if (!res.ok) return;
+                        const result = await res.json();
+                        if (!result.logged_in || result.user.role !== 'admin') {
+                            throw new Error('Invalid session');
+                        }
+                        this.currentUser = result.user;
+                        localStorage.setItem('ssm_user', JSON.stringify(result.user));
+                        this.applyAdminUI(result.user);
+                    })
+                    .catch((err) => {
+                        if (err && (err.message === 'Unauthorized' || err.message === 'Invalid session')) {
+                            localStorage.removeItem('ssm_jwt_token');
+                            localStorage.removeItem('ssm_user');
+                            if (window.SsmCache) SsmCache.clearAll();
+                            this.currentUser = null;
+                            window.location.replace('../login.html?notice=admin_required');
+                        }
+                    });
+
+                return storedUser;
             }
 
-            const checkUrl = window.resolveApi('api/auth.php?action=check');
             const res = await fetch(checkUrl, {
                 headers: this.getAuthHeaders()
             });
 
             if (!res.ok) {
-                if (storedUser && storedUser.role === 'admin') {
-                    console.warn('API check non-OK, menggunakan sesi admin tersimpan');
-                    this.applyAdminUI(storedUser);
-                    return storedUser;
-                }
                 throw new Error('Gagal memverifikasi sesi admin');
             }
 
@@ -154,6 +251,7 @@ const Auth = {
             if (!result.logged_in || result.user.role !== 'admin') {
                 localStorage.removeItem('ssm_jwt_token');
                 localStorage.removeItem('ssm_user');
+                if (window.SsmCache) SsmCache.clearAll();
                 this.currentUser = null;
                 window.location.replace('../login.html?notice=admin_required');
                 return null;
@@ -166,15 +264,6 @@ const Auth = {
             return result.user;
         } catch (e) {
             console.error('Guard admin error:', e);
-            let storedUser = null;
-            try {
-                storedUser = JSON.parse(localStorage.getItem('ssm_user') || 'null');
-            } catch (err) {}
-            if (storedUser && storedUser.role === 'admin') {
-                this.startHeartbeat();
-                this.applyAdminUI(storedUser);
-                return storedUser;
-            }
             window.location.replace('../login.html?notice=admin_required');
             return null;
         }
@@ -254,6 +343,7 @@ const Auth = {
         } finally {
             localStorage.removeItem('ssm_jwt_token');
             localStorage.removeItem('ssm_user');
+            if (window.SsmCache) SsmCache.clearAll();
             this.currentUser = null;
             window.location.href = isAdminArea ? '../login.html' : 'login.html';
         }
@@ -306,6 +396,7 @@ const Auth = {
                 if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
                 localStorage.removeItem('ssm_jwt_token');
                 localStorage.removeItem('ssm_user');
+                if (window.SsmCache) SsmCache.clearAll();
                 this.currentUser = null;
                 if (window.location.pathname.includes('/admin')) {
                     alert('Sesi login Anda telah diakhiri dari sistem pusat oleh Super Admin. Silakan login kembali.');
@@ -367,6 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const result = await res.json();
 
                 if (result.status === 'success') {
+                    if (window.SsmCache) SsmCache.clearAll();
                     if (result.token) {
                         localStorage.setItem('ssm_jwt_token', result.token);
                     }
@@ -425,6 +517,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const result = await res.json();
 
                 if (result.status === 'success') {
+                    if (window.SsmCache) SsmCache.clearAll();
                     if (result.token) {
                         localStorage.setItem('ssm_jwt_token', result.token);
                     }

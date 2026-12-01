@@ -16,8 +16,10 @@ const AdminApp = {
             const user = await Auth.requireAdmin();
             if (!user) return;
         }
-        await this.loadKPI();
-        await this.loadRecentBookings();
+        await Promise.all([
+            this.loadKPI(),
+            this.loadRecentBookings()
+        ]);
     },
 
     formatRupiah(num) {
@@ -102,23 +104,15 @@ const AdminApp = {
         setInterval(update, 1000);
     },
 
-    // 1. MEMUAT KPI SUMMARY DARI DATABASE
+    // 1. MEMUAT KPI SUMMARY DARI DATABASE (Dengan Instant Cache + Parallel Fetch)
     async loadKPI() {
-        try {
-            const apiUrl = window.resolveApi ? window.resolveApi('api/reports.php?action=summary') : '../api/reports.php?action=summary';
-            const resRep = await fetch(apiUrl, { headers: window.Auth ? Auth.getAuthHeaders() : {} });
-            const repData = await resRep.json();
-
-            const itemsUrl = window.resolveApi ? window.resolveApi('api/items.php?action=list') : '../api/items.php?action=list';
-            const resItems = await fetch(itemsUrl);
-            const itemsData = await resItems.json();
-
-            if (itemsData.status === 'success') {
+        const applyKpi = ({ repData, itemsData }) => {
+            if (itemsData && itemsData.status === 'success') {
                 const totalItemsEl = document.getElementById('kpiTotalItems');
                 if (totalItemsEl) totalItemsEl.textContent = `${itemsData.count} Unit`;
             }
 
-            if (repData.status === 'success') {
+            if (repData && repData.status === 'success') {
                 const d = repData.data || {};
                 const todayCountEl = document.getElementById('kpiTodayBookings');
                 const totalKasEl = document.getElementById('kpiTotalRevenue');
@@ -132,7 +126,6 @@ const AdminApp = {
                 if (totalKasEl) totalKasEl.textContent = this.formatRupiah(kasMasuk);
                 if (totalPiutangEl) totalPiutangEl.textContent = this.formatRupiah(piutang);
 
-                // Timmerman KPI Elements (Sinkronkan jika mode mata uang Rupiah aktif)
                 const balEl = document.getElementById('kpiBalanceVal');
                 if (balEl && kasMasuk > 0 && window.currencyMode === 'rupiah') {
                     balEl.textContent = this.formatRupiah(kasMasuk);
@@ -142,6 +135,22 @@ const AdminApp = {
                     salesEl.textContent = `${todaySesi} Sesi`;
                 }
             }
+        };
+
+        const cached = window.SsmCache ? SsmCache.get('admin_kpi') : null;
+        if (cached) applyKpi(cached);
+
+        try {
+            const apiUrl = window.resolveApi ? window.resolveApi('api/reports.php?action=summary') : '../api/reports.php?action=summary';
+            const itemsUrl = window.resolveApi ? window.resolveApi('api/items.php?action=list') : '../api/items.php?action=list';
+            const [resRep, resItems] = await Promise.all([
+                fetch(apiUrl, { headers: window.Auth ? Auth.getAuthHeaders() : {} }),
+                fetch(itemsUrl)
+            ]);
+            const [repData, itemsData] = await Promise.all([resRep.json(), resItems.json()]);
+            const payload = { repData, itemsData };
+            if (window.SsmCache) SsmCache.set('admin_kpi', payload);
+            applyKpi(payload);
         } catch (e) {
             console.error('Gagal memuat KPI:', e);
         }
@@ -152,7 +161,13 @@ const AdminApp = {
         const tbody = document.getElementById('recentBookingsBody');
         if (!tbody) return;
 
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">Memuat data transaksi dari database...</td></tr>';
+        const cached = window.SsmCache ? SsmCache.get('admin_bookings') : null;
+        if (cached) {
+            this.rawBookings = cached;
+            this.renderFilteredBookings();
+        } else {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">Memuat data transaksi dari database...</td></tr>';
+        }
 
         try {
             const apiUrl = window.resolveApi ? window.resolveApi('api/bookings.php?action=list') : '../api/bookings.php?action=list';
@@ -161,12 +176,15 @@ const AdminApp = {
 
             if (result.status === 'success') {
                 this.rawBookings = result.data || [];
+                if (window.SsmCache) SsmCache.set('admin_bookings', this.rawBookings);
                 this.renderFilteredBookings();
-            } else {
+            } else if (!cached) {
                 tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Gagal memuat data transaksi.</td></tr>';
             }
         } catch (e) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Kesalahan jaringan saat memuat data.</td></tr>';
+            if (!cached) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Kesalahan jaringan saat memuat data.</td></tr>';
+            }
         }
     },
 
@@ -326,10 +344,14 @@ const AdminApp = {
             });
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('admin_');
+                    SsmCache.clearPrefix('acc_');
+                    SsmCache.clearPrefix('rep_');
+                }
                 alert(result.message);
                 this.closeStatusModal();
-                await this.loadKPI();
-                await this.loadRecentBookings();
+                await Promise.all([this.loadKPI(), this.loadRecentBookings()]);
             } else {
                 alert(result.message || 'Gagal mengubah status');
             }
@@ -349,9 +371,13 @@ const AdminApp = {
             });
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('admin_');
+                    SsmCache.clearPrefix('acc_');
+                    SsmCache.clearPrefix('rep_');
+                }
                 alert(result.message);
-                await this.loadKPI();
-                await this.loadRecentBookings();
+                await Promise.all([this.loadKPI(), this.loadRecentBookings()]);
             } else {
                 alert(result.message || 'Gagal menghapus');
             }

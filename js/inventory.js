@@ -40,7 +40,14 @@ const InventoryApp = {
 
     async loadItems() {
         const tbody = document.getElementById('inventoryTableBody');
-        if (tbody) {
+        const cacheKey = `items_inv_${this.currentFilter}_${this.searchKeyword || 'all'}`;
+        const cached = window.SsmCache ? SsmCache.get(cacheKey) : null;
+
+        if (cached) {
+            this.items = cached;
+            this.renderTable();
+            this.updateMetrics();
+        } else if (tbody) {
             tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 20px;">Memuat data inventaris...</td></tr>';
         }
 
@@ -55,12 +62,13 @@ const InventoryApp = {
 
             if (result.status === 'success') {
                 this.items = result.data;
+                if (window.SsmCache) SsmCache.set(cacheKey, this.items);
                 this.renderTable();
                 this.updateMetrics();
             }
         } catch (e) {
             console.error('Gagal memuat inventaris:', e);
-            if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444;">Gagal menghubungi database.</td></tr>';
+            if (!cached && tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444;">Gagal menghubungi database.</td></tr>';
         }
     },
 
@@ -354,6 +362,7 @@ const InventoryApp = {
             const result = await res.json();
 
             if (result.status === 'success') {
+                if (window.SsmCache) { SsmCache.clearPrefix('items_'); SsmCache.remove('admin_kpi'); }
                 alert(result.message);
                 this.closeModal();
                 await this.loadItems();
@@ -384,6 +393,7 @@ const InventoryApp = {
             });
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) { SsmCache.clearPrefix('items_'); SsmCache.remove('admin_kpi'); }
                 await this.loadItems();
             } else {
                 alert(result.message || 'Gagal mengubah status.');
@@ -403,6 +413,7 @@ const InventoryApp = {
             });
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) { SsmCache.clearPrefix('items_'); SsmCache.remove('admin_kpi'); }
                 alert(result.message);
                 await this.loadItems();
             } else {

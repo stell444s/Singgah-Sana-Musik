@@ -28,8 +28,10 @@ const AdminsApp = {
             this.currentUserId = user.id;
             this.isSuperAdminViewer = true;
         }
-        await this.loadAdmins();
-        await this.loadUsers();
+        await Promise.all([
+            this.loadAdmins(),
+            this.loadUsers()
+        ]);
         this.startAutoRefresh();
     },
 
@@ -298,11 +300,17 @@ const AdminsApp = {
         }, 5000);
     },
 
-    // 6. MEMUAT DAFTAR ADMIN & SESI AKTIF SECARA REAL-TIME
+    // 6. MEMUAT DAFTAR ADMIN & SESI AKTIF SECARA REAL-TIME (Dengan Instant Cache)
     async loadAdmins(isSilent = false) {
         const tbody = document.getElementById('adminsTableBody');
 
-        if (!isSilent && tbody && this.adminsList.length === 0) {
+        const cachedAdmins = !isSilent && this.adminsList.length === 0 && window.SsmCache ? SsmCache.get('admins_list') : null;
+        if (cachedAdmins) {
+            this.adminsList = cachedAdmins;
+            this.renderKPI();
+            this.renderActiveSessions();
+            this.renderAdminsTable();
+        } else if (!isSilent && tbody && this.adminsList.length === 0) {
             tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">Memuat data administrator...</td></tr>';
         }
 
@@ -319,6 +327,7 @@ const AdminsApp = {
             if (result.status === 'success') {
                 const newAdmins = result.data || [];
                 this.currentUserId = result.current_user_id || this.currentUserId;
+                if (window.SsmCache) SsmCache.set('admins_list', newAdmins);
 
                 // DETEKSI PERUBAHAN STATUS REAL-TIME (ONLINE <-> OFFLINE)
                 if (this.hasLoadedOnce && Array.isArray(newAdmins)) {
@@ -371,11 +380,33 @@ const AdminsApp = {
         }
     },
 
-    // 7. MEMUAT DAFTAR PENGGUNA TERDAFTAR DENGAN TAUTAN WHATSAPP LANGSUNG
+    // 7. MEMUAT DAFTAR PENGGUNA TERDAFTAR DENGAN TAUTAN WHATSAPP LANGSUNG (Dengan Instant Cache)
     async loadUsers(showRefreshToast = false) {
         const tbody = document.getElementById('allUsersTableBody') || document.getElementById('usersTableBody');
         const userCountEl = document.getElementById('metricTotalCustomers') || document.getElementById('metricTotalUsers') || document.getElementById('kpiTotalUsers');
         if (!tbody && !userCountEl) return;
+
+        const applyUsersPayload = (payload) => {
+            if (!payload) return;
+            this.usersList = payload.data || [];
+            if (typeof payload.is_super_admin === 'boolean') {
+                this.isSuperAdminViewer = payload.is_super_admin;
+            }
+            const regularUsers = this.usersList.filter(u => u.role !== 'admin');
+            if (userCountEl) userCountEl.textContent = `${regularUsers.length} Akun`;
+
+            const waCountEl = document.getElementById('metricCustomersWithWa');
+            if (waCountEl) {
+                const withWa = regularUsers.filter(u => Boolean(this.normalizeWhatsAppNumber(u.no_hp))).length;
+                waCountEl.textContent = `${withWa} Akun`;
+            }
+
+            this.renderUsersTable();
+            return regularUsers.length;
+        };
+
+        const cached = window.SsmCache ? SsmCache.get('users_list_payload') : null;
+        if (cached) applyUsersPayload(cached);
 
         try {
             const url = window.resolveApi 
@@ -388,22 +419,11 @@ const AdminsApp = {
             const result = await res.json();
 
             if (result.status === 'success') {
-                this.usersList = result.data || [];
-                if (typeof result.is_super_admin === 'boolean') {
-                    this.isSuperAdminViewer = result.is_super_admin;
-                }
-                const regularUsers = this.usersList.filter(u => u.role !== 'admin');
-                if (userCountEl) userCountEl.textContent = `${regularUsers.length} Akun`;
-
-                const waCountEl = document.getElementById('metricCustomersWithWa');
-                if (waCountEl) {
-                    const withWa = regularUsers.filter(u => Boolean(this.normalizeWhatsAppNumber(u.no_hp))).length;
-                    waCountEl.textContent = `${withWa} Akun`;
-                }
-
-                this.renderUsersTable();
+                const payload = { data: result.data || [], is_super_admin: Boolean(result.is_super_admin) };
+                if (window.SsmCache) SsmCache.set('users_list_payload', payload);
+                const count = applyUsersPayload(payload);
                 if (showRefreshToast) {
-                    this.showToast('Data Pelanggan Diperbarui', `${regularUsers.length} akun musisi/pelanggan berhasil dimuat.`, 'online');
+                    this.showToast('Data Pelanggan Diperbarui', `${count} akun musisi/pelanggan berhasil dimuat.`, 'online');
                 }
             }
         } catch (e) {
@@ -812,10 +832,10 @@ const AdminsApp = {
 
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) { SsmCache.remove('admins_list'); SsmCache.remove('users_list_payload'); }
                 alert(`✅ ${result.message}`);
                 this.closeCreateModal();
-                await this.loadAdmins();
-                await this.loadUsers();
+                await Promise.all([this.loadAdmins(), this.loadUsers()]);
             } else {
                 alert(`⚠️ Gagal membuat akun: ${result.message || 'Kesalahan server'}`);
             }
@@ -894,6 +914,7 @@ const AdminsApp = {
 
             const result = await res.json();
             if (result.status === 'success') {
+                if (window.SsmCache) { SsmCache.remove('admins_list'); SsmCache.remove('users_list_payload'); }
                 alert(`✅ ${result.message}`);
                 await this.loadAdmins();
             } else {
@@ -908,5 +929,7 @@ const AdminsApp = {
 window.AdminsApp = AdminsApp;
 
 document.addEventListener('DOMContentLoaded', () => {
-    AdminsApp.init();
+    if (document.getElementById('adminCardsGrid')) {
+        AdminsApp.init();
+    }
 });
