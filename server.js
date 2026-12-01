@@ -150,6 +150,14 @@ app.use((req, res, next) => {
 });
 
 // 4. API ROUTES (Mendukung Endpoint Modern & Alias .php untuk Kompatibilitas)
+// Pastikan seluruh response API selalu fresh / real-time (tidak di-cache browser atau CDN)
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
 app.use('/api/auth', authRouter);
 app.use('/api/auth.php', authRouter);
 
@@ -187,11 +195,25 @@ app.use((req, res, next) => {
 // Static Files (Hanya file publik HTML, CSS, JS, dan uploads gambar)
 app.use(express.static(path.join(__dirname), {
   dotfiles: 'deny',
-  index: ['index.html']
+  index: ['index.html'],
+  etag: true,
+  lastModified: true,
+  setHeaders: (res, filePath) => {
+    const normalized = filePath.replace(/\\/g, '/').toLowerCase();
+    if (normalized.endsWith('.html')) {
+      // HTML selalu divalidasi ulang (ETag/304) agar versi aset ?v= terbaru langsung aktif tanpa Ctrl+F5
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (normalized.endsWith('/js/xlsx.full.min.js')) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    } else if (/\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?)$/i.test(normalized)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    }
+  }
 }));
 
 // Route root mengarah ke index.html
 app.get('/', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
