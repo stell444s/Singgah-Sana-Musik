@@ -7,10 +7,10 @@
     <!-- Fonts & Anti-FOUC Theme Script -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fugaz+One&family=Work+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="../js/theme.js?v=20261202"></script>
     <script src="../js/xlsx.full.min.js?v=20261202"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261202">
+    <link rel="stylesheet" href="../css/style.css?v=20261203">
 </head>
 <body>
 
@@ -172,13 +172,13 @@
             <div style="margin-bottom: 20px;">
                 <div class="pill-bar-glass">
                     <button id="tabBtn-journals" class="liquid-glass-pill tab-btn active" onclick="AccountingApp.switchTab('journals')">
-                        📖 1. Jurnal Umum (General Journal)
+                        1. Jurnal Umum (General Journal)
                     </button>
                     <button id="tabBtn-coa" class="liquid-glass-pill tab-btn" onclick="AccountingApp.switchTab('coa')">
-                        📑 2. Bagan Akun (Chart of Accounts)
+                        2. Bagan Akun (Chart of Accounts)
                     </button>
                     <button id="tabBtn-trial_balance" class="liquid-glass-pill tab-btn" onclick="AccountingApp.switchTab('trial_balance')">
-                        ⚖️ 3. Neraca Saldo (Trial Balance)
+                        3. Neraca Saldo (Trial Balance)
                     </button>
                 </div>
             </div>
@@ -233,13 +233,13 @@
                             <span>Tambah Akun COA</span>
                         </button>
                         <button type="button" onclick="AccountingApp.downloadCOATemplate()" class="liquid-glass-pill" title="Unduh template Excel">
-                            <span>📄 Unduh Template</span>
+                            <span>Unduh Template</span>
                         </button>
                         <button type="button" onclick="AccountingApp.openCoaImportModal()" class="liquid-glass-pill" title="Impor dari file Excel">
-                            <span>📥 Impor Excel</span>
+                            <span>Impor Excel</span>
                         </button>
                         <button type="button" onclick="AccountingApp.exportCOAtoExcel()" class="liquid-glass-pill" title="Ekspor data akun ke Excel">
-                            <span>📤 Ekspor Excel</span>
+                            <span>Ekspor Excel</span>
                         </button>
                     </div>
                 </div>
@@ -358,7 +358,7 @@
                         Batal
                     </button>
                     <button type="submit" id="btnSaveJournal" class="liquid-glass-pill active" style="padding: 8px 24px;">
-                        💾 Simpan Entri Jurnal
+                        Simpan Entri Jurnal
                     </button>
                 </div>
             </form>
@@ -414,7 +414,7 @@
                         Batal
                     </button>
                     <button type="submit" class="liquid-glass-pill active" style="padding: 8px 24px;">
-                        💾 Simpan Akun
+                        Simpan Akun
                     </button>
                 </div>
             </form>
@@ -428,7 +428,7 @@
         <div class="modal-content liquid-glass-card" style="max-width: 680px; padding: 28px; border-radius: 24px; border: 1.5px solid var(--border-color); max-height: 90vh; overflow-y: auto;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                 <h3 style="font-family: var(--font-heading); font-size: 19px; font-weight: 800; margin: 0; color: var(--text-dark);">
-                    📥 Impor Bagan Akun dari File Excel (.xls / .xlsx)
+                    Impor Bagan Akun dari File Excel (.xls / .xlsx)
                 </h3>
                 <button type="button" onclick="AccountingApp.closeCoaImportModal()" class="liquid-glass-pill" style="padding: 4px 10px; font-size: 13px;">✕</button>
             </div>
@@ -440,7 +440,9 @@
 
             <!-- Drop Zone Area -->
             <div id="coaDropZone" class="import-dropzone" style="border: 2px dashed var(--border-color); border-radius: 16px; padding: 28px 20px; text-align: center; background: var(--bg-subtle); cursor: pointer; margin-bottom: 16px;" onclick="document.getElementById('coaFileInput').click()">
-                <div style="font-size: 32px; margin-bottom: 8px;">📊</div>
+                <div style="display: inline-flex; width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); align-items: center; justify-content: center; margin-bottom: 10px;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
                 <strong style="color: var(--text-dark); display: block; font-size: 14px;">Tarik & lepaskan file Excel di sini</strong>
                 <span style="font-size: 12px; color: var(--text-muted);">atau klik untuk mencari file (.xls / .xlsx)</span>
                 <input type="file" id="coaFileInput" accept=".xls,.xlsx" style="display: none;" onchange="AccountingApp.handleCoaFileSelect(event)">
@@ -478,14 +480,14 @@
 
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                 <button type="button" onclick="AccountingApp.downloadCOATemplate()" class="liquid-glass-pill" style="padding: 8px 14px; font-size: 12px;">
-                    📄 Unduh Template Excel
+                    Unduh Template Excel
                 </button>
                 <div style="display: flex; gap: 10px;">
                     <button type="button" onclick="AccountingApp.closeCoaImportModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
                         Batal
                     </button>
                     <button type="button" id="btnSubmitImportCoa" onclick="AccountingApp.submitImportCOA()" class="liquid-glass-pill active" style="padding: 8px 22px;" disabled>
-                        🚀 Masukkan ke Bagan Akun
+                        Masukkan ke Bagan Akun
                     </button>
                 </div>
             </div>
