@@ -7,18 +7,18 @@
      4. #00A86B (Emerald Studio Green)
      5. #005CB2 (Ocean Royal Blue)
    Tipografi:
-     - Headings & Display: 'Fugaz One', 'Work Sans', sans-serif
-     - Body & Navigasi: 'Work Sans', sans-serif
+     - Headings & Display: 'Bricolage Grotesque', 'IBM Plex Sans', sans-serif
+     - Body & Navigasi: 'IBM Plex Sans', sans-serif
    ======================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Fugaz+One&family=Work+Sans:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 
 :root, [data-theme="dark"] {
     /* ----------------------------------------------------
        MODE GELAP - Deep Midnight Obsidian & Liquid Glass
        ---------------------------------------------------- */
-    --font-heading: 'Fugaz One', 'Work Sans', system-ui, sans-serif;
-    --font-body: 'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-heading: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
     --bg-main: #0B0E14;             /* Deep Obsidian Midnight Canvas */
     --bg-card: #141B26;             /* Obsidian Surface */
@@ -89,8 +89,8 @@
     /* ----------------------------------------------------
        MODE TERANG - Crisp White Canvas & Liquid Glass
        ---------------------------------------------------- */
-    --font-heading: 'Fugaz One', 'Work Sans', system-ui, sans-serif;
-    --font-body: 'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-heading: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
     --bg-main: #F4F7FB;             /* Crisp Soft Canvas */
     --bg-card: #FFFFFF;             /* Pure White Surface */
@@ -176,13 +176,8 @@ body {
 h1, h2, h3, h4, h5, h6, .font-heading {
     font-family: var(--font-heading);
     color: var(--text-dark);
-    font-weight: 400;
-    font-synthesis: none;
-    letter-spacing: -0.01em;
-}
-
-[style*="--font-heading"] {
-    font-synthesis: none;
+    font-weight: 700;
+    letter-spacing: -0.02em;
 }
 
 a {
@@ -587,10 +582,11 @@ a:hover {
 }
 .hero-box h1 {
     color: var(--text-dark);
-    font-size: 36px;
-    line-height: 1.18;
+    font-size: clamp(26px, 3.2vw, 36px);
+    line-height: 1.15;
     margin-bottom: 14px;
-    font-weight: 400;
+    font-weight: 800;
+    letter-spacing: -0.025em;
 }
 .hero-box p {
     color: var(--text-muted);
