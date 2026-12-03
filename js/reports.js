@@ -80,27 +80,31 @@ const ReportsApp = {
                 return;
             }
 
+            const esc = window.escapeHtml || (s => String(s || ''));
             let sumTotal = 0;
             let sumMasuk = 0;
             let sumSisa = 0;
 
             tbody.innerHTML = this.ledgerRows.map((r, idx) => {
-                sumTotal += parseFloat(r.total_price);
-                sumMasuk += parseFloat(r.uang_masuk);
-                sumSisa += parseFloat(r.sisa_tagihan);
+                sumTotal += parseFloat(r.total_price) || 0;
+                sumMasuk += parseFloat(r.uang_masuk) || 0;
+                sumSisa += parseFloat(r.sisa_tagihan) || 0;
 
                 return `
                     <tr>
                         <td style="color: var(--text-muted); font-size: 12px;">${idx + 1}</td>
                         <td>
-                            <strong>${r.invoice_code}</strong><br>
-                            <small style="color: var(--text-muted);">${r.booking_date} (${r.start_time} WIB)</small>
+                            <strong>${esc(r.invoice_code)}</strong><br>
+                            <small style="color: var(--text-muted);">${esc(r.booking_date)} (${esc(r.start_time)} WIB)</small><br>
+                            <button type="button" onclick="ReportsApp.openSingleInvoice(${idx})" class="no-print" style="margin-top: 5px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-subtle); color: var(--primary); font-size: 11px; font-weight: 700; cursor: pointer;">
+                                Lihat Invoice
+                            </button>
                         </td>
                         <td>
-                            <strong>${r.customer_name}</strong><br>
-                            <small style="color: var(--text-muted);">${r.customer_phone}</small>
+                            <strong>${esc(r.customer_name)}</strong><br>
+                            <small style="color: var(--text-muted);">${esc(r.customer_phone)}</small>
                         </td>
-                        <td>${r.item_name}</td>
+                        <td>${esc(r.item_name)}</td>
                         <td style="text-align: right; font-family: monospace;">${this.formatRupiah(r.total_price)}</td>
                         <td style="text-align: right; font-family: monospace; color: var(--primary); font-weight: 700;">
                             ${this.formatRupiah(r.uang_masuk)}
@@ -110,7 +114,7 @@ const ReportsApp = {
                         </td>
                         <td>
                             <span class="badge ${r.payment_status === 'Lunas' ? 'badge-lunas' : (r.payment_status === 'DP' ? 'badge-dp' : 'badge-belum')}">
-                                ${r.payment_status}
+                                ${esc(r.payment_status)}
                             </span>
                         </td>
                     </tr>
@@ -169,8 +173,14 @@ const ReportsApp = {
 
         const btnPrint = document.getElementById('btnPrintReport');
         if (btnPrint) {
-            btnPrint.addEventListener('click', () => window.print());
+            btnPrint.addEventListener('click', () => this.printReport());
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this.closeInvoiceModal();
+            }
+        });
     },
 
     // 3. EKSPOR KE CSV / EXCEL
@@ -207,9 +217,202 @@ const ReportsApp = {
         URL.revokeObjectURL(url);
     },
 
-    // 4. CETAK LAPORAN RESMI
+    // 4. CETAK LAPORAN KAS RESMI (EDITORIAL PAPER INVOICE)
     printReport() {
-        window.print();
+        const modal = document.getElementById('reportInvoiceModal');
+        const sheet = document.getElementById('reportInvoiceSheet');
+        const titleEl = document.getElementById('reportInvoiceModalTitle');
+
+        if (!modal || !sheet) {
+            window.print();
+            return;
+        }
+
+        const esc = window.escapeHtml || (s => String(s || ''));
+        const fmtRp = window.formatInvoiceRupiah || (num => this.formatRupiah(num));
+        const fmtDate = window.formatInvoiceDate || (d => d || '-');
+
+        const rows = Array.isArray(this.ledgerRows) ? this.ledgerRows : [];
+        const startDate = document.getElementById('filterStartDate')?.value || '';
+        const endDate = document.getElementById('filterEndDate')?.value || '';
+
+        let periodeText = 'Semua Periode';
+        if (startDate && endDate) {
+            periodeText = `${fmtDate(startDate)} s/d ${fmtDate(endDate)}`;
+        } else if (startDate) {
+            periodeText = `Mulai ${fmtDate(startDate)}`;
+        } else if (endDate) {
+            periodeText = `Sampai ${fmtDate(endDate)}`;
+        }
+
+        const now = new Date();
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const docCode = `REP/SSM/${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+        const printDateLabel = fmtDate(now.toISOString().slice(0, 10));
+
+        let sumTagihan = 0;
+        let sumKasMasuk = 0;
+        let sumPiutang = 0;
+        let sumJam = 0;
+        let lunasCount = 0;
+
+        rows.forEach((r) => {
+            sumTagihan += parseFloat(r.total_price) || 0;
+            sumKasMasuk += parseFloat(r.uang_masuk) || 0;
+            sumPiutang += parseFloat(r.sisa_tagihan) || 0;
+            sumJam += parseFloat(r.duration_hours) || 0;
+            if (r.payment_status === 'Lunas') lunasCount += 1;
+        });
+
+        const totalJamDisplay = sumJam > 0
+            ? `${Number.isInteger(sumJam) ? sumJam : sumJam.toFixed(1)} Jam`
+            : (document.getElementById('repTotalHours')?.textContent || '0 Jam');
+
+        const adminName = (window.Auth && Auth.currentUser && Auth.currentUser.nama)
+            || document.getElementById('adminGreetingName')?.textContent
+            || 'Administrator Studio';
+
+        const statusRekon = sumPiutang > 0 ? 'Sebagian Piutang' : (rows.length > 0 ? 'Terekonsiliasi' : 'Belum Ada Data');
+        const statusClass = sumPiutang > 0 ? 'inv-status-pending' : 'inv-status-lunas';
+
+        const tableRowsHtml = rows.length > 0
+            ? rows.map((r) => {
+                const durLabel = (parseFloat(r.duration_hours) || 0) >= 24
+                    ? `${Math.max(1, Math.round((parseFloat(r.duration_hours) || 24) / 24))} Hari`
+                    : `${parseFloat(r.duration_hours) || 1} Jam`;
+
+                return `
+                    <tr>
+                        <td>
+                            <div style="font-weight: 700; color: #171614;">${esc(r.invoice_code)}</div>
+                            <div style="font-size: 11px; color: #6E634D;">${esc(r.booking_date)} &bull; ${esc(r.start_time || '-')} WIB</div>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600;">${esc(r.customer_name || '-')}</div>
+                            <div style="font-size: 11px; color: #6E634D;">${esc(r.customer_phone || '-')}</div>
+                        </td>
+                        <td>
+                            <div>${esc(r.item_name || '-')}</div>
+                            <div style="font-size: 11px; color: #6E634D;">${esc(durLabel)} &bull; ${esc(r.payment_status || 'Belum Bayar')}</div>
+                        </td>
+                        <td style="text-align: right; font-family: monospace;">${fmtRp(r.total_price)}</td>
+                        <td style="text-align: right; font-weight: 700; font-family: monospace; color: #059669;">${fmtRp(r.uang_masuk)}</td>
+                    </tr>
+                `;
+            }).join('')
+            : `
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 24px; color: #7C7058;">
+                        Tidak ada transaksi kas pada periode filter yang dipilih.
+                    </td>
+                </tr>
+            `;
+
+        sheet.innerHTML = `
+            <div class="inv-header-row">
+                <div>
+                    <h2 class="inv-brand-title">Singgah Sana Musik</h2>
+                    <div class="inv-brand-meta">
+                        Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>
+                        admin@singgahsana.com &bull; +62 812-2675-9891<br>
+                        Laporan Resmi Keuangan &amp; Buku Kas Studio
+                    </div>
+                </div>
+                <div class="inv-badge-col">
+                    <div class="inv-badge-pill">LAPORAN KAS</div>
+                    <div class="inv-doc-number">${esc(docCode)}</div>
+                </div>
+            </div>
+
+            <div class="inv-meta-grid">
+                <div>
+                    <div class="inv-meta-label">Tanggal Cetak</div>
+                    <div class="inv-meta-val">${esc(printDateLabel)}</div>
+                </div>
+                <div>
+                    <div class="inv-meta-label">Periode Data</div>
+                    <div class="inv-meta-val">${esc(periodeText)}</div>
+                </div>
+                <div>
+                    <div class="inv-meta-label">Status Rekonsiliasi</div>
+                    <div class="inv-meta-val ${statusClass}">${esc(statusRekon)}</div>
+                </div>
+            </div>
+
+            <div class="inv-recipient-box">
+                <div class="inv-meta-label">Ringkasan Arus Kas &amp; Otorisasi</div>
+                <div class="inv-recipient-name">${rows.length} Sesi Transaksi Sewa (${lunasCount} Lunas)</div>
+                <div class="inv-recipient-sub">
+                    Akumulasi Pemakaian: ${esc(totalJamDisplay)} &bull; Dicetak oleh: ${esc(adminName)}
+                </div>
+            </div>
+
+            <div class="inv-table-wrap">
+                <table class="inv-editorial-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice &amp; Jadwal</th>
+                            <th>Pelanggan / Band</th>
+                            <th>Layanan Studio / Alat</th>
+                            <th style="text-align: right;">Tagihan</th>
+                            <th style="text-align: right;">Kas Masuk</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tableRowsHtml}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="inv-totals-block">
+                <div class="inv-total-row">
+                    <span>Total Nilai Tagihan Sewa</span>
+                    <span style="font-family: monospace; font-weight: 600;">${fmtRp(sumTagihan)}</span>
+                </div>
+                <div class="inv-total-row" style="color: ${sumPiutang > 0 ? '#B91C1C' : '#6E634D'};">
+                    <span>Total Piutang Belum Lunas</span>
+                    <span style="font-family: monospace; font-weight: 700;">- ${fmtRp(sumPiutang)}</span>
+                </div>
+
+                <div class="inv-grand-divider"></div>
+
+                <div class="inv-grand-row">
+                    <div class="inv-grand-label">TOTAL KAS MASUK TERVERIFIKASI</div>
+                    <div class="inv-grand-amount">${fmtRp(sumKasMasuk)}</div>
+                </div>
+            </div>
+
+            <div class="inv-footer-note">
+                <strong>Catatan Administrasi Keuangan</strong><br>
+                Dokumen rekapitulasi buku kas ini dibuat secara otomatis oleh sistem kasir Singgah Sana Musik.<br>
+                Kode referensi dokumen <strong>${esc(docCode)}</strong> &bull; Penanggung jawab cetak: <strong>${esc(adminName)}</strong>.
+            </div>
+        `;
+
+        if (titleEl) {
+            titleEl.textContent = `Pratinjau Cetak Laporan Kas (${docCode})`;
+        }
+        modal.classList.add('active');
+    },
+
+    openSingleInvoice(idx) {
+        const row = this.ledgerRows && this.ledgerRows[idx];
+        const modal = document.getElementById('reportInvoiceModal');
+        const sheet = document.getElementById('reportInvoiceSheet');
+        const titleEl = document.getElementById('reportInvoiceModalTitle');
+
+        if (!row || !modal || !sheet || typeof window.renderBookingInvoiceHtml !== 'function') return;
+
+        sheet.innerHTML = window.renderBookingInvoiceHtml(row);
+        if (titleEl) {
+            titleEl.textContent = `Invoice Pemesanan (${row.invoice_code || '-'})`;
+        }
+        modal.classList.add('active');
+    },
+
+    closeInvoiceModal() {
+        const modal = document.getElementById('reportInvoiceModal');
+        if (modal) modal.classList.remove('active');
     }
 };
 

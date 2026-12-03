@@ -647,14 +647,27 @@ const App = {
             const result = await res.json();
 
             if (result.status === 'success') {
-                alert(`Pemesanan Berhasil!\nNo. Invoice: ${result.invoice_code}\nDurasi: ${eff.label}\nTotal Biaya: ${this.formatRupiah(result.total_price)}\n\nSistem akan mengarahkan ke WhatsApp untuk konfirmasi pesanan.`);
-                
-                // Buka WhatsApp konfirmasi langsung ke nomor +62 812-2675-9891
-                if (result.wa_url) {
-                    window.open(result.wa_url, '_blank');
-                } else {
-                    window.open('https://wa.me/6281226759891', '_blank');
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('admin_');
+                    SsmCache.clearPrefix('acc_');
+                    SsmCache.clearPrefix('rep_');
                 }
+                const bookingObj = result.data || {
+                    invoice_code: result.invoice_code,
+                    customer_name: formData.get('customer_name'),
+                    customer_phone: formData.get('customer_phone'),
+                    item_name: selectedOption ? selectedOption.text.split(' - ')[0] : 'Sewa Studio Musik',
+                    booking_date: formData.get('booking_date'),
+                    start_time: formData.get('start_time'),
+                    end_time: formData.get('start_time'),
+                    duration_hours: eff.hours,
+                    extra_items: addonNames.join(', '),
+                    total_price: result.total_price || grandTotal,
+                    payment_method: formData.get('payment_method'),
+                    payment_status: formData.get('payment_status'),
+                    notes: formData.get('notes')
+                };
+                this.openBookingInvoiceModal(bookingObj, result.wa_url);
 
                 form.reset();
                 const customContainer = document.getElementById('customDurationContainer');
@@ -673,6 +686,31 @@ const App = {
                 btnSubmit.disabled = false;
             }
         }
+    },
+
+    openBookingInvoiceModal(bookingObj, waUrl) {
+        const modal = document.getElementById('bookingInvoiceModal');
+        const sheet = document.getElementById('bookingInvoiceSheet');
+        const waBtn = document.getElementById('bookingInvoiceWaBtn');
+        if (!modal || !sheet) return;
+
+        if (window.renderBookingInvoiceHtml) {
+            sheet.innerHTML = window.renderBookingInvoiceHtml(bookingObj || {});
+        }
+        if (waBtn) {
+            if (waUrl) {
+                waBtn.href = waUrl;
+                waBtn.style.display = 'inline-flex';
+            } else {
+                waBtn.style.display = 'none';
+            }
+        }
+        modal.classList.add('active');
+    },
+
+    closeBookingInvoiceModal() {
+        const modal = document.getElementById('bookingInvoiceModal');
+        if (modal) modal.classList.remove('active');
     },
 
     // 8. FITUR CEK BOOKING SAYA
@@ -706,7 +744,8 @@ const App = {
             const result = await res.json();
 
             if (result.status === 'success' && result.data.length > 0) {
-                resultContainer.innerHTML = result.data.map(b => {
+                this._lastCheckedBookings = result.data;
+                resultContainer.innerHTML = result.data.map((b, idx) => {
                     const durText = b.duration_hours >= 24 
                         ? `${Math.floor(b.duration_hours / 24)} Hari` + (b.duration_hours % 24 > 0 ? ` ${b.duration_hours % 24} Jam` : '')
                         : `${b.duration_hours || 2} Jam`;
@@ -721,7 +760,10 @@ const App = {
                             <p><strong>Layanan:</strong> ${esc(b.item_name)}</p>
                             <p><strong>Durasi & Jadwal:</strong> ${esc(durText)} &bull; ${esc(b.booking_date)} (${esc(b.start_time)} - ${esc(b.end_time)} WIB)</p>
                             <p><strong>Total:</strong> ${this.formatRupiah(b.total_price)}</p>
-                            <p><strong>Status Sewa:</strong> <span class="badge badge-info">${esc(b.booking_status)}</span></p>
+                            <p style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
+                                <span><strong>Status Sewa:</strong> <span class="badge badge-info">${esc(b.booking_status)}</span></span>
+                                <button type="button" onclick="App.openBookingInvoiceModal(App._lastCheckedBookings[${idx}])" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 11.5px;">Lihat Invoice</button>
+                            </p>
                         </div>
                     </div>
                 `;

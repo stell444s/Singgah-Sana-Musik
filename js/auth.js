@@ -55,6 +55,188 @@ window.escapeHtml = function(str) {
         .replace(/'/g, '&#39;');
 };
 
+window.formatInvoiceRupiah = function(num) {
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(Math.round(Number(num) || 0));
+};
+
+window.formatInvoiceDate = function(dateStr) {
+    if (!dateStr) return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return String(dateStr);
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+window.printEditorialInvoice = function() {
+    document.body.classList.add('printing-editorial-invoice');
+    const cleanup = () => {
+        document.body.classList.remove('printing-editorial-invoice');
+        window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1000);
+};
+
+window.renderBookingInvoiceHtml = function(b) {
+    const esc = window.escapeHtml;
+    const fmtRp = window.formatInvoiceRupiah;
+    const fmtDate = window.formatInvoiceDate;
+
+    const total = Number(b.total_price || 0);
+    const durH = Math.max(1, parseInt(b.duration_hours, 10) || 2);
+    const addonPrices = {
+        'double pedal drum': 15000,
+        'wireless mic shure': 15000,
+        'synthesizer roland': 25000,
+        'audio multi-track wav': 50000
+    };
+
+    const addonRows = [];
+    let extraTotal = 0;
+    String(b.extra_items || '').split(',').map(s => s.trim()).filter(Boolean).forEach(name => {
+        const price = addonPrices[name.toLowerCase()] || 15000;
+        extraTotal += price;
+        addonRows.push({ desc: `${name} (Add-on)`, qty: 1, unit: 'Paket', price, subtotal: price });
+    });
+
+    const baseSubtotal = Math.max(0, total - extraTotal);
+    const isDaily = durH >= 24 && durH % 24 === 0;
+    const qty = isDaily ? (durH / 24) : durH;
+    const unit = isDaily ? 'Hari' : 'Jam';
+    const unitPrice = qty > 0 ? Math.round(baseSubtotal / qty) : baseSubtotal;
+
+    const lineRows = [
+        {
+            desc: `${b.item_name || 'Sewa Studio Musik'} (${b.start_time || '09:00'} - ${b.end_time || '11:00'} WIB)`,
+            qty,
+            unit,
+            price: unitPrice,
+            subtotal: baseSubtotal
+        },
+        ...addonRows
+    ];
+
+    const payStatus = b.payment_status || 'Belum Bayar';
+    let paidAmount = 0;
+    let statusLabel = 'Belum Dibayar';
+    let statusClass = 'inv-status-pending';
+
+    if (payStatus === 'Lunas') {
+        paidAmount = total;
+        statusLabel = 'Lunas';
+        statusClass = 'inv-status-lunas';
+    } else if (payStatus === 'DP') {
+        paidAmount = Math.round(total * 0.5);
+        statusLabel = 'DP (50%)';
+        statusClass = 'inv-status-pending';
+    }
+    const remaining = Math.max(0, total - paidAmount);
+    const issueDate = fmtDate(b.created_at || b.booking_date);
+    const sessionDate = fmtDate(b.booking_date);
+    const invCode = b.invoice_code || '-';
+
+    return `
+        <div class="inv-header-row">
+            <div>
+                <h2 class="inv-brand-title">Singgah Sana Musik</h2>
+                <div class="inv-brand-meta">
+                    Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>
+                    admin@singgahsana.com &bull; +62 812-2675-9891<br>
+                    Operasional Studio: 09:00 - 21:00 WIB
+                </div>
+            </div>
+            <div class="inv-badge-col">
+                <div class="inv-badge-pill">INVOICE</div>
+                <div class="inv-doc-number">${esc(invCode)}</div>
+            </div>
+        </div>
+
+        <div class="inv-meta-grid">
+            <div>
+                <div class="inv-meta-label">Tanggal Terbit</div>
+                <div class="inv-meta-val">${esc(issueDate)}</div>
+            </div>
+            <div>
+                <div class="inv-meta-label">Jadwal Sesi</div>
+                <div class="inv-meta-val">${esc(sessionDate)}</div>
+            </div>
+            <div>
+                <div class="inv-meta-label">Status</div>
+                <div class="inv-meta-val ${statusClass}">${esc(statusLabel)}</div>
+            </div>
+        </div>
+
+        <div class="inv-recipient-box">
+            <div class="inv-meta-label">Ditagihkan Kepada</div>
+            <div class="inv-recipient-name">${esc(b.customer_name || 'Pelanggan Studio')}</div>
+            <div class="inv-recipient-sub">
+                WhatsApp: ${esc(b.customer_phone || '-')}
+                ${b.notes ? ` &bull; Catatan: ${esc(b.notes)}` : ''}
+            </div>
+        </div>
+
+        <div class="inv-table-wrap">
+            <table class="inv-editorial-table">
+                <thead>
+                    <tr>
+                        <th>Deskripsi</th>
+                        <th style="text-align: center;">Qty</th>
+                        <th style="text-align: center;">Satuan</th>
+                        <th style="text-align: right;">Harga Satuan</th>
+                        <th style="text-align: right;">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${lineRows.map(r => `
+                        <tr>
+                            <td style="font-weight: 600;">${esc(r.desc)}</td>
+                            <td style="text-align: center;">${r.qty}</td>
+                            <td style="text-align: center;">${esc(r.unit)}</td>
+                            <td style="text-align: right; font-family: monospace;">${fmtRp(r.price)}</td>
+                            <td style="text-align: right; font-weight: 700; font-family: monospace;">${fmtRp(r.subtotal)}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="inv-totals-block">
+            <div class="inv-total-row">
+                <span>Subtotal Layanan & Tambahan</span>
+                <span style="font-family: monospace; font-weight: 600;">${fmtRp(total)}</span>
+            </div>
+            ${paidAmount > 0 ? `
+                <div class="inv-total-row" style="color: #059669;">
+                    <span>Pembayaran Diterima (${esc(statusLabel)})</span>
+                    <span style="font-family: monospace; font-weight: 700;">- ${fmtRp(paidAmount)}</span>
+                </div>
+            ` : ''}
+            <div class="inv-total-row" style="color: ${remaining > 0 ? '#B91C1C' : '#6E634D'};">
+                <span>Sisa Tagihan di Kasir Studio</span>
+                <span style="font-family: monospace; font-weight: 700;">${fmtRp(remaining)}</span>
+            </div>
+
+            <div class="inv-grand-divider"></div>
+
+            <div class="inv-grand-row">
+                <div class="inv-grand-label">${remaining > 0 ? 'Sisa Yang Harus Dibayar' : 'Total Tagihan'}</div>
+                <div class="inv-grand-amount">${fmtRp(remaining > 0 ? remaining : total)}</div>
+            </div>
+        </div>
+
+        <div class="inv-footer-note">
+            <strong>Informasi Pembayaran</strong><br>
+            Metode Dipilih: ${esc(b.payment_method || 'QRIS')} &bull; QRIS / Transfer Bank Studio &bull; a.n. Singgah Sana Musik<br>
+            Mohon cantumkan nomor invoice <strong>${esc(invCode)}</strong> sebagai keterangan transfer atau konfirmasi WhatsApp.
+        </div>
+    `;
+};
+
 // Helper Global untuk Toggle Lihat / Sembunyikan Kata Sandi (View Password)
 window.togglePasswordVisibility = function(inputId, btn) {
     const input = document.getElementById(inputId);

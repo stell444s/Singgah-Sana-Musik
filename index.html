@@ -7,7 +7,7 @@
     <meta name="description" content="Penyewaan studio musik Singgah Sana Musik. Booking studio via WhatsApp, katalog inventaris alat musik, dan cek jadwal latihan.">
 
     <!-- Anti-FOUC Theme Script -->
-    <script src="js/theme.js?v=20261202"></script>
+    <script src="js/theme.js?v=20261206"></script>
 
     <!-- Fonts: Bricolage Grotesque & IBM Plex Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261205">
+    <link rel="stylesheet" href="css/style.css?v=20261206">
 </head>
 <body>
 
@@ -511,6 +511,33 @@
     </div>
 
     <!-- ======================================================== -->
+    <!-- MODAL INVOICE BOOKING EDITORIAL (SIAP CETAK / PDF) -->
+    <!-- ======================================================== -->
+    <div id="bookingInvoiceModal" class="modal-overlay invoice-print-modal">
+        <div class="modal-card">
+            <div class="editorial-invoice-toolbar no-print">
+                <div style="font-size: 13px; font-weight: 700; color: #171614;">
+                    Invoice Pemesanan Studio
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="window.printEditorialInvoice()" class="btn btn-sm" style="background: #171614 !important; color: #FFFFFF !important; box-shadow: none;">
+                        Cetak / Simpan PDF
+                    </button>
+                    <a id="bookingInvoiceWaBtn" href="https://wa.me/6281226759891" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-wa" style="box-shadow: none;">
+                        Kirim WhatsApp
+                    </a>
+                    <button type="button" onclick="App.closeBookingInvoiceModal()" style="border: 1px solid #D6CEBC; background: #FFFFFF; color: #171614; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+            <div class="editorial-invoice-scroll">
+                <div id="bookingInvoiceSheet" class="editorial-invoice-sheet"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
     <!-- FOOTER SINGGAH SANA MUSIK -->
     <!-- ======================================================== -->
     <footer style="background: var(--bg-card); border-top: 1.5px solid var(--border-color); padding: 40px 0; font-size: 13px; color: var(--text-muted);">
@@ -574,7 +601,7 @@
     </footer>
 
     <!-- Scripts Controller -->
-    <script src="js/auth.js?v=20261202"></script>
-    <script src="js/app.js?v=20261202"></script>
+    <script src="js/auth.js?v=20261206"></script>
+    <script src="js/app.js?v=20261206"></script>
 </body>
 </html>
