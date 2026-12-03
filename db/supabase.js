@@ -600,7 +600,43 @@ const db = {
     }
   },
 
-  // --- BOOKINGS ---
+  // --- BOOKINGS & TIMING HELPERS (WIB UTC+7) ---
+  computeBookingWindow(b) {
+    if (!b || !b.booking_date) return { startMs: null, endMs: null, endDate: null };
+    const dateStr = String(b.booking_date).slice(0, 10);
+    const rawTime = String(b.start_time || '09:00').trim();
+    const parts = rawTime.split(':');
+    const hh = String(parseInt(parts[0], 10) || 0).padStart(2, '0');
+    const mm = String(parseInt(parts[1], 10) || 0).padStart(2, '0');
+    const durH = Math.max(1, parseFloat(b.duration_hours || 2));
+
+    const startMs = Date.parse(`${dateStr}T${hh}:${mm}:00+07:00`);
+    if (Number.isNaN(startMs)) return { startMs: null, endMs: null, endDate: null };
+
+    const endMs = startMs + durH * 3600 * 1000;
+    const endWib = new Date(endMs + 7 * 3600 * 1000);
+    const endDate = endWib.toISOString().slice(0, 10);
+    const endTimeWib = endWib.toISOString().slice(11, 16);
+
+    return { startMs, endMs, endDate, endTimeWib };
+  },
+
+  enrichBookingTiming(b) {
+    const { startMs, endMs, endDate, endTimeWib } = this.computeBookingWindow(b);
+    const status = b.booking_status || 'Menunggu';
+    const isClosed = status === 'Selesai' || status === 'Dibatalkan' || status === 'Batal';
+    const now = Date.now();
+    const isExpired = Boolean(!isClosed && endMs && now >= endMs);
+    return {
+      ...b,
+      start_at_ms: startMs,
+      end_at_ms: endMs,
+      end_date: endDate,
+      end_time_calculated: endTimeWib || b.end_time,
+      is_expired: isExpired
+    };
+  },
+
   async getBookings({ status, search, date } = {}) {
     if (isCloud) {
       let query = supabase.from('bookings').select('*, items:item_id(tipe)').order('id', { ascending: false });
@@ -613,7 +649,7 @@ const db = {
       }
       const { data, error } = await query;
       if (error) throw error;
-      return (data || []).map(b => ({
+      return (data || []).map(b => this.enrichBookingTiming({
         ...b,
         item_tipe: b.items ? b.items.tipe : 'studio'
       }));
@@ -629,43 +665,76 @@ const db = {
             b.item_name.toLowerCase().includes(s);
         }
         return true;
-      }).sort((a, b) => b.id - a.id);
+      }).sort((a, b) => b.id - a.id).map(b => this.enrichBookingTiming(b));
     }
   },
 
   async checkBookingConflict(itemId, bookingDate, startTime, durationHours) {
-    const durH = parseInt(durationHours, 10) || 2;
-    const startParts = startTime.split(':');
-    const startH = parseInt(startParts[0], 10) || 9;
-    const startM = parseInt(startParts[1] || '0', 10);
-    let endTime = '';
-    if (durH >= 24) {
-      endTime = '23:59';
-    } else {
-      const endH = startH + durH;
-      endTime = `${String(endH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
-    }
+    const reqWin = this.computeBookingWindow({
+      booking_date: bookingDate,
+      start_time: startTime,
+      duration_hours: durationHours
+    });
+    if (!reqWin.startMs || !reqWin.endMs) return null;
 
+    let candidates = [];
     if (isCloud) {
       const { data, error } = await supabase
         .from('bookings')
-        .select('id, customer_name, start_time, end_time')
+        .select('id, item_id, customer_name, booking_date, start_time, end_time, duration_hours, booking_status')
         .eq('item_id', itemId)
-        .eq('booking_date', bookingDate)
-        .neq('booking_status', 'Batal')
-        .lt('start_time', endTime)
-        .gt('end_time', startTime)
-        .limit(1);
+        .not('booking_status', 'in', '("Batal","Dibatalkan","Selesai")');
       if (error) throw error;
-      return data && data.length > 0 ? data[0] : null;
+      candidates = data || [];
     } else {
-      return memoryDB.bookings.find(b => {
-        return b.item_id === Number(itemId) &&
-          b.booking_date === bookingDate &&
-          b.booking_status !== 'Batal' &&
-          b.start_time < endTime &&
-          b.end_time > startTime;
-      }) || null;
+      candidates = memoryDB.bookings.filter(b =>
+        b.item_id === Number(itemId) &&
+        b.booking_status !== 'Batal' &&
+        b.booking_status !== 'Dibatalkan' &&
+        b.booking_status !== 'Selesai'
+      );
+    }
+
+    const found = candidates.find(b => {
+      const win = this.computeBookingWindow(b);
+      if (!win.startMs || !win.endMs) return false;
+      return win.startMs < reqWin.endMs && win.endMs > reqWin.startMs;
+    });
+
+    return found || null;
+  },
+
+  async completeExpiredBookings({ onlyPaid = false } = {}) {
+    const all = await this.getBookings({ status: 'all' });
+    const now = Date.now();
+    const expired = all.filter(b => {
+      const status = b.booking_status || 'Menunggu';
+      if (status !== 'Aktif' && status !== 'Menunggu') return false;
+      if (!b.end_at_ms || now < b.end_at_ms) return false;
+      if (onlyPaid && b.payment_status !== 'Lunas') return false;
+      return true;
+    });
+
+    if (expired.length === 0) return [];
+
+    const ids = expired.map(b => b.id);
+    if (isCloud) {
+      const { data, error } = await supabase
+        .from('bookings')
+        .update({ booking_status: 'Selesai' })
+        .in('id', ids)
+        .select();
+      if (error) throw error;
+      return data || [];
+    } else {
+      const updated = [];
+      memoryDB.bookings.forEach((b, idx) => {
+        if (ids.includes(b.id)) {
+          memoryDB.bookings[idx] = { ...b, booking_status: 'Selesai' };
+          updated.push(memoryDB.bookings[idx]);
+        }
+      });
+      return updated;
     }
   },
 

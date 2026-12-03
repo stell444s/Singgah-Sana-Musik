@@ -256,22 +256,102 @@ async function handleDelete(req, res) {
   }
 }
 
+// Status Real-Time Studio & Alat (Publik, tanpa PII pelanggan)
+async function handleLiveStatus(req, res) {
+  try {
+    const bookings = await db.getBookings({ status: 'all' });
+    const now = Date.now();
+    const todayWib = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const byItem = {};
+
+    bookings.forEach(b => {
+      if (!b.item_id) return;
+      const st = b.booking_status || 'Menunggu';
+      if (st === 'Selesai' || st === 'Dibatalkan' || st === 'Batal') return;
+      if (!b.start_at_ms || !b.end_at_ms) return;
+
+      const key = String(b.item_id);
+      if (!byItem[key]) {
+        byItem[key] = {
+          item_id: b.item_id,
+          state: 'available',
+          end_at_ms: null,
+          end_date: null,
+          end_time: null,
+          overtime_count: 0,
+          next_start_time: null
+        };
+      }
+
+      const slot = byItem[key];
+      if (now >= b.start_at_ms && now < b.end_at_ms) {
+        slot.state = 'occupied';
+        slot.end_at_ms = b.end_at_ms;
+        slot.end_date = b.end_date;
+        slot.end_time = b.end_time_calculated || b.end_time;
+      } else if (now >= b.end_at_ms) {
+        slot.overtime_count += 1;
+        if (slot.state === 'available') {
+          slot.state = 'overtime';
+          slot.end_at_ms = b.end_at_ms;
+          slot.end_date = b.end_date;
+          slot.end_time = b.end_time_calculated || b.end_time;
+        }
+      } else if (b.booking_date === todayWib && (!slot.next_start_time || b.start_time < slot.next_start_time)) {
+        slot.next_start_time = b.start_time;
+      }
+    });
+
+    return res.json({
+      status: 'success',
+      server_now_ms: now,
+      data: byItem
+    });
+  } catch (err) {
+    console.error('Live status error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Tandai Semua Booking yang Masa Sewanya Sudah Lewat Menjadi Selesai (Admin)
+async function handleCompleteExpired(req, res) {
+  try {
+    const onlyPaid = req.body?.only_paid === true || req.body?.only_paid === '1' || req.query?.only_paid === '1';
+    const updated = await db.completeExpiredBookings({ onlyPaid });
+    return res.json({
+      status: 'success',
+      updated_count: updated.length,
+      message: updated.length > 0
+        ? `${updated.length} sesi sewa yang waktunya habis telah ditandai Selesai.`
+        : 'Tidak ada sesi sewa habis yang perlu diselesaikan.',
+      data: updated
+    });
+  } catch (err) {
+    console.error('Complete expired error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
 // Dispatcher untuk fleksibilitas (?action=...)
 router.all('/', optionalAuth, (req, res) => {
   const action = req.query.action || req.body.action || 'list';
   if (action === 'list') return handleList(req, res);
+  if (action === 'live_status') return handleLiveStatus(req, res);
   if (action === 'check_conflict') return handleCheckConflict(req, res);
   if (action === 'create') return handleCreate(req, res);
   if (action === 'update_status') return requireAdmin(req, res, () => handleUpdateStatus(req, res));
+  if (action === 'complete_expired') return requireAdmin(req, res, () => handleCompleteExpired(req, res));
   if (action === 'delete') return requireAdmin(req, res, () => handleDelete(req, res));
   return handleList(req, res);
 });
 
 // RESTful routes
 router.get('/list', optionalAuth, handleList);
+router.get('/live_status', handleLiveStatus);
 router.get('/check_conflict', handleCheckConflict);
 router.post('/create', optionalAuth, handleCreate);
 router.post('/update_status', requireAdmin, handleUpdateStatus);
+router.post('/complete_expired', requireAdmin, handleCompleteExpired);
 router.post('/delete', requireAdmin, handleDelete);
 router.post('/', optionalAuth, handleCreate);
 router.put('/:id/status', requireAdmin, handleUpdateStatus);

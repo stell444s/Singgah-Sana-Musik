@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261206"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261206">
+    <script src="../js/theme.js?v=20261207"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261207">
 </head>
 <body>
 
@@ -191,6 +191,9 @@
                 </div>
             </div>
 
+            <!-- Alert Real-Time Masa Sewa Selesai / Hampir Habis -->
+            <div id="expiredBookingsAlert" class="rental-expiry-banner" style="display: none;"></div>
+
             <!-- Live Studio Rooms Deck -->
             <div class="studio-rooms-deck">
                 <div class="studio-rooms-header">
@@ -199,34 +202,34 @@
                             Status Ketersediaan Ruangan Studio
                         </h3>
                         <p style="font-size: 12px; color: var(--text-muted); margin: 3px 0 0 0;">
-                            Pemantauan langsung kesiapan studio untuk latihan band, rekaman, atau podcast.
+                            Pemantauan real-time status studio &amp; deteksi otomatis sesi yang masa sewanya telah berakhir.
                         </p>
                     </div>
-                    <span class="badge badge-lunas" style="font-size: 11px; padding: 4px 10px; border-radius: 9999px;">
+                    <span id="studioStatusOverallBadge" class="badge badge-lunas" style="font-size: 11px; padding: 4px 10px; border-radius: 9999px;">
                         Studio Siap Digunakan
                     </span>
                 </div>
-                <div class="rooms-grid">
-                    <div class="room-card-chip kpi-clickable" style="cursor: pointer;" onclick="window.location.href='inventory.html'" title="Klik untuk melihat dan kelola Studio 1 di Inventaris">
+                <div class="rooms-grid" id="studioRoomsGrid">
+                    <div class="room-card-chip kpi-clickable" data-studio-num="1" style="cursor: pointer;" onclick="window.location.href='inventory.html'" title="Klik untuk melihat dan kelola Studio 1 di Inventaris">
                         <div>
                             <div class="room-chip-title">Studio 1 - VIP Recording</div>
-                            <div class="room-chip-desc">Drum Tama Silverstar, Marshall JCM 900, Ampeg</div>
+                            <div class="room-chip-desc" id="studioChipDesc1">Drum Tama Silverstar, Marshall JCM 900, Ampeg</div>
                         </div>
-                        <span class="badge badge-lunas">Tersedia</span>
+                        <span class="badge badge-lunas" id="studioChipBadge1">Tersedia</span>
                     </div>
-                    <div class="room-card-chip kpi-clickable" style="cursor: pointer;" onclick="window.location.href='inventory.html'" title="Klik untuk melihat dan kelola Studio 2 di Inventaris">
+                    <div class="room-card-chip kpi-clickable" data-studio-num="2" style="cursor: pointer;" onclick="window.location.href='inventory.html'" title="Klik untuk melihat dan kelola Studio 2 di Inventaris">
                         <div>
                             <div class="room-chip-title">Studio 2 - Regular Rehearsal</div>
-                            <div class="room-chip-desc">Pearl Export Series, Fender Twin, Roland Synth</div>
+                            <div class="room-chip-desc" id="studioChipDesc2">Pearl Export Series, Fender Twin, Roland Synth</div>
                         </div>
-                        <span class="badge badge-lunas">Tersedia</span>
+                        <span class="badge badge-lunas" id="studioChipBadge2">Tersedia</span>
                     </div>
-                    <div class="room-card-chip kpi-clickable" style="cursor: pointer;" onclick="window.location.href='inventory.html'" title="Klik untuk melihat dan kelola Studio 3 di Inventaris">
+                    <div class="room-card-chip kpi-clickable" data-studio-num="3" style="cursor: pointer;" onclick="window.location.href='inventory.html'" title="Klik untuk melihat dan kelola Studio 3 di Inventaris">
                         <div>
                             <div class="room-chip-title">Studio 3 - Acoustic & Podcast</div>
-                            <div class="room-chip-desc">Shure SM7B 4 mic set, Rode Audio Interface</div>
+                            <div class="room-chip-desc" id="studioChipDesc3">Shure SM7B 4 mic set, Rode Audio Interface</div>
                         </div>
-                        <span class="badge badge-lunas">Tersedia</span>
+                        <span class="badge badge-lunas" id="studioChipBadge3">Tersedia</span>
                     </div>
                 </div>
             </div>
@@ -246,6 +249,12 @@
                             <button class="liquid-glass-pill filter-pill-btn active" onclick="AdminApp.setFilter('all', this)" type="button">
                                 Semua Sesi
                             </button>
+                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('berjalan', this)" type="button">
+                                Sedang Main
+                            </button>
+                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('habis', this)" type="button">
+                                Masa Sewa Habis <span id="filterExpiredBadge" style="display: none; background: #EF4444; color: #FFFFFF; border-radius: 9999px; padding: 1px 6px; font-size: 10px; font-weight: 800;">0</span>
+                            </button>
                             <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('today', this)" type="button">
                                 Hari Ini
                             </button>
@@ -257,6 +266,9 @@
                             </button>
                             <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('belum_bayar', this)" type="button">
                                 Belum / DP
+                            </button>
+                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('selesai', this)" type="button">
+                                Selesai
                             </button>
                         </div>
                     </div>
@@ -343,8 +355,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261206"></script>
-    <script src="../js/admin.js?v=20261206"></script>
+    <script src="../js/auth.js?v=20261207"></script>
+    <script src="../js/admin.js?v=20261207"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminApp.init();

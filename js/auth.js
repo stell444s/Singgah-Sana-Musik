@@ -82,6 +82,143 @@ window.printEditorialInvoice = function() {
     setTimeout(cleanup, 1000);
 };
 
+// Helper Global Perhitungan Waktu & Status Selesai Masa Sewa (WIB UTC+7)
+window.formatRentalDurationMs = function(ms, withSeconds = false) {
+    const abs = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(abs / 86400);
+    const hours = Math.floor((abs % 86400) / 3600);
+    const mins = Math.floor((abs % 3600) / 60);
+    const secs = abs % 60;
+    const parts = [];
+    if (days > 0) parts.push(`${days}h`);
+    if (hours > 0) parts.push(`${hours}j`);
+    if (mins > 0 || parts.length === 0) parts.push(`${mins}m`);
+    if (withSeconds && days === 0 && hours === 0) {
+        parts.push(`${String(secs).padStart(2, '0')}d`);
+    }
+    return parts.join(' ');
+};
+
+window.getRentalTimingInfo = function(b, nowMs = Date.now()) {
+    const fallback = {
+        phase: 'unknown',
+        label: 'Jadwal Tidak Valid',
+        badgeText: '-',
+        startMs: null,
+        endMs: null,
+        endDate: b && b.booking_date ? String(b.booking_date).slice(0, 10) : '',
+        endTime: (b && b.end_time) || '00:00',
+        isMultiDay: false,
+        remainingMs: 0,
+        overtimeMs: 0
+    };
+    if (!b || !b.booking_date) return fallback;
+
+    const dateStr = String(b.booking_date).slice(0, 10);
+    const rawStart = String(b.start_time || '09:00').trim().split(':');
+    const hh = String(parseInt(rawStart[0], 10) || 0).padStart(2, '0');
+    const mm = String(parseInt(rawStart[1], 10) || 0).padStart(2, '0');
+    const durH = Math.max(1, parseFloat(b.duration_hours || 2));
+
+    const startMs = Date.parse(`${dateStr}T${hh}:${mm}:00+07:00`);
+    if (Number.isNaN(startMs)) return fallback;
+
+    const endMs = startMs + durH * 3600 * 1000;
+    const endWib = new Date(endMs + 7 * 3600 * 1000);
+    const endDate = endWib.toISOString().slice(0, 10);
+    const endTime = endWib.toISOString().slice(11, 16);
+    const isMultiDay = endDate !== dateStr;
+    const status = b.booking_status || 'Menunggu';
+
+    if (status === 'Selesai' || status === 'Dibatalkan' || status === 'Batal') {
+        return {
+            phase: 'closed',
+            label: status === 'Selesai' ? 'Sesi Selesai' : 'Dibatalkan',
+            badgeText: status === 'Selesai' ? 'Selesai' : 'Batal',
+            startMs,
+            endMs,
+            endDate,
+            endTime,
+            isMultiDay,
+            remainingMs: 0,
+            overtimeMs: 0
+        };
+    }
+
+    if (nowMs >= endMs) {
+        const overtimeMs = nowMs - endMs;
+        const overText = overtimeMs < 60000 ? 'Baru Saja' : `Lewat ${window.formatRentalDurationMs(overtimeMs)}`;
+        return {
+            phase: 'expired',
+            label: `Masa Sewa Selesai (${overText})`,
+            badgeText: `Waktu Habis • ${overText}`,
+            startMs,
+            endMs,
+            endDate,
+            endTime,
+            isMultiDay,
+            remainingMs: 0,
+            overtimeMs
+        };
+    }
+
+    if (nowMs >= startMs) {
+        const remainingMs = endMs - nowMs;
+        const isEndingSoon = remainingMs <= 15 * 60 * 1000;
+        const remText = window.formatRentalDurationMs(remainingMs, true);
+        return {
+            phase: isEndingSoon ? 'ending_soon' : 'running',
+            label: isEndingSoon ? `Hampir Habis (Sisa ${remText})` : `Berlangsung (Sisa ${remText})`,
+            badgeText: isEndingSoon ? `Hampir Habis • ${remText}` : `Sisa ${remText}`,
+            startMs,
+            endMs,
+            endDate,
+            endTime,
+            isMultiDay,
+            remainingMs,
+            overtimeMs: 0
+        };
+    }
+
+    const untilStartMs = startMs - nowMs;
+    const waitText = window.formatRentalDurationMs(untilStartMs);
+    return {
+        phase: 'upcoming',
+        label: `Mulai dalam ${waitText}`,
+        badgeText: `Mulai dlm ${waitText}`,
+        startMs,
+        endMs,
+        endDate,
+        endTime,
+        isMultiDay,
+        remainingMs: endMs - startMs,
+        overtimeMs: 0
+    };
+};
+
+window.playRentalAlertChime = function() {
+    try {
+        if (localStorage.getItem('ssm_rental_sound_muted') === '1') return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.16);
+            gain.gain.setValueAtTime(0.001, now + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.16 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.16 + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.16);
+            osc.stop(now + i * 0.16 + 0.44);
+        });
+    } catch (e) {}
+};
+
 window.renderBookingInvoiceHtml = function(b) {
     const esc = window.escapeHtml;
     const fmtRp = window.formatInvoiceRupiah;

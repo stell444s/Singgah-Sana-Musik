@@ -9,9 +9,14 @@ const AdminApp = {
     rawBookings: [],
     activeFilter: 'all',
     searchQuery: '',
+    _monitorStarted: false,
+    _monitorTickCount: 0,
+    _lastBannerSignature: '',
+    _knownExpiredIds: new Set(),
 
     async init() {
         this.startLiveClock();
+        this.startRentalMonitor();
         if (window.Auth) {
             const user = await Auth.requireAdmin();
             if (!user) return;
@@ -85,6 +90,7 @@ const AdminApp = {
     },
 
     startLiveClock() {
+        if (this._clockTimer) return;
         const dateEl = document.getElementById('currentDateDisplay');
         const update = () => {
             if (!dateEl) return;
@@ -101,7 +107,7 @@ const AdminApp = {
             dateEl.innerHTML = `${dayName}, ${date} ${monthName} ${year} &bull; <strong style="color: var(--accent-cyan);">${timeStr} WIB</strong>`;
         };
         update();
-        setInterval(update, 1000);
+        this._clockTimer = setInterval(update, 1000);
     },
 
     // 1. MEMUAT KPI SUMMARY DARI DATABASE (Dengan Instant Cache + Parallel Fetch)
@@ -164,7 +170,9 @@ const AdminApp = {
         const cached = window.SsmCache ? SsmCache.get('admin_bookings') : null;
         if (cached) {
             this.rawBookings = cached;
+            this._seedKnownExpired(this.rawBookings);
             this.renderFilteredBookings();
+            this.updateRentalMonitors(true);
         } else {
             tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">Memuat data transaksi dari database...</td></tr>';
         }
@@ -177,7 +185,9 @@ const AdminApp = {
             if (result.status === 'success') {
                 this.rawBookings = result.data || [];
                 if (window.SsmCache) SsmCache.set('admin_bookings', this.rawBookings);
+                this._seedKnownExpired(this.rawBookings);
                 this.renderFilteredBookings();
+                this.updateRentalMonitors(true);
             } else if (!cached) {
                 tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Gagal memuat data transaksi.</td></tr>';
             }
@@ -213,19 +223,29 @@ const AdminApp = {
         const tbody = document.getElementById('recentBookingsBody');
         if (!tbody) return;
 
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const nowMs = Date.now();
+        const todayStr = new Date(nowMs + 7 * 3600 * 1000).toISOString().slice(0, 10);
+        const getTiming = window.getRentalTimingInfo || (() => ({ phase: 'unknown', badgeText: '-', endDate: '', endTime: '', isMultiDay: false }));
 
         let filtered = this.rawBookings.filter(b => {
+            const timing = getTiming(b, nowMs);
+
             // Filter Tabs
             if (this.activeFilter === 'today') {
                 const bDate = (b.booking_date || '').slice(0, 10);
                 if (bDate !== todayStr) return false;
+            } else if (this.activeFilter === 'berjalan') {
+                if (timing.phase !== 'running' && timing.phase !== 'ending_soon') return false;
+            } else if (this.activeFilter === 'habis') {
+                if (timing.phase !== 'expired') return false;
             } else if (this.activeFilter === 'menunggu') {
                 if (b.booking_status !== 'Menunggu') return false;
             } else if (this.activeFilter === 'lunas') {
                 if (b.payment_status !== 'Lunas') return false;
             } else if (this.activeFilter === 'belum_bayar') {
                 if (b.payment_status !== 'Belum Bayar' && b.payment_status !== 'DP') return false;
+            } else if (this.activeFilter === 'selesai') {
+                if (b.booking_status !== 'Selesai') return false;
             }
 
             // Search Query
@@ -241,7 +261,6 @@ const AdminApp = {
             tbody.innerHTML = `
                 <tr>
                     <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 36px;">
-                        <div style="font-size: 28px; margin-bottom: 8px;">🔍</div>
                         <div style="font-size: 14px; font-weight: 600;">Tidak ada transaksi yang cocok</div>
                         <small style="color: var(--text-light);">Coba ubah kata kunci pencarian atau tab filter di atas.</small>
                     </td>
@@ -255,12 +274,26 @@ const AdminApp = {
                 ? `${Math.floor(b.duration_hours / 24)} Hari` + (b.duration_hours % 24 > 0 ? ` ${b.duration_hours % 24} Jam` : '')
                 : `${b.duration_hours || 2} Jam`;
 
+            const timing = getTiming(b, nowMs);
             const waUrl = this.getWhatsAppBookingUrl(b);
             const formattedPhone = this.formatDisplayPhone(b.customer_phone);
             const esc = window.escapeHtml || (s => String(s || ''));
+            const endRangeDisplay = timing.isMultiDay
+                ? `${b.start_time} WIB - ${timing.endDate} ${timing.endTime} WIB`
+                : `${b.start_time} - ${timing.endTime || b.end_time} WIB`;
+
+            const timerBadgeClass = timing.phase === 'expired'
+                ? 'rental-chip-expired'
+                : (timing.phase === 'ending_soon'
+                    ? 'rental-chip-warning'
+                    : (timing.phase === 'running'
+                        ? 'rental-chip-running'
+                        : (timing.phase === 'upcoming' ? 'rental-chip-upcoming' : 'rental-chip-closed')));
+
+            const isExpired = timing.phase === 'expired';
 
             return `
-            <tr class="table-row-hover">
+            <tr class="table-row-hover ${isExpired ? 'rental-row-expired' : ''}" data-booking-row="${Number(b.id)}">
                 <td>
                     <strong style="color: var(--primary); font-family: monospace;">${esc(b.invoice_code)}</strong><br>
                     <small style="color: var(--text-muted);">${b.created_at ? esc(b.created_at.slice(0, 10)) : '-'}</small>
@@ -271,7 +304,10 @@ const AdminApp = {
                 </td>
                 <td>
                     <strong>${esc(b.item_name)}</strong><br>
-                    <small style="color: var(--text-muted);">${esc(b.booking_date)} &bull; <span class="badge" style="padding: 2px 6px; font-size: 11px;">${esc(durText)}</span> (${esc(b.start_time)} - ${esc(b.end_time)} WIB)</small>
+                    <small style="color: var(--text-muted);">${esc(b.booking_date)} &bull; <span class="badge" style="padding: 2px 6px; font-size: 11px;">${esc(durText)}</span> (${esc(endRangeDisplay)})</small>
+                    <div style="margin-top: 5px;">
+                        <span class="rental-timing-chip ${timerBadgeClass}" data-booking-timer="${Number(b.id)}">${esc(timing.badgeText)}</span>
+                    </div>
                 </td>
                 <td>
                     <strong style="color: var(--accent-cyan); font-family: monospace; font-size: 14px;">${this.formatRupiah(b.total_price)}</strong><br>
@@ -288,9 +324,14 @@ const AdminApp = {
                     </span>
                 </td>
                 <td>
-                    <div style="display: flex; gap: 6px; align-items: center;">
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                        ${isExpired ? `
+                            <button type="button" onclick="AdminApp.markBookingDone(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 11px; font-size: 12px;" title="Tandai Masa Sewa Sudah Selesai">
+                                ✔ Selesai
+                            </button>
+                        ` : ''}
                         <button type="button" onclick="AdminApp.openStatusModal(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.booking_status)}')" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 12px;" title="Ubah Status">
-                            ✏️ Status
+                            Status
                         </button>
                         ${waUrl ? `
                             <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" title="Chat WhatsApp Pelanggan (${formattedPhone})">
@@ -301,7 +342,7 @@ const AdminApp = {
                             </a>
                         ` : ''}
                         <button type="button" onclick="AdminApp.deleteBooking(${b.id})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 5px 10px; font-size: 12px;" title="Hapus">
-                            🗑️
+                            Hapus
                         </button>
                     </div>
                 </td>
@@ -384,6 +425,348 @@ const AdminApp = {
         } catch (e) {
             alert('Kesalahan koneksi database.');
         }
+    },
+
+    // ========================================================
+    // 5. SISTEM PEMANTAU MASA SEWA SELESAI REAL-TIME
+    // ========================================================
+    _seedKnownExpired(bookings) {
+        if (this._knownExpiredSeeded || !Array.isArray(bookings)) return;
+        const nowMs = Date.now();
+        const getTiming = window.getRentalTimingInfo;
+        if (!getTiming) return;
+        bookings.forEach(b => {
+            if (getTiming(b, nowMs).phase === 'expired') {
+                this._knownExpiredIds.add(Number(b.id));
+            }
+        });
+        this._knownExpiredSeeded = true;
+    },
+
+    startRentalMonitor() {
+        if (this._monitorStarted) return;
+        this._monitorStarted = true;
+        setInterval(() => {
+            this._monitorTickCount += 1;
+            this.updateRentalMonitors(false);
+        }, 1000);
+    },
+
+    updateRentalMonitors(forceBanner = false) {
+        if (!Array.isArray(this.rawBookings) || typeof window.getRentalTimingInfo !== 'function') return;
+        const nowMs = Date.now();
+        const expiredList = [];
+        const endingSoonList = [];
+
+        this.rawBookings.forEach(b => {
+            const t = window.getRentalTimingInfo(b, nowMs);
+            if (t.phase === 'expired') {
+                expiredList.push({ booking: b, timing: t });
+                if (!this._knownExpiredIds.has(Number(b.id))) {
+                    this._knownExpiredIds.add(Number(b.id));
+                    if (typeof window.playRentalAlertChime === 'function') {
+                        window.playRentalAlertChime();
+                    }
+                    this.showRentalToast(b, t);
+                }
+            } else if (t.phase === 'ending_soon') {
+                endingSoonList.push({ booking: b, timing: t });
+            }
+
+            // Update live countdown chip directly in DOM
+            const chip = document.querySelector(`[data-booking-timer="${Number(b.id)}"]`);
+            if (chip) {
+                chip.textContent = t.badgeText;
+                const nextCls = t.phase === 'expired'
+                    ? 'rental-chip-expired'
+                    : (t.phase === 'ending_soon'
+                        ? 'rental-chip-warning'
+                        : (t.phase === 'running'
+                            ? 'rental-chip-running'
+                            : (t.phase === 'upcoming' ? 'rental-chip-upcoming' : 'rental-chip-closed')));
+                chip.className = `rental-timing-chip ${nextCls}`;
+
+                const row = chip.closest('tr');
+                if (row && t.phase === 'expired' && !row.classList.contains('rental-row-expired')) {
+                    row.classList.add('rental-row-expired');
+                }
+            }
+        });
+
+        // Filter pill count badge
+        const countBadge = document.getElementById('filterExpiredBadge');
+        if (countBadge) {
+            if (expiredList.length > 0) {
+                countBadge.textContent = String(expiredList.length);
+                countBadge.style.display = 'inline-block';
+            } else {
+                countBadge.style.display = 'none';
+            }
+        }
+
+        // Update Studio Availability Deck setiap detik
+        this.updateStudioDeck(nowMs);
+
+        // Update Alert Banner (tiap ada perubahan daftar atau setiap 30 detik agar tombol tidak berkedip)
+        const bannerSig = expiredList.map(x => `${x.booking.id}:${x.booking.payment_status}`).join(',')
+            + '|' + endingSoonList.map(x => `${x.booking.id}`).join(',')
+            + '|' + (localStorage.getItem('ssm_rental_sound_muted') || '0');
+        if (forceBanner || bannerSig !== this._lastBannerSignature || (this._monitorTickCount % 30 === 0)) {
+            this._lastBannerSignature = bannerSig;
+            this.renderExpiredBanner(expiredList, endingSoonList);
+        }
+    },
+
+    renderExpiredBanner(expiredList, endingSoonList) {
+        const container = document.getElementById('expiredBookingsAlert');
+        if (!container) return;
+
+        if (expiredList.length === 0 && endingSoonList.length === 0) {
+            container.style.display = 'none';
+            container.innerHTML = '';
+            return;
+        }
+
+        const esc = window.escapeHtml || (s => String(s || ''));
+        const isMuted = localStorage.getItem('ssm_rental_sound_muted') === '1';
+
+        const expiredItemsHtml = expiredList.slice(0, 6).map(({ booking, timing }) => {
+            const unpaidTag = booking.payment_status !== 'Lunas'
+                ? `<span class="badge badge-belum" style="font-size: 10px; padding: 2px 7px;">${esc(booking.payment_status)}</span>`
+                : `<span class="badge badge-lunas" style="font-size: 10px; padding: 2px 7px;">Lunas</span>`;
+            const endInfo = timing.isMultiDay ? `${timing.endDate} ${timing.endTime}` : `${timing.endTime}`;
+            return `
+                <div class="rental-expiry-item">
+                    <div>
+                        <div style="font-weight: 700; font-size: 13px; color: var(--text-dark);">
+                            ${esc(booking.customer_name)} &bull; <span style="color: var(--primary);">${esc(booking.item_name)}</span>
+                        </div>
+                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                            Selesai pukul <strong>${esc(endInfo)} WIB</strong> (${esc(timing.badgeText)}) &bull; ${esc(booking.invoice_code)} ${unpaidTag}
+                        </div>
+                    </div>
+                    <button type="button" onclick="AdminApp.markBookingDone(${Number(booking.id)}, '${esc(booking.payment_status)}', '${esc(booking.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 12px; font-size: 11.5px; white-space: nowrap;">
+                        ✔ Tandai Selesai
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        const soonHtml = endingSoonList.length > 0 ? `
+            <div style="margin-top: ${expiredList.length > 0 ? '10px' : '0'}; padding-top: ${expiredList.length > 0 ? '10px' : '0'}; ${expiredList.length > 0 ? 'border-top: 1px dashed var(--border-color);' : ''} font-size: 12px; color: var(--accent-orange); font-weight: 600;">
+                Hampir Habis (&le; 15 menit):
+                ${endingSoonList.map(({ booking, timing }) => `<span><strong>${esc(booking.customer_name)}</strong> (${esc(booking.item_name)} &bull; ${esc(timing.badgeText)})</span>`).join(' &bull; ')}
+            </div>
+        ` : '';
+
+        container.style.display = 'block';
+        container.innerHTML = `
+            <div class="rental-expiry-header">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span class="rental-alert-dot"></span>
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 14.5px; color: var(--text-dark);">
+                            ${expiredList.length > 0
+                                ? `${expiredList.length} Masa Sewa Sudah Selesai`
+                                : `${endingSoonList.length} Sesi Sewa Hampir Habis`}
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted);">
+                            ${expiredList.length > 0
+                                ? 'Segera cek kelengkapan studio/alat, pelunasan kasir, lalu konfirmasi selesai.'
+                                : 'Persiapkan transisi ruangan sebelum waktu sesi berakhir.'}
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="AdminApp.toggleSoundAlert()" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 11.5px;" title="Aktifkan/Matikan Bunyi Peringatan">
+                        ${isMuted ? 'Suara: Mati' : 'Suara: Aktif'}
+                    </button>
+                    ${expiredList.length > 0 ? `
+                        <button type="button" onclick="AdminApp.completeAllExpired()" class="liquid-glass-pill active" style="padding: 5px 13px; font-size: 11.5px;">
+                            Selesaikan Semua (${expiredList.length})
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+            ${expiredItemsHtml ? `<div class="rental-expiry-list">${expiredItemsHtml}</div>` : ''}
+            ${soonHtml}
+        `;
+    },
+
+    updateStudioDeck(nowMs = Date.now()) {
+        if (typeof window.getRentalTimingInfo !== 'function') return;
+        const esc = window.escapeHtml || (s => String(s || ''));
+        const overallEl = document.getElementById('studioStatusOverallBadge');
+        let occupiedCount = 0;
+        let expiredRoomCount = 0;
+
+        const defaultDescs = {
+            1: 'Drum Tama Silverstar, Marshall JCM 900, Ampeg',
+            2: 'Pearl Export Series, Fender Twin, Roland Synth',
+            3: 'Shure SM7B 4 mic set, Rode Audio Interface'
+        };
+
+        [1, 2, 3].forEach(num => {
+            const badge = document.getElementById(`studioChipBadge${num}`);
+            const desc = document.getElementById(`studioChipDesc${num}`);
+            if (!badge || !desc) return;
+
+            const roomBookings = this.rawBookings.filter(b => {
+                const name = String(b.item_name || '').toLowerCase();
+                return Number(b.item_id) === num || name.includes(`studio ${num}`);
+            });
+
+            let currentMatch = null;
+            let expiredMatch = null;
+
+            roomBookings.forEach(b => {
+                const t = window.getRentalTimingInfo(b, nowMs);
+                if ((t.phase === 'running' || t.phase === 'ending_soon') && !currentMatch) {
+                    currentMatch = { b, t };
+                } else if (t.phase === 'expired' && !expiredMatch) {
+                    expiredMatch = { b, t };
+                }
+            });
+
+            if (expiredMatch) {
+                expiredRoomCount += 1;
+                badge.className = 'badge badge-belum';
+                badge.textContent = 'Waktu Habis';
+                desc.innerHTML = `<strong style="color: #EF4444;">${esc(expiredMatch.b.customer_name)}</strong> &bull; ${esc(expiredMatch.t.badgeText)}`;
+            } else if (currentMatch) {
+                occupiedCount += 1;
+                badge.className = currentMatch.t.phase === 'ending_soon' ? 'badge badge-dp' : 'badge badge-aktif';
+                badge.textContent = currentMatch.t.phase === 'ending_soon' ? 'Hampir Habis' : 'Sedang Dipakai';
+                desc.innerHTML = `<strong>${esc(currentMatch.b.customer_name)}</strong> &bull; Selesai ${esc(currentMatch.t.endTime)} WIB (${esc(currentMatch.t.badgeText)})`;
+            } else {
+                badge.className = 'badge badge-lunas';
+                badge.textContent = 'Tersedia';
+                desc.textContent = defaultDescs[num];
+            }
+        });
+
+        if (overallEl) {
+            if (expiredRoomCount > 0) {
+                overallEl.className = 'badge badge-belum';
+                overallEl.textContent = `${expiredRoomCount} Studio Waktu Habis`;
+            } else if (occupiedCount > 0) {
+                overallEl.className = 'badge badge-aktif';
+                overallEl.textContent = `${occupiedCount} Studio Sedang Digunakan`;
+            } else {
+                overallEl.className = 'badge badge-lunas';
+                overallEl.textContent = 'Studio Siap Digunakan';
+            }
+        }
+    },
+
+    async markBookingDone(id, currentPayment, customerName) {
+        if (currentPayment !== 'Lunas') {
+            const ok = confirm(`Pelanggan "${customerName || 'Penyewa'}" masih berstatus ${currentPayment}. Tetap tandai masa sewa ini Selesai sekarang?`);
+            if (!ok) return;
+        }
+
+        const formData = new FormData();
+        formData.append('id', id);
+        formData.append('booking_status', 'Selesai');
+        if (currentPayment) formData.append('payment_status', currentPayment);
+
+        try {
+            const apiUrl = window.resolveApi ? window.resolveApi('api/bookings.php?action=update_status') : '../api/bookings.php?action=update_status';
+            const res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: window.Auth ? Auth.getAuthHeaders() : {},
+                body: formData
+            });
+            const result = await res.json();
+            if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('admin_');
+                    SsmCache.clearPrefix('acc_');
+                    SsmCache.clearPrefix('rep_');
+                }
+                this.showRentalToast({ customer_name: customerName || 'Sesi', item_name: 'Ditandai Selesai' }, { badgeText: 'Status diperbarui' }, true);
+                await Promise.all([this.loadKPI(), this.loadRecentBookings()]);
+            } else {
+                alert(result.message || 'Gagal menyelesaikan sesi');
+            }
+        } catch (e) {
+            alert('Kesalahan koneksi database.');
+        }
+    },
+
+    async completeAllExpired() {
+        const unpaidExpired = this.rawBookings.filter(b =>
+            window.getRentalTimingInfo && window.getRentalTimingInfo(b).phase === 'expired' && b.payment_status !== 'Lunas'
+        );
+        if (unpaidExpired.length > 0) {
+            const ok = confirm(`Ada ${unpaidExpired.length} sesi yang belum Lunas. Tandai semua sesi yang waktunya habis menjadi Selesai sekarang?`);
+            if (!ok) return;
+        }
+
+        try {
+            const apiUrl = window.resolveApi ? window.resolveApi('api/bookings.php?action=complete_expired') : '../api/bookings.php?action=complete_expired';
+            const res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: window.Auth ? Auth.getAuthHeaders() : {}
+            });
+            const result = await res.json();
+            if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('admin_');
+                    SsmCache.clearPrefix('acc_');
+                    SsmCache.clearPrefix('rep_');
+                }
+                alert(result.message || 'Semua sesi yang habis telah ditandai selesai.');
+                await Promise.all([this.loadKPI(), this.loadRecentBookings()]);
+            } else {
+                alert(result.message || 'Gagal memperbarui status sesi habis.');
+            }
+        } catch (e) {
+            alert('Kesalahan koneksi database.');
+        }
+    },
+
+    toggleSoundAlert() {
+        const cur = localStorage.getItem('ssm_rental_sound_muted') === '1';
+        localStorage.setItem('ssm_rental_sound_muted', cur ? '0' : '1');
+        if (cur && typeof window.playRentalAlertChime === 'function') {
+            window.playRentalAlertChime();
+        }
+        this.updateRentalMonitors(true);
+    },
+
+    showRentalToast(booking, timing, isInfo = false) {
+        const esc = window.escapeHtml || (s => String(s || ''));
+        let wrap = document.getElementById('rentalToastWrap');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.id = 'rentalToastWrap';
+            wrap.className = 'rental-toast-wrap';
+            document.body.appendChild(wrap);
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `session-toast ${isInfo ? 'rental-toast-done' : 'rental-toast-expired'}`;
+        toast.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                <div>
+                    <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: ${isInfo ? '#10B981' : '#EF4444'};">
+                        ${isInfo ? 'Status Diperbarui' : 'Masa Sewa Selesai'}
+                    </div>
+                    <div style="font-size: 13px; font-weight: 700; color: var(--text-dark); margin-top: 2px;">
+                        ${esc(booking.customer_name || '')} &bull; ${esc(booking.item_name || '')}
+                    </div>
+                    <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                        ${esc(timing.badgeText || '')}
+                    </div>
+                </div>
+                <button type="button" onclick="this.closest('.session-toast').remove()" style="border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 14px;">✕</button>
+            </div>
+        `;
+        wrap.appendChild(toast);
+        setTimeout(() => {
+            if (toast.parentNode) toast.remove();
+        }, 7000);
     }
 };
 

@@ -8,17 +8,32 @@
 
 const App = {
     items: [],
+    liveStatusMap: {},
     selectedItemId: 1,
 
     async init() {
         await Promise.all([
             window.Auth ? Auth.checkSession() : Promise.resolve(),
-            this.loadItems()
+            this.loadItems(),
+            this.loadLiveStatus()
         ]);
         this.setDefaultDateTime();
         this.bindEvents();
         this.setupNavScrollSpy();
         this.calculateTotal();
+        setInterval(() => this.loadLiveStatus(), 60000);
+    },
+
+    async loadLiveStatus() {
+        try {
+            const url = window.resolveApi ? window.resolveApi('api/bookings.php?action=live_status') : 'api/bookings.php?action=live_status';
+            const res = await fetch(url);
+            const result = await res.json();
+            if (result.status === 'success' && result.data) {
+                this.liveStatusMap = result.data;
+                this.renderConsoleDeck();
+            }
+        } catch (e) {}
     },
 
     toggleMobileNav() {
@@ -239,25 +254,36 @@ const App = {
         if (!consoleList) return;
 
         const studios = this.items.filter(i => i.tipe === 'studio');
-        consoleList.innerHTML = studios.map((s, idx) => `
-            <div class="console-room-item" onclick="App.selectForBooking(${s.id})" style="cursor: pointer;" title="Klik untuk langsung pilih ${s.nama}">
+        const esc = window.escapeHtml || (s => String(s || ''));
+        consoleList.innerHTML = studios.map((s, idx) => {
+            const live = this.liveStatusMap ? this.liveStatusMap[String(s.id)] : null;
+            let statusHtml = `<span style="display: block; font-size: 10px; color: var(--success); font-weight: 700;">● READY</span>`;
+            if (live && live.state === 'occupied') {
+                statusHtml = `<span style="display: block; font-size: 10px; color: var(--accent-orange); font-weight: 800;">● TERPAKAI s/d ${esc(live.end_time || '-')}</span>`;
+            } else if (live && live.state === 'overtime') {
+                statusHtml = `<span style="display: block; font-size: 10px; color: #EF4444; font-weight: 800;">● SESI SELESAI</span>`;
+            }
+
+            return `
+            <div class="console-room-item" onclick="App.selectForBooking(${s.id})" style="cursor: pointer;" title="Klik untuk langsung pilih ${esc(s.nama)}">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="width: 28px; height: 28px; border-radius: 6px; background: #E8226C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; box-shadow: 0 4px 10px rgba(232, 34, 108, 0.35);">
                         0${idx + 1}
                     </div>
                     <div>
-                        <strong style="color: var(--text-dark); display: block; font-size: 13px;">${s.nama.split(' - ')[0]}</strong>
-                        <span style="font-size: 11px; color: var(--text-muted);">${s.nama.split(' - ')[1] || 'Studio'}</span>
+                        <strong style="color: var(--text-dark); display: block; font-size: 13px;">${esc(s.nama.split(' - ')[0])}</strong>
+                        <span style="font-size: 11px; color: var(--text-muted);">${esc(s.nama.split(' - ')[1] || 'Studio')}</span>
                     </div>
                 </div>
                 <div style="text-align: right;">
                     <span style="font-size: 13px; font-weight: 800; color: var(--accent-cyan); font-family: 'Outfit', sans-serif;">
                         ${this.formatRupiah(s.harga)}<small style="color: var(--text-muted);">/jam</small>
                     </span>
-                    <span style="display: block; font-size: 10px; color: var(--success); font-weight: 700;">● READY</span>
+                    ${statusHtml}
                 </div>
             </div>
-        `).join('');
+        `;
+        }).join('');
     },
 
     // 4. POPULASI DROPDOWN FORM BOOKING DARI DATABASE
@@ -749,19 +775,32 @@ const App = {
                     const durText = b.duration_hours >= 24 
                         ? `${Math.floor(b.duration_hours / 24)} Hari` + (b.duration_hours % 24 > 0 ? ` ${b.duration_hours % 24} Jam` : '')
                         : `${b.duration_hours || 2} Jam`;
+                    const timing = window.getRentalTimingInfo ? window.getRentalTimingInfo(b) : null;
+                    const scheduleText = timing && timing.isMultiDay
+                        ? `${b.booking_date} (${b.start_time} WIB) s/d ${timing.endDate} (${timing.endTime} WIB)`
+                        : `${b.booking_date} (${b.start_time} - ${(timing && timing.endTime) || b.end_time} WIB)`;
+                    const timingBadgeCls = timing && timing.phase === 'expired'
+                        ? 'rental-chip-expired'
+                        : (timing && timing.phase === 'ending_soon'
+                            ? 'rental-chip-warning'
+                            : (timing && timing.phase === 'running' ? 'rental-chip-running' : (timing && timing.phase === 'closed' ? 'rental-chip-closed' : 'rental-chip-upcoming')));
 
                     return `
                     <div style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px; border: 1px solid var(--border-color);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap;">
                             <strong style="color: var(--primary-dark); font-size: 13px;">${esc(b.invoice_code)}</strong>
                             <span class="badge ${b.payment_status === 'Lunas' ? 'badge-lunas' : 'badge-dp'}">${esc(b.payment_status)}</span>
                         </div>
                         <div style="font-size: 13px; color: var(--text-dark);">
                             <p><strong>Layanan:</strong> ${esc(b.item_name)}</p>
-                            <p><strong>Durasi & Jadwal:</strong> ${esc(durText)} &bull; ${esc(b.booking_date)} (${esc(b.start_time)} - ${esc(b.end_time)} WIB)</p>
+                            <p><strong>Durasi &amp; Jadwal:</strong> ${esc(durText)} &bull; ${esc(scheduleText)}</p>
                             <p><strong>Total:</strong> ${this.formatRupiah(b.total_price)}</p>
                             <p style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
-                                <span><strong>Status Sewa:</strong> <span class="badge badge-info">${esc(b.booking_status)}</span></span>
+                                <span style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <strong>Status Sewa:</strong>
+                                    <span class="badge badge-info">${esc(b.booking_status)}</span>
+                                    ${timing ? `<span class="rental-timing-chip ${timingBadgeCls}">${esc(timing.label)}</span>` : ''}
+                                </span>
                                 <button type="button" onclick="App.openBookingInvoiceModal(App._lastCheckedBookings[${idx}])" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 11.5px;">Lihat Invoice</button>
                             </p>
                         </div>
