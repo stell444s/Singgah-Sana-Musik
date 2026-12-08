@@ -331,6 +331,9 @@ a:hover {
 .app-layout {
     display: flex;
     min-height: 100vh;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
 }
 /* ========================================================
    SIDEBAR & NAVIGATION (SINGGAH SANA MUSIK LUXURY THEME)
@@ -2505,12 +2508,13 @@ section[id] {
 
 .search-icon-inline {
     position: absolute;
-    left: 10px;
+    left: 13px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-muted);
     font-size: 14px;
     pointer-events: none;
+    z-index: 2;
 }
 
 /* COA Action Bar & Import Modal */
@@ -3409,7 +3413,7 @@ section[id] {
     padding-top: 12px;
     border-top: 1px solid rgba(239, 68, 68, 0.2);
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 10px;
 }
 
@@ -3422,6 +3426,7 @@ section[id] {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     padding: 10px 12px;
+    min-width: 0;
 }
 
 .rental-timing-chip {
@@ -3706,6 +3711,67 @@ section[id] {
 @media (max-width: 900px) and (min-width: 641px) {
     .rooms-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile <= 640px (Infinix / Android / iPhone): Stack 1 kolom penuh & cegah badge/pill kepotong */
+@media (max-width: 640px) {
+    .main-content {
+        max-width: 100%;
+        overflow-x: clip;
+    }
+    .studio-rooms-deck {
+        padding: 16px 14px;
+        margin-bottom: 18px;
+    }
+    .rooms-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px;
+    }
+    .room-card-chip {
+        padding: 13px 14px;
+        gap: 10px;
+        min-width: 0;
+    }
+    .room-card-chip > div:first-child {
+        min-width: 0;
+        flex: 1;
+    }
+    .room-chip-title,
+    .room-chip-desc {
+        word-break: break-word;
+    }
+    .table-filter-bar-stacked {
+        padding: 14px 12px !important;
+        gap: 10px !important;
+    }
+    .pill-bar-filters {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+        min-height: 46px;
+        align-items: center;
+    }
+    .pill-bar-filters .filter-pill-btn {
+        padding: 6px 12px !important;
+        font-size: 12px !important;
+        line-height: 1.25;
+        transform: none !important;
+    }
+    .rental-expiry-banner {
+        padding: 14px 12px;
+    }
+    .rental-expiry-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+}
+
+@media (hover: none) {
+    .liquid-glass-pill:hover,
+    .filter-pill-btn:hover,
+    .tab-btn:hover {
+        transform: none !important;
     }
 }
 
