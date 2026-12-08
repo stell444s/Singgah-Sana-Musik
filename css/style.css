@@ -1523,7 +1523,7 @@ select.form-control option {
 
 @media (max-width: 640px) {
     .editorial-invoice-sheet {
-        padding: 22px 18px;
+        padding: 20px 16px;
     }
     .inv-header-row {
         flex-direction: column;
@@ -1536,6 +1536,22 @@ select.form-control option {
         grid-template-columns: 1fr;
         gap: 10px;
     }
+    .inv-table-wrap {
+        -webkit-overflow-scrolling: touch;
+    }
+    .inv-editorial-table thead th,
+    .inv-editorial-table tbody td {
+        padding: 9px 8px;
+        font-size: 11.5px;
+    }
+    .inv-editorial-table thead th:nth-last-child(-n+2),
+    .inv-editorial-table tbody td:nth-last-child(-n+2) {
+        white-space: nowrap;
+    }
+    .inv-grand-row {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
     .inv-grand-amount {
         font-size: 22px;
     }
@@ -1543,11 +1559,16 @@ select.form-control option {
 
 /* Print Friendly Styles */
 @media print {
+    @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+    }
     html, body {
         background: #ffffff !important;
         color: #171614 !important;
         overflow: visible !important;
         height: auto !important;
+        width: 100% !important;
     }
     .sidebar, .public-header, .no-print, .btn, .editorial-invoice-toolbar {
         display: none !important;
@@ -1573,15 +1594,89 @@ select.form-control option {
         border: none !important;
         box-shadow: none !important;
         border-radius: 0 !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
     }
     body.printing-editorial-invoice .editorial-invoice-scroll {
         max-height: none !important;
         overflow: visible !important;
     }
     body.printing-editorial-invoice .editorial-invoice-sheet {
-        padding: 18px 20px !important;
+        padding: 16px 18px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+    }
+    /* Pastikan layout kertas A4 tetap 2 sisi & 3 kolom walau dicetak dari HP */
+    body.printing-editorial-invoice .inv-header-row {
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: flex-start !important;
+        gap: 16px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+    body.printing-editorial-invoice .inv-badge-col {
+        text-align: right !important;
+        flex-shrink: 0 !important;
+    }
+    body.printing-editorial-invoice .inv-meta-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+        padding: 14px 0 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+    body.printing-editorial-invoice .inv-recipient-box,
+    body.printing-editorial-invoice .inv-totals-block,
+    body.printing-editorial-invoice .inv-footer-note {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+    body.printing-editorial-invoice .inv-table-wrap {
+        overflow: visible !important;
+        width: 100% !important;
+    }
+    body.printing-editorial-invoice .inv-editorial-table {
+        width: 100% !important;
+        table-layout: auto !important;
+        font-size: 11px !important;
+    }
+    body.printing-editorial-invoice .inv-editorial-table thead {
+        display: table-header-group !important;
+    }
+    body.printing-editorial-invoice .inv-editorial-table tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+    body.printing-editorial-invoice .inv-editorial-table thead th {
+        padding: 8px 6px !important;
+        font-size: 9px !important;
+        letter-spacing: 0.5px !important;
+    }
+    body.printing-editorial-invoice .inv-editorial-table tbody td {
+        padding: 9px 6px !important;
+        font-size: 10.5px !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+    }
+    body.printing-editorial-invoice .inv-editorial-table thead th:nth-last-child(-n+2),
+    body.printing-editorial-invoice .inv-editorial-table tbody td:nth-last-child(-n+2) {
+        white-space: nowrap !important;
+        width: 1% !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+    }
+    body.printing-editorial-invoice .inv-grand-row {
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: baseline !important;
+    }
+    body.printing-editorial-invoice .inv-grand-amount {
+        font-size: 24px !important;
     }
     .main-content {
         padding: 0 !important;

@@ -79,7 +79,7 @@ window.printEditorialInvoice = function() {
     };
     window.addEventListener('afterprint', cleanup);
     window.print();
-    setTimeout(cleanup, 1000);
+    setTimeout(cleanup, 3500);
 };
 
 // Helper Global Perhitungan Waktu & Status Selesai Masa Sewa (WIB UTC+7)
