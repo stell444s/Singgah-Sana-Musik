@@ -278,8 +278,8 @@ const AdminApp = {
             const waUrl = this.getWhatsAppBookingUrl(b);
             const formattedPhone = this.formatDisplayPhone(b.customer_phone);
             const esc = window.escapeHtml || (s => String(s || ''));
-            const endRangeDisplay = timing.isMultiDay
-                ? `${b.start_time} WIB - ${timing.endDate} ${timing.endTime} WIB`
+            const endShort = timing.isMultiDay
+                ? `${b.start_time} - ${timing.endTime} (${timing.endDate.slice(5)}) WIB`
                 : `${b.start_time} - ${timing.endTime || b.end_time} WIB`;
 
             const timerBadgeClass = timing.phase === 'expired'
@@ -294,43 +294,47 @@ const AdminApp = {
 
             return `
             <tr class="table-row-hover ${isExpired ? 'rental-row-expired' : ''}" data-booking-row="${Number(b.id)}">
-                <td>
-                    <strong style="color: var(--primary); font-family: monospace;">${esc(b.invoice_code)}</strong><br>
+                <td data-label="No. Invoice">
+                    <strong style="color: var(--primary); font-family: monospace; font-size: 12.5px; white-space: nowrap;">${esc(b.invoice_code)}</strong><br>
                     <small style="color: var(--text-muted);">${b.created_at ? esc(b.created_at.slice(0, 10)) : '-'}</small>
                 </td>
-                <td>
+                <td data-label="Pelanggan / Band">
                     <strong>${esc(b.customer_name)}</strong><br>
                     <small style="color: var(--text-muted); font-family: monospace;">${esc(formattedPhone)}</small>
                 </td>
-                <td>
-                    <strong>${esc(b.item_name)}</strong><br>
-                    <small style="color: var(--text-muted);">${esc(b.booking_date)} &bull; <span class="badge" style="padding: 2px 6px; font-size: 11px;">${esc(durText)}</span> (${esc(endRangeDisplay)})</small>
+                <td data-label="Studio & Jadwal">
+                    <strong style="display: block; margin-bottom: 2px;">${esc(b.item_name)}</strong>
+                    <small style="color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <span>${esc(b.booking_date)}</span>
+                        <span class="badge" style="padding: 1px 6px; font-size: 10.5px;">${esc(durText)}</span>
+                        <span>${esc(endShort)}</span>
+                    </small>
                     <div style="margin-top: 5px;">
                         <span class="rental-timing-chip ${timerBadgeClass}" data-booking-timer="${Number(b.id)}">${esc(timing.badgeText)}</span>
                     </div>
                 </td>
-                <td>
-                    <strong style="color: var(--accent-cyan); font-family: monospace; font-size: 14px;">${this.formatRupiah(b.total_price)}</strong><br>
-                    <small style="color: var(--text-muted);">${esc(b.payment_method)}</small>
+                <td data-label="Total Biaya">
+                    <strong style="color: var(--accent-cyan); font-family: monospace; font-size: 13.5px; white-space: nowrap;">${this.formatRupiah(b.total_price)}</strong><br>
+                    <small style="color: var(--text-muted); white-space: nowrap;">${esc(b.payment_method)}</small>
                 </td>
-                <td>
+                <td data-label="Status Bayar">
                     <span class="badge ${b.payment_status === 'Lunas' ? 'badge-lunas' : (b.payment_status === 'DP' ? 'badge-dp' : 'badge-belum')}">
                         ${esc(b.payment_status)}
                     </span>
                 </td>
-                <td>
+                <td data-label="Status Booking">
                     <span class="badge ${b.booking_status === 'Aktif' ? 'badge-aktif' : (b.booking_status === 'Selesai' ? 'badge-lunas' : 'badge-belum')}">
                         ${esc(b.booking_status)}
                     </span>
                 </td>
-                <td>
-                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                <td data-label="Tindakan" class="td-actions-cell">
+                    <div class="booking-actions-row">
                         ${isExpired ? `
-                            <button type="button" onclick="AdminApp.markBookingDone(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 11px; font-size: 12px;" title="Tandai Masa Sewa Sudah Selesai">
+                            <button type="button" onclick="AdminApp.markBookingDone(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Tandai Masa Sewa Sudah Selesai">
                                 ✔ Selesai
                             </button>
                         ` : ''}
-                        <button type="button" onclick="AdminApp.openStatusModal(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.booking_status)}')" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 12px;" title="Ubah Status">
+                        <button type="button" onclick="AdminApp.openStatusModal(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.booking_status)}')" class="liquid-glass-pill" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Ubah Status">
                             Status
                         </button>
                         ${waUrl ? `
@@ -341,7 +345,7 @@ const AdminApp = {
                                 <span>WA</span>
                             </a>
                         ` : ''}
-                        <button type="button" onclick="AdminApp.deleteBooking(${b.id})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 5px 10px; font-size: 12px;" title="Hapus">
+                        <button type="button" onclick="AdminApp.deleteBooking(${b.id})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Hapus">
                             Hapus
                         </button>
                     </div>

@@ -2263,8 +2263,8 @@ section[id] {
 
 .rooms-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
 }
 
 .room-card-chip {
@@ -3514,6 +3514,201 @@ section[id] {
 .rental-toast-done {
     border-left: 4px solid #10B981 !important;
 }
+
+/* ========================================================
+   ADMIN DASHBOARD RESPONSIVE POLISH (ANTI-OFFSIDE LAPTOP & MOBILE)
+   ======================================================== */
+.table-filter-bar-stacked {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 18px 20px !important;
+}
+
+.table-filter-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.pill-bar-filters {
+    width: 100%;
+    border-radius: 14px !important;
+    padding: 6px 8px !important;
+    gap: 6px !important;
+    justify-content: flex-start;
+}
+
+.pill-bar-filters .filter-pill-btn {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+}
+
+.table-wrap-bookings {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.table-bookings-compact th,
+.table-bookings-compact td {
+    padding: 12px 10px;
+}
+
+.table-bookings-compact th:first-child,
+.table-bookings-compact td:first-child {
+    padding-left: 18px;
+}
+
+.table-bookings-compact th:last-child,
+.table-bookings-compact td:last-child {
+    padding-right: 18px;
+}
+
+.booking-actions-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-wrap: nowrap;
+}
+
+/* Laptop 901px - 1380px: Pastikan sidebar & tabel tidak pernah kepotong offside */
+@media (max-width: 1380px) and (min-width: 901px) {
+    .sidebar {
+        width: 244px;
+        padding: 20px 14px;
+    }
+    .main-content {
+        padding: 26px 22px;
+    }
+    .table-bookings-compact th,
+    .table-bookings-compact td {
+        padding: 10px 8px;
+        font-size: 12.5px;
+    }
+    .table-bookings-compact th:first-child,
+    .table-bookings-compact td:first-child {
+        padding-left: 14px;
+    }
+    .table-bookings-compact th:last-child,
+    .table-bookings-compact td:last-child {
+        padding-right: 14px;
+    }
+    .table-bookings-compact .badge {
+        padding: 3px 7px;
+        font-size: 10.5px;
+    }
+}
+
+/* Tablet / Small Laptop 901px - 1160px */
+@media (max-width: 1160px) and (min-width: 901px) {
+    .rooms-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .booking-actions-row {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
+
+/* Tablet & HP <= 900px (Selaras dengan breakpoint sidebar mobile): Kartu Rapi Tanpa Offside */
+@media (max-width: 900px) {
+    .table-filter-top {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .pill-bar-filters {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .pill-bar-filters::-webkit-scrollbar {
+        display: none;
+    }
+    .table-wrap-bookings {
+        overflow-x: visible !important;
+        padding: 10px 12px 14px;
+    }
+    .table-wrap-bookings .table-bookings-compact {
+        min-width: 0 !important;
+        width: 100%;
+        display: block;
+        background: transparent;
+    }
+    .table-wrap-bookings .table-bookings-compact thead {
+        display: none;
+    }
+    .table-wrap-bookings .table-bookings-compact tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .table-wrap-bookings .table-bookings-compact tbody tr {
+        display: block;
+        background: var(--bg-subtle);
+        border: 1.5px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 12px 14px;
+        box-shadow: var(--shadow-sm);
+    }
+    .table-wrap-bookings .table-bookings-compact tbody tr.rental-row-expired {
+        border-color: rgba(239, 68, 68, 0.48);
+    }
+    .table-wrap-bookings .table-bookings-compact tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        width: 100%;
+        padding: 7px 0 !important;
+        border-bottom: 1px dashed var(--border-color);
+        text-align: right;
+    }
+    .table-wrap-bookings .table-bookings-compact tbody td:last-child {
+        border-bottom: none;
+        padding-top: 10px !important;
+        padding-bottom: 2px !important;
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+    }
+    .table-wrap-bookings .table-bookings-compact tbody td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-muted);
+        text-align: left;
+        flex-shrink: 0;
+        padding-top: 2px;
+    }
+    .table-wrap-bookings .table-bookings-compact tbody td[colspan] {
+        display: block;
+        text-align: center;
+        border-bottom: none;
+    }
+    .table-wrap-bookings .table-bookings-compact tbody td[colspan]::before {
+        display: none;
+    }
+    .table-wrap-bookings .booking-actions-row {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+    }
+}
+
+@media (max-width: 900px) and (min-width: 641px) {
+    .rooms-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 
 
 

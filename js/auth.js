@@ -903,6 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Inject Mobile Scroll Hint pada seluruh tabel admin agar rapi dan mudah digeser di HP
     document.querySelectorAll('div[style*="overflow-x: auto"]').forEach(wrapper => {
+        if (wrapper.classList.contains('table-wrap-bookings')) return;
         if (wrapper.querySelector('table') && (!wrapper.previousElementSibling || !wrapper.previousElementSibling.classList.contains('mobile-scroll-hint'))) {
             const hint = document.createElement('div');
             hint.className = 'mobile-scroll-hint';

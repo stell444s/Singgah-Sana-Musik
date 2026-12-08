@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261207"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261207">
+    <script src="../js/theme.js?v=20261208"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261208">
 </head>
 <body>
 
@@ -238,60 +238,60 @@
             <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
                 
                 <!-- Table Filter & Search Liquid Glass Bar -->
-                <div class="table-filter-bar">
-                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div class="table-filter-bar table-filter-bar-stacked">
+                    <div class="table-filter-top">
                         <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
                             Daftar Reservasi Terbaru
                         </strong>
 
-                        <!-- Filter Pill Bar Glass -->
-                        <div class="pill-bar-glass">
-                            <button class="liquid-glass-pill filter-pill-btn active" onclick="AdminApp.setFilter('all', this)" type="button">
-                                Semua Sesi
-                            </button>
-                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('berjalan', this)" type="button">
-                                Sedang Main
-                            </button>
-                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('habis', this)" type="button">
-                                Masa Sewa Habis <span id="filterExpiredBadge" style="display: none; background: #EF4444; color: #FFFFFF; border-radius: 9999px; padding: 1px 6px; font-size: 10px; font-weight: 800;">0</span>
-                            </button>
-                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('today', this)" type="button">
-                                Hari Ini
-                            </button>
-                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('menunggu', this)" type="button">
-                                Menunggu
-                            </button>
-                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('lunas', this)" type="button">
-                                Lunas
-                            </button>
-                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('belum_bayar', this)" type="button">
-                                Belum / DP
-                            </button>
-                            <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('selesai', this)" type="button">
-                                Selesai
-                            </button>
+                        <!-- Search Input Liquid Glass Pill -->
+                        <div class="search-input-wrap">
+                            <svg class="search-icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" placeholder="Cari invoice, nama band, no HP..." oninput="AdminApp.handleSearch(this.value)">
                         </div>
                     </div>
 
-                    <!-- Search Input Liquid Glass Pill -->
-                    <div class="search-input-wrap">
-                        <svg class="search-icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <input type="text" placeholder="Cari invoice, nama band, no HP..." oninput="AdminApp.handleSearch(this.value)">
+                    <!-- Filter Pill Bar Glass (Full-width neat bar) -->
+                    <div class="pill-bar-glass pill-bar-filters">
+                        <button class="liquid-glass-pill filter-pill-btn active" onclick="AdminApp.setFilter('all', this)" type="button">
+                            Semua Sesi
+                        </button>
+                        <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('berjalan', this)" type="button">
+                            Sedang Main
+                        </button>
+                        <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('habis', this)" type="button">
+                            Masa Sewa Habis <span id="filterExpiredBadge" style="display: none; background: #EF4444; color: #FFFFFF; border-radius: 9999px; padding: 1px 6px; font-size: 10px; font-weight: 800;">0</span>
+                        </button>
+                        <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('today', this)" type="button">
+                            Hari Ini
+                        </button>
+                        <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('menunggu', this)" type="button">
+                            Menunggu
+                        </button>
+                        <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('lunas', this)" type="button">
+                            Lunas
+                        </button>
+                        <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('belum_bayar', this)" type="button">
+                            Belum / DP
+                        </button>
+                        <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('selesai', this)" type="button">
+                            Selesai
+                        </button>
                     </div>
                 </div>
 
                 <!-- Data Table -->
-                <div style="overflow-x: auto;">
-                    <table class="table" id="recentBookingsTable" style="margin: 0;">
+                <div class="table-wrap-bookings" style="overflow-x: auto;">
+                    <table class="table table-bookings-compact" id="recentBookingsTable" style="margin: 0;">
                         <thead>
                             <tr>
                                 <th>No. Invoice</th>
                                 <th>Pelanggan / Band</th>
                                 <th>Studio & Jadwal</th>
                                 <th>Total Biaya</th>
-                                <th>Status Bayar</th>
-                                <th>Status Booking</th>
-                                <th style="text-align: center;">Tindakan</th>
+                                <th>Bayar</th>
+                                <th>Booking</th>
+                                <th style="text-align: right;">Tindakan</th>
                             </tr>
                         </thead>
                         <tbody id="recentBookingsBody">
@@ -355,8 +355,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261207"></script>
-    <script src="../js/admin.js?v=20261207"></script>
+    <script src="../js/auth.js?v=20261208"></script>
+    <script src="../js/admin.js?v=20261208"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminApp.init();
