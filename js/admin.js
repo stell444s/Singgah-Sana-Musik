@@ -330,8 +330,8 @@ const AdminApp = {
                 <td data-label="Tindakan" class="td-actions-cell">
                     <div class="booking-actions-row">
                         ${isExpired ? `
-                            <button type="button" onclick="AdminApp.markBookingDone(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Tandai Masa Sewa Sudah Selesai">
-                                ✔ Selesai
+                            <button type="button" onclick="AdminApp.markBookingDone(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap; display:inline-flex; align-items:center; gap:4px;" title="Tandai Masa Sewa Sudah Selesai">
+                                ${window.SsmIcons ? window.SsmIcons.check(12) : ''} <span>Selesai</span>
                             </button>
                         ` : ''}
                         <button type="button" onclick="AdminApp.openStatusModal(${Number(b.id)}, '${esc(b.payment_status)}', '${esc(b.booking_status)}')" class="liquid-glass-pill" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Ubah Status">
@@ -549,8 +549,8 @@ const AdminApp = {
                             Selesai pukul <strong>${esc(endInfo)} WIB</strong> (${esc(timing.badgeText)}) &bull; ${esc(booking.invoice_code)} ${unpaidTag}
                         </div>
                     </div>
-                    <button type="button" onclick="AdminApp.markBookingDone(${Number(booking.id)}, '${esc(booking.payment_status)}', '${esc(booking.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 12px; font-size: 11.5px; white-space: nowrap;">
-                        ✔ Tandai Selesai
+                    <button type="button" onclick="AdminApp.markBookingDone(${Number(booking.id)}, '${esc(booking.payment_status)}', '${esc(booking.customer_name)}')" class="liquid-glass-pill rental-btn-finish" style="padding: 5px 12px; font-size: 11.5px; white-space: nowrap; display:inline-flex; align-items:center; gap:5px;">
+                        ${window.SsmIcons ? window.SsmIcons.check(12) : ''} <span>Tandai Selesai</span>
                     </button>
                 </div>
             `;
@@ -764,7 +764,7 @@ const AdminApp = {
                         ${esc(timing.badgeText || '')}
                     </div>
                 </div>
-                <button type="button" onclick="this.closest('.session-toast').remove()" style="border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 14px;">✕</button>
+                <button type="button" onclick="this.closest('.session-toast').remove()" style="border: none; background: transparent; color: var(--text-muted); cursor: pointer; display:inline-flex; align-items:center;" title="Tutup">${window.SsmIcons ? window.SsmIcons.x(14) : '&times;'}</button>
             </div>
         `;
         wrap.appendChild(toast);

@@ -55,6 +55,39 @@ window.escapeHtml = function(str) {
         .replace(/'/g, '&#39;');
 };
 
+// Kumpulan Ikon SVG Profesional Global (Menggantikan emotikon di seluruh sistem)
+window.SsmIcons = {
+    svg(body, size = 14, extraStyle = '') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:-2px;${extraStyle}">${body}</svg>`;
+    },
+    zap(s = 14) { return this.svg('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>', s); },
+    music(s = 14) { return this.svg('<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>', s); },
+    menu(s = 18) { return this.svg('<line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line>', s); },
+    x(s = 16) { return this.svg('<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>', s); },
+    user(s = 14) { return this.svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>', s); },
+    check(s = 14) { return this.svg('<polyline points="20 6 9 17 4 12"></polyline>', s); },
+    checkCircle(s = 14) { return this.svg('<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>', s); },
+    alertTriangle(s = 14) { return this.svg('<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>', s); },
+    edit(s = 13) { return this.svg('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>', s); },
+    trash(s = 13) { return this.svg('<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>', s); },
+    eye(s = 14) { return this.svg('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>', s); },
+    eyeOff(s = 14) { return this.svg('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>', s); },
+    copy(s = 13) { return this.svg('<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>', s); },
+    shield(s = 13) { return this.svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>', s); },
+    smartphone(s = 13) { return this.svg('<rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line>', s); },
+    calendar(s = 13) { return this.svg('<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>', s); },
+    wrench(s = 13) { return this.svg('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>', s); },
+    building(s = 13) { return this.svg('<rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="6" x2="9.01" y2="6"></line><line x1="15" y1="6" x2="15.01" y2="6"></line><line x1="9" y1="10" x2="9.01" y2="10"></line><line x1="15" y1="10" x2="15.01" y2="10"></line><line x1="9" y1="14" x2="9.01" y2="14"></line><line x1="15" y1="14" x2="15.01" y2="14"></line><path d="M9 22v-4h6v4"></path>', s); },
+    arrowLeftRight(s = 13) { return this.svg('<polyline points="17 11 21 7 17 3"></polyline><line x1="21" y1="7" x2="9" y2="7"></line><polyline points="7 21 3 17 7 13"></polyline><line x1="15" y1="17" x2="3" y2="17"></line>', s); },
+    camera(s = 13) { return this.svg('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle>', s); },
+    bell(s = 16) { return this.svg('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>', s); },
+    power(s = 13) { return this.svg('<path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line>', s); },
+    moon(s = 20) { return this.svg('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>', s); },
+    dot(color = '#10B981', size = 8) {
+        return `<span style="display:inline-block;width:${size}px;height:${size}px;border-radius:50%;background:${color};flex-shrink:0;"></span>`;
+    }
+};
+
 window.formatInvoiceRupiah = function(num) {
     return new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -1093,24 +1126,50 @@ const Auth = {
     // Sinkronisasi info profil & hak akses menu navigasi di panel admin
     applyAdminUI(user) {
         if (!user) return;
+        const esc = window.escapeHtml || (s => String(s || ''));
         const nameEl = document.getElementById('adminGreetingName');
         if (nameEl && user.nama) nameEl.textContent = user.nama;
 
-        // Inisial Avatar
+        // Render Avatar Foto Profil atau Inisial, dan izinkan klik untuk upload/ubah foto masing-masing admin
         const avatarEl = document.getElementById('adminAvatarInitial');
         if (avatarEl && user.nama) {
             const initials = user.nama.trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-            avatarEl.textContent = initials || 'AD';
+            avatarEl.style.position = 'relative';
+            avatarEl.style.overflow = 'hidden';
+            avatarEl.style.cursor = 'pointer';
+            avatarEl.style.flexShrink = '0';
+            avatarEl.title = 'Klik untuk mengatur foto profil Anda';
+
+            if (user.avatar_url) {
+                avatarEl.innerHTML = `<img src="${esc(user.avatar_url)}" alt="${esc(user.nama)}" style="width: 100%; height: 100%; object-fit: cover; display: block;">`;
+            } else {
+                avatarEl.textContent = initials || 'AD';
+            }
+
+            if (!avatarEl.dataset.avatarBound) {
+                avatarEl.dataset.avatarBound = '1';
+                avatarEl.addEventListener('click', () => this.openAdminAvatarModal());
+            }
         }
 
-        // Badge Peran Hak Akses di Sidebar Footer
+        // Badge Peran Hak Akses di Sidebar Footer + tombol cepat Ubah Foto
         const roleEl = document.getElementById('adminRoleBadge');
         const roleName = user.admin_role || ((user.id === 1 || user.email === 'admin@singgahsana.com') ? 'Super Admin' : 'Admin Operasional');
         if (roleEl) {
             roleEl.innerHTML = `
                 <span style="width: 5px; height: 5px; border-radius: 50%; background: #10B981; display: inline-block;"></span>
-                ${roleName}
+                ${esc(roleName)}
             `;
+            const footerParent = roleEl.parentElement;
+            if (footerParent && !footerParent.querySelector('.admin-edit-avatar-link')) {
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'admin-edit-avatar-link';
+                editBtn.style.cssText = 'margin-top:4px;background:none;border:none;padding:0;color:#94A3B8;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:4px;cursor:pointer;text-decoration:none;';
+                editBtn.innerHTML = `${window.SsmIcons.camera(11)} <span>Foto Profil</span>`;
+                editBtn.addEventListener('click', () => this.openAdminAvatarModal());
+                footerParent.appendChild(editBtn);
+            }
         }
 
         // HAK AKSES KHUSUS: Admin Operasional DILARANG melihat / mengakses menu Kelola Admin & Sesi
@@ -1125,6 +1184,189 @@ const Auth = {
         }
     },
 
+    // Modal Global Upload Foto Profil untuk Semua Akun Admin
+    ensureAdminAvatarModal() {
+        let modal = document.getElementById('ssmAdminAvatarModal');
+        if (modal) return modal;
+
+        modal = document.createElement('div');
+        modal.id = 'ssmAdminAvatarModal';
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-card" style="max-width: 420px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                    <div>
+                        <h3 style="margin:0;font-size:17px;color:var(--text-dark);display:flex;align-items:center;gap:8px;">
+                            ${window.SsmIcons.camera(17)} <span>Foto Profil Admin</span>
+                        </h3>
+                        <p id="ssmAvatarModalSubtitle" style="margin:3px 0 0 0;font-size:12px;color:var(--text-muted);">Atur foto profil akun administrator</p>
+                    </div>
+                    <button type="button" id="ssmAvatarCloseBtn" style="border:1px solid var(--border-color);background:var(--bg-subtle);color:var(--text-dark);border-radius:8px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;">${window.SsmIcons.x(15)}</button>
+                </div>
+
+                <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:14px;margin-bottom:16px;">
+                    <div id="ssmAvatarPreviewCircle" style="width:104px;height:104px;border-radius:50%;background:#E8226C;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:30px;overflow:hidden;border:3px solid rgba(232,34,108,0.4);box-shadow:0 8px 20px rgba(0,0,0,0.2);">AD</div>
+                    <label style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-dark);font-size:12.5px;font-weight:700;cursor:pointer;">
+                        ${window.SsmIcons.camera(14)} <span>Pilih Foto (JPG / PNG / WEBP)</span>
+                        <input type="file" id="ssmAvatarFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;">
+                    </label>
+                    <small style="font-size:11px;color:var(--text-muted);text-align:center;">Foto otomatis dirapikan rasio 1:1 ukuran 256&times;256 px agar tajam.</small>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="ssmAvatarDeleteBtn" style="border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);color:#ef4444;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                        ${window.SsmIcons.trash(13)} <span>Hapus Foto</span>
+                    </button>
+                    <div style="display:flex;gap:8px;margin-left:auto;">
+                        <button type="button" id="ssmAvatarCancelBtn" class="btn btn-outline btn-sm">Batal</button>
+                        <button type="button" id="ssmAvatarSaveBtn" class="btn btn-sm" style="background:#E8226C;color:#fff;" disabled>Simpan Foto</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
+        modal.querySelector('#ssmAvatarCloseBtn').addEventListener('click', () => modal.classList.remove('active'));
+        modal.querySelector('#ssmAvatarCancelBtn').addEventListener('click', () => modal.classList.remove('active'));
+        modal.querySelector('#ssmAvatarFileInput').addEventListener('change', (e) => this.handleAvatarFilePick(e));
+        modal.querySelector('#ssmAvatarSaveBtn').addEventListener('click', () => this.savePickedAvatar());
+        modal.querySelector('#ssmAvatarDeleteBtn').addEventListener('click', () => this.deleteCurrentAvatar());
+        return modal;
+    },
+
+    _avatarModalTarget: null,
+    _avatarPendingDataUrl: '',
+
+    openAdminAvatarModal(targetUserId = null, targetUserName = null, currentAvatarUrl = null) {
+        const self = this.currentUser || {};
+        const uid = targetUserId || self.id;
+        const uname = targetUserName || self.nama || 'Admin';
+        const curUrl = currentAvatarUrl !== null ? currentAvatarUrl : (Number(uid) === Number(self.id) ? (self.avatar_url || '') : '');
+
+        this._avatarModalTarget = { id: uid, nama: uname, avatar_url: curUrl };
+        this._avatarPendingDataUrl = '';
+
+        const modal = this.ensureAdminAvatarModal();
+        const esc = window.escapeHtml || (s => String(s || ''));
+        modal.querySelector('#ssmAvatarModalSubtitle').textContent = `Akun: ${uname}`;
+
+        const preview = modal.querySelector('#ssmAvatarPreviewCircle');
+        if (curUrl) {
+            preview.innerHTML = `<img src="${esc(curUrl)}" alt="${esc(uname)}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+        } else {
+            const initials = uname.trim().split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'AD';
+            preview.textContent = initials;
+        }
+
+        const fileInput = modal.querySelector('#ssmAvatarFileInput');
+        if (fileInput) fileInput.value = '';
+        modal.querySelector('#ssmAvatarSaveBtn').disabled = true;
+        modal.querySelector('#ssmAvatarDeleteBtn').style.display = curUrl ? 'inline-flex' : 'none';
+        modal.classList.add('active');
+    },
+
+    handleAvatarFilePick(e) {
+        const file = e.target && e.target.files ? e.target.files[0] : null;
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const SIZE = 256;
+                const canvas = document.createElement('canvas');
+                canvas.width = SIZE;
+                canvas.height = SIZE;
+                const ctx = canvas.getContext('2d');
+                const minSide = Math.min(img.width, img.height);
+                const sx = (img.width - minSide) / 2;
+                const sy = (img.height - minSide) / 2;
+                ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, SIZE, SIZE);
+                const compressed = canvas.toDataURL('image/jpeg', 0.88);
+                this._avatarPendingDataUrl = compressed;
+
+                const modal = document.getElementById('ssmAdminAvatarModal');
+                if (modal) {
+                    modal.querySelector('#ssmAvatarPreviewCircle').innerHTML = `<img src="${compressed}" alt="Preview" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+                    modal.querySelector('#ssmAvatarSaveBtn').disabled = false;
+                }
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    },
+
+    async savePickedAvatar() {
+        if (!this._avatarPendingDataUrl || !this._avatarModalTarget) return;
+        const modal = document.getElementById('ssmAdminAvatarModal');
+        const saveBtn = modal ? modal.querySelector('#ssmAvatarSaveBtn') : null;
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Menyimpan...'; }
+
+        try {
+            const url = window.resolveApi ? window.resolveApi('api/auth.php?action=upload_avatar') : '../api/auth.php?action=upload_avatar';
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...this.getAuthHeaders() },
+                body: JSON.stringify({
+                    user_id: this._avatarModalTarget.id,
+                    avatar_data: this._avatarPendingDataUrl
+                })
+            });
+            const json = await res.json();
+            if (json.status === 'success') {
+                if (this.currentUser && Number(this.currentUser.id) === Number(this._avatarModalTarget.id)) {
+                    this.currentUser.avatar_url = json.avatar_url;
+                    localStorage.setItem('ssm_user', JSON.stringify(this.currentUser));
+                    this.applyAdminUI(this.currentUser);
+                    this.updateUI();
+                }
+                if (window.SsmCache) SsmCache.remove('admins_list');
+                if (window.AdminsApp && typeof AdminsApp.loadAdmins === 'function') {
+                    await AdminsApp.loadAdmins(true);
+                }
+                if (modal) modal.classList.remove('active');
+            } else {
+                alert(json.message || 'Gagal mengunggah foto profil.');
+            }
+        } catch (err) {
+            alert('Terjadi kesalahan koneksi saat menyimpan foto.');
+        } finally {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Simpan Foto'; }
+        }
+    },
+
+    async deleteCurrentAvatar() {
+        if (!this._avatarModalTarget) return;
+        if (!confirm('Hapus foto profil akun ini dan kembali ke inisial?')) return;
+        const modal = document.getElementById('ssmAdminAvatarModal');
+        try {
+            const url = window.resolveApi ? window.resolveApi('api/auth.php?action=delete_avatar') : '../api/auth.php?action=delete_avatar';
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...this.getAuthHeaders() },
+                body: JSON.stringify({ user_id: this._avatarModalTarget.id })
+            });
+            const json = await res.json();
+            if (json.status === 'success') {
+                if (this.currentUser && Number(this.currentUser.id) === Number(this._avatarModalTarget.id)) {
+                    this.currentUser.avatar_url = '';
+                    localStorage.setItem('ssm_user', JSON.stringify(this.currentUser));
+                    this.applyAdminUI(this.currentUser);
+                    this.updateUI();
+                }
+                if (window.SsmCache) SsmCache.remove('admins_list');
+                if (window.AdminsApp && typeof AdminsApp.loadAdmins === 'function') {
+                    await AdminsApp.loadAdmins(true);
+                }
+                if (modal) modal.classList.remove('active');
+            } else {
+                alert(json.message || 'Gagal menghapus foto.');
+            }
+        } catch (err) {
+            alert('Gagal menghubungi server saat menghapus foto.');
+        }
+    },
+
     // Update elemen UI navigasi berdasarkan status login
     updateUI() {
         const userBadge = document.getElementById('userNavBadge');
@@ -1132,10 +1374,14 @@ const Auth = {
 
         const esc = window.escapeHtml || (s => String(s || ''));
         if (this.currentUser) {
+            const avatarThumb = this.currentUser.avatar_url
+                ? `<img src="${esc(this.currentUser.avatar_url)}" alt="${esc(this.currentUser.nama)}" style="width:24px;height:24px;border-radius:50%;object-fit:cover;border:1.5px solid var(--primary);flex-shrink:0;">`
+                : `<span style="width:24px;height:24px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${window.SsmIcons.user(13)}</span>`;
             userBadge.innerHTML = `
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;">
-                    <span class="nav-greeting-text" style="font-size: 13px; font-weight: 600; color: var(--text-dark); white-space: nowrap;">
-                        👋 Halo, <strong>${esc(this.currentUser.nama)}</strong>
+                    <span class="nav-greeting-text" style="font-size: 13px; font-weight: 600; color: var(--text-dark); white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;">
+                        ${avatarThumb}
+                        <span>Halo, <strong>${esc(this.currentUser.nama)}</strong></span>
                     </span>
                     ${this.currentUser.role === 'admin' ? '<a href="admin/index.html" class="btn btn-sm btn-primary" style="white-space: nowrap; background: #E8226C; color: #FFFFFF; flex-shrink: 0;"><span class="hide-xs">Dashboard </span>Admin</a>' : ''}
                     <button onclick="Auth.logout()" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: #fca5a5; white-space: nowrap; flex-shrink: 0;">Keluar</button>
@@ -1375,14 +1621,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const sidebar = document.querySelector('.sidebar');
     const sidebarLogo = sidebar ? sidebar.querySelector('.sidebar-logo') : null;
     if (sidebar && sidebarLogo && !sidebarLogo.querySelector('.admin-mobile-toggle')) {
+        const menuLabel = `${window.SsmIcons.menu(15)} <span>Menu</span>`;
+        const closeLabel = `${window.SsmIcons.x(15)} <span>Tutup</span>`;
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
         toggleBtn.className = 'admin-mobile-toggle';
         toggleBtn.setAttribute('aria-label', 'Buka Menu Admin');
-        toggleBtn.innerHTML = '☰ Menu';
+        toggleBtn.innerHTML = menuLabel;
         toggleBtn.addEventListener('click', () => {
             const isOpen = sidebar.classList.toggle('mobile-open');
-            toggleBtn.innerHTML = isOpen ? '✕ Tutup' : '☰ Menu';
+            toggleBtn.innerHTML = isOpen ? closeLabel : menuLabel;
         });
         sidebarLogo.appendChild(toggleBtn);
 
@@ -1390,7 +1638,7 @@ document.addEventListener('DOMContentLoaded', () => {
             link.addEventListener('click', () => {
                 if (window.innerWidth <= 900) {
                     sidebar.classList.remove('mobile-open');
-                    toggleBtn.innerHTML = '☰ Menu';
+                    toggleBtn.innerHTML = menuLabel;
                 }
             });
         });
@@ -1398,7 +1646,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('resize', () => {
             if (window.innerWidth > 900 && sidebar.classList.contains('mobile-open')) {
                 sidebar.classList.remove('mobile-open');
-                toggleBtn.innerHTML = '☰ Menu';
+                toggleBtn.innerHTML = menuLabel;
             }
         });
     }
@@ -1409,7 +1657,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (wrapper.querySelector('table') && (!wrapper.previousElementSibling || !wrapper.previousElementSibling.classList.contains('mobile-scroll-hint'))) {
             const hint = document.createElement('div');
             hint.className = 'mobile-scroll-hint';
-            hint.innerHTML = '<span>↔️ Geser tabel ke kiri / kanan untuk melihat semua kolom</span>';
+            hint.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${window.SsmIcons.arrowLeftRight(13)} <span>Geser tabel ke kiri / kanan untuk melihat semua kolom</span></span>`;
             wrapper.parentNode.insertBefore(hint, wrapper);
         }
     });

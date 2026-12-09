@@ -42,7 +42,7 @@ const App = {
         if (!nav) return;
         const isOpen = nav.classList.toggle('mobile-open');
         if (btn) {
-            btn.textContent = isOpen ? '✕' : '☰';
+            btn.innerHTML = isOpen ? window.SsmIcons.x(18) : window.SsmIcons.menu(18);
             btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         }
     },
@@ -52,7 +52,7 @@ const App = {
         const btn = document.getElementById('mobileMenuBtn');
         if (nav) nav.classList.remove('mobile-open');
         if (btn) {
-            btn.textContent = '☰';
+            btn.innerHTML = window.SsmIcons.menu(18);
             btn.setAttribute('aria-expanded', 'false');
         }
     },
@@ -178,8 +178,8 @@ const App = {
                                             <div class="item-price">${this.formatRupiah(s.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
                                             <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
                                         </div>
-                                        <button onclick="App.selectForBooking(${s.id})" class="btn btn-sm">
-                                            ⚡ Pesan Studio
+                                        <button onclick="App.selectForBooking(${s.id})" class="btn btn-sm" style="display:inline-flex;align-items:center;gap:6px;">
+                                            ${window.SsmIcons ? window.SsmIcons.zap(13) : ''} <span>Pesan Studio</span>
                                         </button>
                                     </div>
                                 </div>
@@ -235,8 +235,8 @@ const App = {
                                             <div class="item-price">${this.formatRupiah(g.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
                                             <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
                                         </div>
-                                        <button onclick="App.selectForBooking(${g.id})" class="btn btn-sm btn-outline">
-                                            🎸 Sewa Alat
+                                        <button onclick="App.selectForBooking(${g.id})" class="btn btn-sm btn-outline" style="display:inline-flex;align-items:center;gap:6px;">
+                                            ${window.SsmIcons ? window.SsmIcons.music(13) : ''} <span>Sewa Alat</span>
                                         </button>
                                     </div>
                                 </div>

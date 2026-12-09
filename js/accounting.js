@@ -427,7 +427,9 @@ const AccountingApp = {
                 const badgeRow = document.createElement('tr');
                 badgeRow.innerHTML = `
                     <td colspan="4" style="padding: 12px 14px; text-align: center; background: ${isBalanced ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; color: ${isBalanced ? 'var(--palette-green)' : '#ef4444'}; font-weight: 800; border: 1.5px solid ${isBalanced ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'};">
-                        ${isBalanced ? '✅ NERACA SALDO SEIMBANG (BALANCE EQUILIBRIUM OK)' : '⚠️ NERACA SALDO BELUM SEIMBANG'}
+                        <span style="display:inline-flex;align-items:center;gap:6px;">
+                            ${isBalanced ? `${window.SsmIcons.checkCircle(14)} NERACA SALDO SEIMBANG (BALANCE EQUILIBRIUM OK)` : `${window.SsmIcons.alertTriangle(14)} NERACA SALDO BELUM SEIMBANG`}
+                        </span>
                     </td>
                 `;
                 tbody.appendChild(badgeRow);
@@ -1076,7 +1078,7 @@ const AccountingApp = {
                 <input type="number" step="any" min="0" value="0" class="form-control j-kredit" oninput="AccountingApp.calculateJournalBalance()" style="padding: 6px 10px; text-align: right; font-family: monospace;">
             </td>
             <td style="padding: 6px; text-align: center;">
-                <button type="button" onclick="AccountingApp.removeJournalRow(${rowId})" class="btn btn-sm btn-danger" style="padding: 4px 8px;">✕</button>
+                <button type="button" onclick="AccountingApp.removeJournalRow(${rowId})" class="btn btn-sm btn-danger" style="padding: 5px 8px; display:inline-flex; align-items:center;" title="Hapus baris">${window.SsmIcons.x(13)}</button>
             </td>
         `;
 
@@ -1111,13 +1113,13 @@ const AccountingApp = {
                 alertEl.style.background = 'rgba(16, 185, 129, 0.16)';
                 alertEl.style.color = '#10B981';
                 alertEl.style.borderColor = 'rgba(16, 185, 129, 0.4)';
-                alertEl.innerHTML = '✅ Jurnal seimbang! Siap disimpan.';
+                alertEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${window.SsmIcons.checkCircle(14)} Jurnal seimbang! Siap disimpan.</span>`;
             } else {
                 alertEl.style.display = 'block';
                 alertEl.style.background = 'rgba(239, 68, 68, 0.16)';
                 alertEl.style.color = '#EF4444';
                 alertEl.style.borderColor = 'rgba(239, 68, 68, 0.4)';
-                alertEl.innerHTML = `⚠️ Jurnal belum seimbang. Selisih: ${this.formatRupiah(diff)}`;
+                alertEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${window.SsmIcons.alertTriangle(14)} Jurnal belum seimbang. Selisih: ${this.formatRupiah(diff)}</span>`;
             }
         }
     },
@@ -1504,8 +1506,8 @@ const AccountingApp = {
                     <td><span class="badge ${rekonsiliasi.toUpperCase().includes('TRUE') ? 'badge-lunas' : 'badge-belum'}" style="font-size: 10px;">${rekonsiliasi}</span></td>
                     <td>
                         ${isValid 
-                            ? '<span class="badge badge-lunas" style="font-size: 10px;">✅ Valid</span>' 
-                            : '<span class="badge badge-belum" style="font-size: 10px;">⚠️ Tidak Lengkap</span>'}
+                            ? `<span class="badge badge-lunas" style="font-size: 10px; display:inline-flex; align-items:center; gap:4px;">${window.SsmIcons.check(11)} Valid</span>` 
+                            : `<span class="badge badge-belum" style="font-size: 10px; display:inline-flex; align-items:center; gap:4px;">${window.SsmIcons.alertTriangle(11)} Tidak Lengkap</span>`}
                     </td>
                 </tr>
             `;
@@ -1553,13 +1555,13 @@ const AccountingApp = {
 
             const result = await res.json();
             if (result.status === 'success') {
-                alert(`✅ ${result.message}`);
+                alert(result.message);
                 this.closeCoaImportModal();
                 await this.loadCOA();
                 await this.loadTrialBalance();
                 await this.loadOverview();
             } else {
-                alert(`⚠️ Gagal impor: ${result.message || 'Kesalahan server'}`);
+                alert(`Gagal impor: ${result.message || 'Kesalahan server'}`);
             }
         } catch (e) {
             console.error(e);
@@ -1567,7 +1569,7 @@ const AccountingApp = {
         } finally {
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.textContent = '🚀 Masukkan ke Bagan Akun';
+                submitBtn.textContent = 'Masukkan ke Bagan Akun';
             }
         }
     }

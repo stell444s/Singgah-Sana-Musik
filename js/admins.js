@@ -119,7 +119,7 @@ const AdminsApp = {
             el.style.letterSpacing = 'normal';
             el.style.color = '#E8226C';
             if (btn) {
-                btn.textContent = '🙈';
+                btn.innerHTML = window.SsmIcons.eyeOff(13);
                 btn.title = 'Sembunyikan kata sandi';
             }
         } else {
@@ -128,7 +128,7 @@ const AdminsApp = {
             el.style.letterSpacing = '1.5px';
             el.style.color = 'var(--text-dark)';
             if (btn) {
-                btn.textContent = '👁️';
+                btn.innerHTML = window.SsmIcons.eye(13);
                 btn.title = 'Lihat kata sandi';
             }
         }
@@ -153,11 +153,11 @@ const AdminsApp = {
                 document.body.removeChild(tempInput);
             }
 
-            const origContent = btn ? btn.textContent : '📋';
-            if (btn) btn.textContent = '✅';
+            const origHtml = btn ? btn.innerHTML : window.SsmIcons.copy(13);
+            if (btn) btn.innerHTML = window.SsmIcons.check(13);
             this.showToast('Kata Sandi Tersalin', `Kata sandi "${realPass}" telah disalin ke clipboard!`, 'online');
             setTimeout(() => {
-                if (btn) btn.textContent = origContent;
+                if (btn) btn.innerHTML = origHtml;
             }, 1500);
         } catch (err) {
             console.error('Copy password error:', err);
@@ -279,15 +279,15 @@ const AdminsApp = {
             transition: all 0.3s ease;
         `;
 
-        const icon = isOffline ? '⚠️' : (isOnline ? '🟢' : '🔔');
+        const icon = isOffline ? window.SsmIcons.alertTriangle(18) : (isOnline ? window.SsmIcons.dot('#FFFFFF', 10) : window.SsmIcons.bell(18));
 
         toast.innerHTML = `
-            <div style="font-size: 20px; line-height: 1;">${icon}</div>
+            <div style="display:flex;align-items:center;justify-content:center;line-height:1;">${icon}</div>
             <div style="flex: 1;">
                 <div style="font-weight: 800; font-size: 13.5px; margin-bottom: 2px;">${title}</div>
                 <div style="opacity: 0.95; font-size: 12px; line-height: 1.4;">${message}</div>
             </div>
-            <button type="button" style="background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; padding: 0 0 0 8px; opacity: 0.8;" onclick="this.parentElement.remove()">✕</button>
+            <button type="button" style="background: none; border: none; color: #fff; cursor: pointer; padding: 0 0 0 8px; opacity: 0.85; display:inline-flex; align-items:center;" onclick="this.parentElement.remove()">${window.SsmIcons.x(15)}</button>
         `;
 
         container.appendChild(toast);
@@ -485,30 +485,30 @@ const AdminsApp = {
                     </td>
                     <td>
                         <div style="display: inline-flex; align-items: center; gap: 6px; font-family: monospace; font-size: 13px; font-weight: 600; color: var(--text-dark);">
-                            <span style="font-size: 14px;">📱</span>
+                            ${window.SsmIcons.smartphone(14)}
                             <span>${formattedPhone}</span>
                         </div>
                     </td>
                     <td>
-                        <span class="badge" style="background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-soft); font-size: 11px; padding: 4px 9px; font-weight: 700;">
-                            🎵 Pelanggan / Musisi
+                        <span class="badge" style="background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-soft); font-size: 11px; padding: 4px 9px; font-weight: 700; display:inline-flex; align-items:center; gap:5px;">
+                            ${window.SsmIcons.music(12)} Pelanggan / Musisi
                         </span>
                     </td>
                     ${this.isSuperAdminViewer ? `
                     <td>
                         <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-subtle); padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border-color); font-family: monospace; font-size: 12.5px;">
                             <span id="pass_user_${u.id}" data-real-pass="${userPass}" data-masked="true" style="color: var(--text-dark); letter-spacing: 1.5px; font-weight: 700;">••••••••</span>
-                            <button type="button" onclick="AdminsApp.togglePasswordCell('pass_user_${u.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
-                                👁️
+                            <button type="button" onclick="AdminsApp.togglePasswordCell('pass_user_${u.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); display:inline-flex; align-items:center;">
+                                ${window.SsmIcons.eye(13)}
                             </button>
-                            <button type="button" onclick="AdminsApp.copyPasswordCell('pass_user_${u.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
-                                📋
+                            <button type="button" onclick="AdminsApp.copyPasswordCell('pass_user_${u.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); display:inline-flex; align-items:center;">
+                                ${window.SsmIcons.copy(13)}
                             </button>
                         </div>
                     </td>` : ''}
                     <td>
                         <div style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px;">
-                            <span>📅</span>
+                            ${window.SsmIcons.calendar(13)}
                             <span>${dateFormatted}</span>
                         </div>
                     </td>
@@ -578,7 +578,7 @@ const AdminsApp = {
         if (listToRender.length === 0) {
             container.innerHTML = `
                 <div class="card" style="grid-column: 1 / -1; padding: 36px 20px; text-align: center; color: var(--text-muted); border: 1.5px dashed var(--border-color); background: var(--bg-card); border-radius: var(--radius-lg);">
-                    <div style="font-size: 32px; margin-bottom: 8px;">💤</div>
+                    <div style="margin-bottom: 10px; color: var(--text-muted); display:flex; justify-content:center;">${window.SsmIcons.moon(28)}</div>
                     <strong style="color: var(--text-dark); font-size: 15px;">Tidak ada sesi administrator online saat ini.</strong>
                     <p style="font-size: 13px; margin: 6px 0 0 0; color: var(--text-muted);">Semua akun admin lainnya sedang offline. Klik tombol "Semua Admin" di atas untuk melihat seluruh status akun.</p>
                 </div>
@@ -592,6 +592,8 @@ const AdminsApp = {
             const isOnline = Boolean(a.is_online);
             const waUrl = this.getWhatsAppUrl(a.no_hp, a.nama, 'admin');
             const adminPass = this.escapeAttr(a.password_plain || 'SinggahSana2026!');
+            const safeAvatar = a.avatar_url ? this.escapeAttr(a.avatar_url) : '';
+            const safeNama = this.escapeAttr(a.nama);
 
             const cardBorder = isOnline 
                 ? 'border: 1.5px solid rgba(16, 185, 129, 0.45); border-top: 3.5px solid #10B981;' 
@@ -604,19 +606,19 @@ const AdminsApp = {
                 <div class="card" style="${cardBorder} ${cardBg} transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
                         <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
-                            <div style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; background: ${isSelf ? 'var(--primary)' : (isOnline ? 'rgba(16, 185, 129, 0.15)' : 'rgba(148, 163, 184, 0.12)')}; color: ${isSelf ? '#fff' : (isOnline ? '#10B981' : 'var(--text-muted)')}; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; border: 1.5px solid ${isSelf ? 'var(--primary-glow)' : (isOnline ? 'rgba(16, 185, 129, 0.4)' : 'var(--border-color)')}; box-shadow: ${isOnline ? '0 0 12px rgba(16, 185, 129, 0.25)' : 'none'};">
-                                ${initial}
+                            <div onclick="Auth.openAdminAvatarModal(${Number(a.id)}, '${safeNama}', '${safeAvatar}')" title="Klik untuk atur foto profil ${safeNama}" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; overflow: hidden; cursor: pointer; background: ${isSelf ? 'var(--primary)' : (isOnline ? 'rgba(16, 185, 129, 0.15)' : 'rgba(148, 163, 184, 0.12)')}; color: ${isSelf ? '#fff' : (isOnline ? '#10B981' : 'var(--text-muted)')}; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; border: 1.5px solid ${isSelf ? 'var(--primary-glow)' : (isOnline ? 'rgba(16, 185, 129, 0.4)' : 'var(--border-color)')}; box-shadow: ${isOnline ? '0 0 12px rgba(16, 185, 129, 0.25)' : 'none'};">
+                                ${safeAvatar ? `<img src="${safeAvatar}" alt="${safeNama}" style="width:100%;height:100%;object-fit:cover;display:block;">` : initial}
                             </div>
                             <div style="min-width: 0; flex: 1;">
                                 <div style="font-size: 15px; font-weight: 700; color: var(--text-dark); display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
-                                    <span>${this.escapeAttr(a.nama)}</span>
-                                    ${isSelf ? '<span class="badge badge-lunas" style="font-size: 10px; padding: 2px 7px;">⭐ Sesi Anda</span>' : ''}
+                                    <span>${safeNama}</span>
+                                    ${isSelf ? `<span class="badge badge-lunas" style="font-size: 10px; padding: 2px 7px; display:inline-flex; align-items:center; gap:4px;">${window.SsmIcons.check(10)} Sesi Anda</span>` : ''}
                                 </div>
                                 <div style="font-size: 12px; color: var(--text-muted); font-family: monospace; word-break: break-all;">${this.escapeAttr(a.email)}</div>
                             </div>
                         </div>
-                        <span class="badge ${isOnline ? 'badge-lunas' : 'badge-belum'}" style="font-size: 10.5px; padding: 4px 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;">
-                            ${isOnline ? '<span class="system-pulse" style="width: 6px; height: 6px;"></span> ONLINE' : '⚪ OFFLINE'}
+                        <span class="badge ${isOnline ? 'badge-lunas' : 'badge-belum'}" style="font-size: 10.5px; padding: 4px 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;">
+                            ${isOnline ? '<span class="system-pulse" style="width: 6px; height: 6px;"></span> ONLINE' : `${window.SsmIcons.dot('#94A3B8', 6)} OFFLINE`}
                         </span>
                     </div>
 
@@ -637,13 +639,13 @@ const AdminsApp = {
                             <span style="color: var(--text-muted);">Kata Sandi:</span>
                             <span style="display: inline-flex; align-items: center; gap: 6px; font-family: monospace; font-weight: 700; color: var(--text-dark); background: var(--bg-hover); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-color);">
                                 <span id="pass_card_${a.id}" data-real-pass="${adminPass}" data-masked="true" style="letter-spacing: 1.5px; font-size: 12px;">••••••••</span>
-                                <button type="button" onclick="AdminsApp.togglePasswordCell('pass_card_${a.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 12px; line-height: 1;">👁️</button>
-                                <button type="button" onclick="AdminsApp.copyPasswordCell('pass_card_${a.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 12px; line-height: 1;">📋</button>
+                                <button type="button" onclick="AdminsApp.togglePasswordCell('pass_card_${a.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; color: var(--text-muted); display:inline-flex; align-items:center;">${window.SsmIcons.eye(12)}</button>
+                                <button type="button" onclick="AdminsApp.copyPasswordCell('pass_card_${a.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; color: var(--text-muted); display:inline-flex; align-items:center;">${window.SsmIcons.copy(12)}</button>
                             </span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                             <span style="color: var(--text-muted);">Status Aktivitas:</span>
-                            <span>${isOnline ? '<strong style="color: #10B981;">🟢 Membuka panel kontrol</strong>' : `<span style="color: var(--text-muted);">⚪ Tidak aktif (${this.formatTimeAgo(a.seconds_ago, a.last_active)})</span>`}</span>
+                            <span>${isOnline ? `<strong style="color: #10B981; display:inline-flex; align-items:center; gap:5px;">${window.SsmIcons.dot('#10B981', 7)} Membuka panel kontrol</strong>` : `<span style="color: var(--text-muted); display:inline-flex; align-items:center; gap:5px;">${window.SsmIcons.dot('#94A3B8', 7)} Tidak aktif (${this.formatTimeAgo(a.seconds_ago, a.last_active)})</span>`}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                             <span style="color: var(--text-muted);">Terakhir Login:</span>
@@ -653,15 +655,18 @@ const AdminsApp = {
 
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <button type="button" onclick="Auth.openAdminAvatarModal(${Number(a.id)}, '${safeNama}', '${safeAvatar}')" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 11.5px; cursor: pointer; display:inline-flex; align-items:center; gap:5px;" title="Upload atau ubah foto profil admin">
+                                ${window.SsmIcons.camera(12)} <span>Foto</span>
+                            </button>
                             ${waUrl ? `
-                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" title="Chat WhatsApp Admin ${this.escapeAttr(a.nama)}">
+                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" title="Chat WhatsApp Admin ${safeNama}">
                                     <svg class="wa-icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
                                     <span>WA</span>
                                 </a>
                             ` : ''}
                             ${!isSelf ? `
-                                <button type="button" onclick="AdminsApp.deleteAdmin(${a.id}, '${this.escapeAttr(a.nama)}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.35); padding: 4px 10px; font-size: 11.5px; cursor: pointer;" title="Hapus Akun Admin">
-                                    🗑️ Hapus
+                                <button type="button" onclick="AdminsApp.deleteAdmin(${a.id}, '${safeNama}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.35); padding: 4px 10px; font-size: 11.5px; cursor: pointer; display:inline-flex; align-items:center; gap:4px;" title="Hapus Akun Admin">
+                                    ${window.SsmIcons.trash(12)} <span>Hapus</span>
                                 </button>
                             ` : ''}
                         </div>
@@ -670,12 +675,12 @@ const AdminsApp = {
                             ${isSelf ? `
                                 <span style="font-size: 11.5px; color: var(--text-muted); align-self: center;">Sesi login aktif di browser ini</span>
                             ` : (isOnline ? `
-                                <button type="button" onclick="AdminsApp.revokeSession('${a.session_id || ''}', ${a.id}, '${this.escapeAttr(a.nama)}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.45); font-weight: 700; font-size: 11.5px; padding: 5px 12px; cursor: pointer;" title="Paksa logout admin ini sekarang">
-                                    🔴 Akhiri / Cabut Sesi
+                                <button type="button" onclick="AdminsApp.revokeSession('${a.session_id || ''}', ${a.id}, '${safeNama}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.45); font-weight: 700; font-size: 11.5px; padding: 5px 12px; cursor: pointer; display:inline-flex; align-items:center; gap:5px;" title="Paksa logout admin ini sekarang">
+                                    ${window.SsmIcons.power(12)} <span>Akhiri / Cabut Sesi</span>
                                 </button>
                             ` : `
-                                <span style="font-size: 11.5px; color: var(--text-muted); background: var(--bg-hover); padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 5px;">
-                                    ⚪ Tidak Ada Sesi Aktif
+                                <span style="font-size: 11.5px; color: var(--text-muted); background: var(--bg-hover); padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 6px;">
+                                    ${window.SsmIcons.dot('#94A3B8', 6)} Tidak Ada Sesi Aktif
                                 </span>
                             `)}
                         </div>
@@ -703,8 +708,8 @@ const AdminsApp = {
                     <td style="font-family: monospace; font-weight: 700; color: var(--text-light); text-align: center;">#${idx + 1}</td>
                     <td>
                         <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 38px; height: 38px; border-radius: 50%; background: ${isSelf ? 'var(--primary)' : 'var(--primary-soft)'}; color: ${isSelf ? '#ffffff' : 'var(--primary)'}; border: 1.5px solid ${isSelf ? 'var(--primary)' : 'var(--primary-soft)'}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0;">
-                                ${initial}
+                            <div onclick="Auth.openAdminAvatarModal(${Number(a.id)}, '${this.escapeAttr(a.nama)}', '${a.avatar_url ? this.escapeAttr(a.avatar_url) : ''}')" title="Atur foto profil ${this.escapeAttr(a.nama)}" style="width: 38px; height: 38px; border-radius: 50%; overflow: hidden; cursor: pointer; background: ${isSelf ? 'var(--primary)' : 'var(--primary-soft)'}; color: ${isSelf ? '#ffffff' : 'var(--primary)'}; border: 1.5px solid ${isSelf ? 'var(--primary)' : 'var(--primary-soft)'}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0;">
+                                ${a.avatar_url ? `<img src="${this.escapeAttr(a.avatar_url)}" alt="${this.escapeAttr(a.nama)}" style="width:100%;height:100%;object-fit:cover;display:block;">` : initial}
                             </div>
                             <div>
                                 <div style="font-weight: 700; font-size: 14px; color: var(--text-dark); display: flex; align-items: center; gap: 6px;">
@@ -716,27 +721,27 @@ const AdminsApp = {
                         </div>
                     </td>
                     <td>
-                        <span class="badge" style="background: var(--primary-soft); color: var(--primary); font-weight: 700; border: 1px solid var(--primary-soft); font-size: 11.5px; padding: 4px 10px;">
-                            🛡️ ${a.admin_role || 'Super Admin'}
+                        <span class="badge" style="background: var(--primary-soft); color: var(--primary); font-weight: 700; border: 1px solid var(--primary-soft); font-size: 11.5px; padding: 4px 10px; display:inline-flex; align-items:center; gap:5px;">
+                            ${window.SsmIcons.shield(12)} ${a.admin_role || 'Super Admin'}
                         </span>
                     </td>
                     <td>
                         <div style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-subtle); padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border-color); font-family: monospace; font-size: 12.5px;">
                             <span id="pass_admin_${a.id}" data-real-pass="${adminPass}" data-masked="true" style="color: var(--text-dark); letter-spacing: 1.5px; font-weight: 700;">••••••••</span>
-                            <button type="button" onclick="AdminsApp.togglePasswordCell('pass_admin_${a.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
-                                👁️
+                            <button type="button" onclick="AdminsApp.togglePasswordCell('pass_admin_${a.id}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); display:inline-flex; align-items:center;">
+                                ${window.SsmIcons.eye(13)}
                             </button>
-                            <button type="button" onclick="AdminsApp.copyPasswordCell('pass_admin_${a.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); font-size: 13px; line-height: 1;">
-                                📋
+                            <button type="button" onclick="AdminsApp.copyPasswordCell('pass_admin_${a.id}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); display:inline-flex; align-items:center;">
+                                ${window.SsmIcons.copy(13)}
                             </button>
                         </div>
                     </td>
                     <td>
                         <div style="display: flex; flex-direction: column; gap: 3px; align-items: flex-start;">
-                            <span class="badge ${isOnline ? 'badge-lunas' : 'badge-belum'}" style="font-size: 11px; padding: 4px 10px; font-weight: 700;">
-                                ${isOnline ? '🟢 Online' : '⚪ Offline'}
+                            <span class="badge ${isOnline ? 'badge-lunas' : 'badge-belum'}" style="font-size: 11px; padding: 4px 10px; font-weight: 700; display:inline-flex; align-items:center; gap:5px;">
+                                ${isOnline ? `${window.SsmIcons.dot('#10B981', 7)} Online` : `${window.SsmIcons.dot('#94A3B8', 7)} Offline`}
                             </span>
-                            <span style="font-size: 11px; color: var(--text-muted);">${a.seconds_ago < 999999 ? `${this.escapeAttr(a.device_info || '')} • ${this.formatTimeAgo(a.seconds_ago, a.last_active)}` : 'Belum pernah login'}</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">${a.seconds_ago < 999999 ? `${this.escapeAttr(a.device_info || '')} &bull; ${this.formatTimeAgo(a.seconds_ago, a.last_active)}` : 'Belum pernah login'}</span>
                         </div>
                     </td>
                     <td>
@@ -755,8 +760,8 @@ const AdminsApp = {
                                 </a>
                             ` : ''}
                             ${!isSelf ? `
-                                <button onclick="AdminsApp.deleteAdmin(${a.id}, '${a.nama}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.35); padding: 4px 10px;" title="Hapus Akun Admin">
-                                    🗑️ Hapus
+                                <button onclick="AdminsApp.deleteAdmin(${a.id}, '${this.escapeAttr(a.nama)}')" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.35); padding: 4px 10px; display:inline-flex; align-items:center; gap:4px;" title="Hapus Akun Admin">
+                                    ${window.SsmIcons.trash(12)} <span>Hapus</span>
                                 </button>
                             ` : '<span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">(Akun Login)</span>'}
                         </div>
@@ -833,11 +838,11 @@ const AdminsApp = {
             const result = await res.json();
             if (result.status === 'success') {
                 if (window.SsmCache) { SsmCache.remove('admins_list'); SsmCache.remove('users_list_payload'); }
-                alert(`✅ ${result.message}`);
+                alert(result.message);
                 this.closeCreateModal();
                 await Promise.all([this.loadAdmins(), this.loadUsers()]);
             } else {
-                alert(`⚠️ Gagal membuat akun: ${result.message || 'Kesalahan server'}`);
+                alert(`Gagal membuat akun: ${result.message || 'Kesalahan server'}`);
             }
         } catch (e) {
             console.error('Error submitCreateAdmin:', e);
@@ -845,7 +850,7 @@ const AdminsApp = {
         } finally {
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.textContent = origText || '💾 Buat Akun Admin';
+                submitBtn.textContent = origText || 'Buat Akun Admin';
             }
         }
     },
@@ -915,7 +920,7 @@ const AdminsApp = {
             const result = await res.json();
             if (result.status === 'success') {
                 if (window.SsmCache) { SsmCache.remove('admins_list'); SsmCache.remove('users_list_payload'); }
-                alert(`✅ ${result.message}`);
+                alert(result.message);
                 await this.loadAdmins();
             } else {
                 alert(result.message || 'Gagal menghapus admin.');

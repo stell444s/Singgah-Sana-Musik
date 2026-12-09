@@ -412,6 +412,7 @@ const db = {
       admins = memoryDB.users.filter(u => u.role === 'admin');
     }
 
+    const avatarMap = await this.getAdminAvatarMap();
     const sessions = this.getAdminSessions();
     const nowMs = Date.now();
 
@@ -446,6 +447,7 @@ const db = {
         no_hp: a.no_hp || '',
         role: a.role,
         admin_role: a.id === 1 ? 'Super Admin' : (a.admin_role || 'Admin Operasional'),
+        avatar_url: avatarMap[Number(a.id)] || '',
         created_at: a.created_at,
         is_online: isOnline,
         last_active: lastActive,
@@ -455,6 +457,107 @@ const db = {
         device_info: deviceInfo
       };
     });
+  },
+
+  async ensureAvatarBucket() {
+    if (!isCloud || !supabase) return false;
+    try {
+      const { data: buckets } = await supabase.storage.listBuckets();
+      if (Array.isArray(buckets) && buckets.some(b => b.name === 'avatars')) return true;
+      await supabase.storage.createBucket('avatars', { public: true });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async getAdminAvatarMap() {
+    const map = {};
+    if (isCloud && supabase) {
+      try {
+        const { data, error } = await supabase.storage.from('avatars').list('', { limit: 200 });
+        if (!error && Array.isArray(data)) {
+          data.forEach(item => {
+            const m = String(item.name || '').match(/^admin_(\d+)\.(jpg|jpeg|png|gif|webp)$/i);
+            if (!m) return;
+            const uid = Number(m[1]);
+            const { data: pub } = supabase.storage.from('avatars').getPublicUrl(item.name);
+            if (pub && pub.publicUrl) {
+              const ver = item.updated_at ? new Date(item.updated_at).getTime() : Date.now();
+              map[uid] = `${pub.publicUrl}?v=${ver}`;
+            }
+          });
+        }
+      } catch (e) {}
+    } else {
+      memoryDB.users.forEach(u => {
+        if (u.avatar_url) map[Number(u.id)] = u.avatar_url;
+      });
+    }
+    return map;
+  },
+
+  async getUserAvatarUrl(userId) {
+    if (!userId) return '';
+    const map = await this.getAdminAvatarMap();
+    return map[Number(userId)] || '';
+  },
+
+  async uploadUserAvatar(userId, buffer, detectedExt) {
+    const uid = Number(userId);
+    const ext = detectedExt === 'jpeg' ? 'jpg' : detectedExt;
+    const mimeType = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+
+    if (isCloud && supabase) {
+      await this.ensureAvatarBucket();
+      try {
+        const { data: existing } = await supabase.storage.from('avatars').list('', { limit: 200 });
+        if (Array.isArray(existing)) {
+          const toDelete = existing
+            .map(f => f.name)
+            .filter(name => new RegExp(`^admin_${uid}\\.`, 'i').test(name));
+          if (toDelete.length > 0) {
+            await supabase.storage.from('avatars').remove(toDelete);
+          }
+        }
+      } catch (e) {}
+
+      const fileName = `admin_${uid}.${ext}`;
+      const { error } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, buffer, { contentType: mimeType, upsert: true, cacheControl: '3600' });
+      if (error) {
+        throw new Error('Gagal mengunggah foto profil: ' + error.message);
+      }
+      const { data: pub } = supabase.storage.from('avatars').getPublicUrl(fileName);
+      return `${pub.publicUrl}?v=${Date.now()}`;
+    }
+
+    const dataUri = `data:${mimeType};base64,${buffer.toString('base64')}`;
+    const u = memoryDB.users.find(x => Number(x.id) === uid);
+    if (u) u.avatar_url = dataUri;
+    return dataUri;
+  },
+
+  async removeUserAvatar(userId) {
+    const uid = Number(userId);
+    if (isCloud && supabase) {
+      try {
+        const { data: existing } = await supabase.storage.from('avatars').list('', { limit: 200 });
+        if (Array.isArray(existing)) {
+          const toDelete = existing
+            .map(f => f.name)
+            .filter(name => new RegExp(`^admin_${uid}\\.`, 'i').test(name));
+          if (toDelete.length > 0) {
+            await supabase.storage.from('avatars').remove(toDelete);
+          }
+        }
+      } catch (e) {}
+      return true;
+    }
+    const u = memoryDB.users.find(x => Number(x.id) === uid);
+    if (u) u.avatar_url = '';
+    return true;
   },
 
   async getAllUsers() {

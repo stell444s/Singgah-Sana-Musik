@@ -67,6 +67,7 @@ async function handleLogin(req, res) {
     const adminRole = (user.id === 1 || user.email === 'admin@singgahsana.com' || user.admin_role === 'Super Admin')
       ? 'Super Admin'
       : (user.admin_role || 'Admin Operasional');
+    const avatarUrl = await db.getUserAvatarUrl(user.id);
     const token = generateToken({ ...user, admin_role: adminRole });
     const safeUser = {
       id: user.id,
@@ -74,6 +75,7 @@ async function handleLogin(req, res) {
       email: user.email,
       role: user.role,
       admin_role: user.role === 'admin' ? adminRole : undefined,
+      avatar_url: avatarUrl || '',
       no_hp: user.no_hp || ''
     };
 
@@ -180,6 +182,7 @@ async function handleCheck(req, res) {
   const adminRole = (decoded.id === 1 || decoded.email === 'admin@singgahsana.com' || decoded.admin_role === 'Super Admin')
     ? 'Super Admin'
     : (decoded.admin_role || 'Admin Operasional');
+  const avatarUrl = await db.getUserAvatarUrl(decoded.id);
   return res.json({
     status: 'success',
     logged_in: true,
@@ -189,6 +192,7 @@ async function handleCheck(req, res) {
       email: decoded.email,
       role: decoded.role,
       admin_role: decoded.role === 'admin' ? adminRole : undefined,
+      avatar_url: avatarUrl || '',
       no_hp: decoded.no_hp || ''
     }
   });
@@ -440,6 +444,88 @@ async function handleListUsers(req, res) {
   }
 }
 
+function detectRasterImageExt(buffer) {
+  if (!buffer || buffer.length < 4) return false;
+  if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) return 'jpg';
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47) return 'png';
+  if (buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x38) return 'gif';
+  if (buffer.length >= 12 && buffer.slice(0, 4).toString('ascii') === 'RIFF' && buffer.slice(8, 12).toString('ascii') === 'WEBP') return 'webp';
+  return false;
+}
+
+// Handler: Upload Foto Profil Admin / User (Setiap Admin Bisa Mengatur Fotonya Sendiri)
+async function handleUploadAvatar(req, res) {
+  try {
+    const verified = await verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized: Sesi login tidak valid.' });
+    const { decoded } = verified;
+
+    const requestedId = req.body && req.body.user_id ? Number(req.body.user_id) : Number(decoded.id);
+    const targetId = Number.isFinite(requestedId) && requestedId > 0 ? requestedId : Number(decoded.id);
+    if (targetId !== Number(decoded.id) && !isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Anda hanya dapat mengubah foto profil akun sendiri.' });
+    }
+
+    let imgBuffer = null;
+    if (req.files && Array.isArray(req.files) && req.files.length > 0) {
+      const f = req.files.find(x => x.fieldname === 'avatar' || x.fieldname === 'foto' || (x.mimetype && x.mimetype.startsWith('image/'))) || req.files[0];
+      if (f && f.buffer) imgBuffer = f.buffer;
+    } else if (req.body && typeof req.body.avatar_data === 'string') {
+      const match = req.body.avatar_data.match(/^data:image\/(?:jpeg|jpg|png|gif|webp);base64,([A-Za-z0-9+/=]+)$/i);
+      if (match) {
+        imgBuffer = Buffer.from(match[1], 'base64');
+      }
+    }
+
+    if (!imgBuffer || imgBuffer.length === 0) {
+      return res.status(400).json({ status: 'error', message: 'File foto tidak ditemukan. Pilih gambar JPG, PNG, atau WEBP.' });
+    }
+    if (imgBuffer.length > 900 * 1024) {
+      return res.status(400).json({ status: 'error', message: 'Ukuran foto terlalu besar (maksimal 900 KB setelah kompresi).' });
+    }
+
+    const ext = detectRasterImageExt(imgBuffer);
+    if (!ext) {
+      return res.status(400).json({ status: 'error', message: 'Format foto tidak valid! Gunakan JPG, PNG, GIF, atau WEBP asli.' });
+    }
+
+    const avatarUrl = await db.uploadUserAvatar(targetId, imgBuffer, ext);
+    return res.json({
+      status: 'success',
+      avatar_url: avatarUrl,
+      user_id: targetId,
+      message: 'Foto profil berhasil diperbarui!'
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Handler: Hapus Foto Profil Admin
+async function handleDeleteAvatar(req, res) {
+  try {
+    const verified = await verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+    const { decoded } = verified;
+
+    const requestedId = (req.body && req.body.user_id) || req.query.user_id;
+    const targetId = requestedId ? Number(requestedId) : Number(decoded.id);
+    if (targetId !== Number(decoded.id) && !isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Anda hanya dapat menghapus foto profil akun sendiri.' });
+    }
+
+    await db.removeUserAvatar(targetId);
+    return res.json({
+      status: 'success',
+      avatar_url: '',
+      user_id: targetId,
+      message: 'Foto profil berhasil dihapus.'
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
 // Router dispatcher (Mendukung path langsung & query param ?action=...)
 router.all('/', (req, res) => {
   const action = req.query.action || req.body.action || 'check';
@@ -452,6 +538,8 @@ router.all('/', (req, res) => {
   if (action === 'create_admin') return handleCreateAdmin(req, res);
   if (action === 'delete_admin') return handleDeleteAdmin(req, res);
   if (action === 'revoke_session') return handleRevokeSession(req, res);
+  if (action === 'upload_avatar') return handleUploadAvatar(req, res);
+  if (action === 'delete_avatar') return handleDeleteAvatar(req, res);
   if (action === 'users') return handleListUsers(req, res);
   return handleCheck(req, res);
 });
@@ -475,6 +563,8 @@ router.post('/admins', handleCreateAdmin);
 router.post('/admins/create', handleCreateAdmin);
 router.post('/admins/delete', handleDeleteAdmin);
 router.post('/admins/revoke', handleRevokeSession);
+router.post('/avatar', handleUploadAvatar);
+router.post('/avatar/delete', handleDeleteAvatar);
 router.get('/users', handleListUsers);
 
 module.exports = router;
