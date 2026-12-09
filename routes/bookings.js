@@ -36,14 +36,19 @@ async function handleList(req, res) {
       const allMatched = await db.getBookings({ status: 'all', search, date: '' });
       const exactOrSafe = allMatched.map(b => ({
         invoice_code: b.invoice_code,
+        customer_name: b.customer_name || '',
         item_name: b.item_name,
         booking_date: b.booking_date,
         start_time: b.start_time,
         end_time: b.end_time,
         duration_hours: b.duration_hours,
+        extra_items: b.extra_items || '',
+        extra_fee: b.extra_fee || 0,
         total_price: b.total_price,
+        payment_method: b.payment_method || 'QRIS',
         payment_status: b.payment_status,
-        booking_status: b.booking_status
+        booking_status: b.booking_status,
+        notes: b.notes || ''
       }));
       return res.json({
         status: 'success',
@@ -186,20 +191,27 @@ async function handleCreate(req, res) {
       ? `${Math.floor(durH / 24)} Hari` + (durH % 24 > 0 ? ` ${durH % 24} Jam` : ` (${durH} Jam)`)
       : `${durH} Jam`;
 
+    const protoHeader = (req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const hostHeader = req.headers['x-forwarded-host'] || req.get('host') || 'singgah-sana-musik.vercel.app';
+    const receiptPublicUrl = `${protoHeader}://${hostHeader}/struk.html?code=${encodeURIComponent(newBooking.invoice_code)}`;
+
     const waText = encodeURIComponent(
-      `*KONFIRMASI BOOKING STUDIO - SINGGAH SANA MUSIK*\n` +
+      `*KONFIRMASI BOOKING - SINGGAH SANA MUSIK*\n` +
       `--------------------------------------\n` +
-      `📄 No. Invoice : ${newBooking.invoice_code}\n` +
-      `👤 Nama Penyewa : ${newBooking.customer_name}\n` +
-      `📱 WhatsApp : ${newBooking.customer_phone}\n` +
-      `🎸 Studio / Alat: ${newBooking.item_name}\n` +
-      `📅 Tanggal : ${newBooking.booking_date}\n` +
-      `🕒 Durasi & Jam : ${newBooking.start_time} - ${newBooking.end_time} WIB (${durationText})\n` +
-      (newBooking.extra_items ? `➕ Tambahan : ${newBooking.extra_items}\n` : '') +
-      `💰 Total Biaya : Rp ${parseFloat(newBooking.total_price || 0).toLocaleString('id-ID')}\n` +
-      `💳 Pembayaran : ${newBooking.payment_method} (${newBooking.payment_status})\n` +
+      `- No. Invoice : ${newBooking.invoice_code}\n` +
+      `- Nama Penyewa : ${newBooking.customer_name}\n` +
+      `- WhatsApp : ${newBooking.customer_phone}\n` +
+      `- Studio / Alat : ${newBooking.item_name}\n` +
+      `- Tanggal : ${newBooking.booking_date}\n` +
+      `- Durasi & Jam : ${newBooking.start_time} - ${newBooking.end_time} WIB (${durationText})\n` +
+      (newBooking.extra_items ? `- Tambahan : ${newBooking.extra_items}\n` : '') +
+      (newBooking.notes ? `- Catatan : ${newBooking.notes}\n` : '') +
+      `- Total Biaya : Rp ${parseFloat(newBooking.total_price || 0).toLocaleString('id-ID')}\n` +
+      `- Pembayaran : ${newBooking.payment_method} (${newBooking.payment_status})\n` +
       `--------------------------------------\n` +
-      `Halo Admin, saya telah melakukan pemesanan sewa / peminjaman studio musik. Mohon konfirmasinya. Terima kasih!`
+      `Link Struk Nota & Unduh PDF:\n` +
+      `${receiptPublicUrl}\n\n` +
+      `Halo Admin, saya telah melakukan pemesanan studio/alat musik. Mohon konfirmasinya (file PDF struk juga terlampir / dapat diunduh dari tautan di atas). Terima kasih!`
     );
     const wa_url = `https://wa.me/6281226759891?text=${waText}`;
 

@@ -721,20 +721,28 @@ const App = {
         const durText = durH >= 24
             ? `${Math.floor(durH / 24)} Hari` + (durH % 24 > 0 ? ` ${durH % 24} Jam` : ` (${durH} Jam)`)
             : `${durH} Jam`;
+        const invCode = b.invoice_code || '-';
+        const origin = (typeof window !== 'undefined' && window.location && window.location.origin && !window.location.origin.startsWith('file'))
+            ? window.location.origin
+            : 'https://singgah-sana-musik.vercel.app';
+        const receiptLink = `${origin}/struk.html?code=${encodeURIComponent(invCode)}`;
         const waText = encodeURIComponent(
-            `*KONFIRMASI BOOKING STUDIO - SINGGAH SANA MUSIK*\n` +
+            `*KONFIRMASI BOOKING - SINGGAH SANA MUSIK*\n` +
             `--------------------------------------\n` +
-            `No. Invoice : ${b.invoice_code || '-'}\n` +
-            `Nama Penyewa : ${b.customer_name || 'Pelanggan'}\n` +
-            (b.customer_phone ? `WhatsApp : ${b.customer_phone}\n` : '') +
-            `Studio / Alat : ${b.item_name || 'Studio Musik'}\n` +
-            `Tanggal : ${b.booking_date || '-'}\n` +
-            `Durasi & Jam : ${b.start_time || '-'} - ${b.end_time || '-'} WIB (${durText})\n` +
-            (b.extra_items ? `Tambahan : ${b.extra_items}\n` : '') +
-            `Total Biaya : ${this.formatRupiah(b.total_price)}\n` +
-            `Pembayaran : ${b.payment_method || 'QRIS'} (${b.payment_status || '-'})\n` +
+            `- No. Invoice : ${invCode}\n` +
+            `- Nama Penyewa : ${b.customer_name || 'Pelanggan'}\n` +
+            (b.customer_phone ? `- WhatsApp : ${b.customer_phone}\n` : '') +
+            `- Studio / Alat : ${b.item_name || 'Studio Musik'}\n` +
+            `- Tanggal : ${b.booking_date || '-'}\n` +
+            `- Durasi & Jam : ${b.start_time || '-'} - ${b.end_time || '-'} WIB (${durText})\n` +
+            (b.extra_items ? `- Tambahan : ${b.extra_items}\n` : '') +
+            (b.notes ? `- Catatan : ${b.notes}\n` : '') +
+            `- Total Biaya : ${this.formatRupiah(b.total_price)}\n` +
+            `- Pembayaran : ${b.payment_method || 'QRIS'} (${b.payment_status || '-'})\n` +
             `--------------------------------------\n` +
-            `Halo Admin, saya telah melakukan pemesanan sewa / peminjaman studio musik. Mohon konfirmasinya. Terima kasih!`
+            `Link Struk Nota & Unduh PDF:\n` +
+            `${receiptLink}\n\n` +
+            `Halo Admin, saya telah melakukan pemesanan studio/alat musik. Mohon konfirmasinya (file PDF struk juga terlampir / dapat diunduh dari tautan di atas). Terima kasih!`
         );
         return `https://wa.me/6281226759891?text=${waText}`;
     },
@@ -748,6 +756,7 @@ const App = {
 
         this._currentReceiptBooking = bookingObj || {};
         const finalWaUrl = waUrl || this.buildBookingWaUrl(bookingObj);
+        this._currentReceiptWaUrl = finalWaUrl;
 
         if (window.renderThermalReceiptHtml) {
             sheet.innerHTML = window.renderThermalReceiptHtml(bookingObj || {});
@@ -766,8 +775,11 @@ const App = {
 
         if (noticeEl) {
             if (autoSendWa && finalWaUrl) {
+                const fileName = typeof window.downloadBookingReceiptPdf === 'function'
+                    ? window.downloadBookingReceiptPdf(this._currentReceiptBooking)
+                    : 'Struk_Booking.pdf';
                 noticeEl.style.display = 'block';
-                noticeEl.innerHTML = '<strong>Pesanan berhasil disimpan!</strong> Mengarahkan otomatis ke WhatsApp untuk konfirmasi pesanan (klik <strong>Unduh Struk (.PNG)</strong> jika ingin menyimpan gambar struk, atau klik <strong>Kirim WhatsApp</strong> jika popup diblokir browser).';
+                noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> File PDF nota (<code>${window.escapeHtml ? window.escapeHtml(fileName) : fileName}</code>) otomatis diunduh dan pesan WhatsApp (beserta tautan unduh PDF) sedang dibuka. Lampirkan file PDF tersebut di chat WA jika diinginkan.`;
                 setTimeout(() => {
                     try {
                         window.open(finalWaUrl, '_blank', 'noopener,noreferrer');
@@ -784,6 +796,21 @@ const App = {
     downloadCurrentReceipt() {
         if (!this._currentReceiptBooking || typeof window.downloadBookingReceiptPng !== 'function') return;
         window.downloadBookingReceiptPng(this._currentReceiptBooking);
+    },
+
+    downloadCurrentReceiptPdf() {
+        if (!this._currentReceiptBooking || typeof window.downloadBookingReceiptPdf !== 'function') return;
+        window.downloadBookingReceiptPdf(this._currentReceiptBooking);
+    },
+
+    async shareCurrentReceiptToWa() {
+        if (!this._currentReceiptBooking) return;
+        const waUrl = this._currentReceiptWaUrl || this.buildBookingWaUrl(this._currentReceiptBooking);
+        if (typeof window.shareBookingReceiptPdf === 'function') {
+            await window.shareBookingReceiptPdf(this._currentReceiptBooking, waUrl);
+        } else if (waUrl) {
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+        }
     },
 
     closeBookingInvoiceModal() {

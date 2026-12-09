@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Struk Nota Booking - Singgah Sana Musik</title>
+    <meta name="description" content="Struk resmi pemesanan studio musik & rental alat Singgah Sana Musik. Unduh nota dalam format PDF atau PNG.">
+
+    <script src="js/theme.js?v=20261217"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=20261217">
+
+    <style>
+        body {
+            min-height: 100vh;
+            background: var(--bg-body);
+            margin: 0;
+            padding: 24px 16px 48px;
+        }
+        .struk-page-shell {
+            max-width: 680px;
+            margin: 0 auto;
+        }
+        .struk-topbar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 18px;
+        }
+        .struk-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .struk-viewer-card {
+            background: #B8D4E8;
+            border-radius: 18px;
+            padding: 28px 16px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 360px;
+        }
+        .struk-empty-box {
+            background: #FFFFFF;
+            color: #0F172A;
+            border-radius: 14px;
+            padding: 28px 24px;
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        }
+        .struk-search-form {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .struk-search-form input {
+            flex: 1;
+            min-width: 190px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #CBD5E1;
+            font-size: 13px;
+            color: #0F172A;
+            background: #F8FAFC;
+        }
+        .struk-helper-note {
+            margin-top: 14px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            color: var(--text-muted);
+            text-align: center;
+        }
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .struk-viewer-card {
+                background: transparent !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            .thermal-receipt-paper {
+                box-shadow: none !important;
+                border: 1px solid #CBD5E1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="struk-page-shell">
+        <div class="struk-topbar no-print">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <a href="index.html" style="width: 36px; height: 36px; background: #E8226C; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; text-decoration: none; font-weight: 800; font-size: 14px;">SSM</a>
+                <div>
+                    <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">Struk Nota Pemesanan</div>
+                    <div id="strukCodeLabel" style="font-size: 12px; color: var(--text-muted); font-family: monospace;">Singgah Sana Musik</div>
+                </div>
+            </div>
+
+            <div class="struk-actions">
+                <button id="btnDownloadPdf" type="button" onclick="StrukPage.downloadPdf()" disabled class="btn btn-sm" style="background: #E8226C !important; color: #FFFFFF !important; box-shadow: none;">
+                    Unduh PDF (.pdf)
+                </button>
+                <button id="btnDownloadPng" type="button" onclick="StrukPage.downloadPng()" disabled class="btn btn-sm" style="background: #1E293B !important; color: #FFFFFF !important; box-shadow: none;">
+                    Unduh Gambar (.png)
+                </button>
+                <button id="btnShareWa" type="button" onclick="StrukPage.shareToWa()" disabled class="btn btn-sm btn-wa" style="box-shadow: none;">
+                    Kirim File PDF ke WA
+                </button>
+                <a href="index.html" class="btn btn-sm" style="background: var(--bg-soft) !important; color: var(--text-main) !important; border: 1px solid var(--border); box-shadow: none;">
+                    Beranda
+                </a>
+            </div>
+        </div>
+
+        <div class="struk-viewer-card">
+            <div id="strukContentWrap" class="thermal-receipt-wrap">
+                <div class="struk-empty-box">
+                    <div style="font-size: 15px; font-weight: 800; margin-bottom: 6px;">Memuat Struk Pemesanan...</div>
+                    <div style="font-size: 13px; color: #64748B;">Mengambil data resmi dari sistem booking Singgah Sana Musik.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="struk-helper-note no-print">
+            Gunakan tombol <strong>Unduh PDF (.pdf)</strong> untuk menyimpan nota dalam format PDF resmi yang siap dilampirkan di chat WhatsApp, atau klik <strong>Kirim File PDF ke WA</strong> dari perangkat mobile.
+        </div>
+    </div>
+
+    <script src="js/auth.js?v=20261217"></script>
+    <script>
+        const StrukPage = {
+            booking: null,
+
+            async init() {
+                const params = new URLSearchParams(window.location.search);
+                const code = (params.get('code') || '').trim();
+                const autoDl = params.get('dl') || '';
+
+                if (!code || code.length < 6) {
+                    this.renderLookupPrompt('Masukkan kode invoice untuk melihat atau mengunduh struk PDF pemesanan.');
+                    return;
+                }
+
+                document.getElementById('strukCodeLabel').textContent = code;
+                await this.loadByCode(code, autoDl);
+            },
+
+            async loadByCode(code, autoDl = '') {
+                const wrap = document.getElementById('strukContentWrap');
+                try {
+                    const res = await fetch(window.resolveApi(`api/bookings.php?action=list&search=${encodeURIComponent(code)}`));
+                    const json = await res.json();
+                    const rows = Array.isArray(json) ? json : (Array.isArray(json && json.data) ? json.data : []);
+                    if (!rows.length) {
+                        this.renderLookupPrompt(`Kode invoice "${window.escapeHtml(code)}" tidak ditemukan di sistem.`);
+                        return;
+                    }
+
+                    const exact = rows.find(r => String(r.invoice_code || '').toUpperCase() === code.toUpperCase()) || rows[0];
+                    this.booking = exact;
+                    wrap.innerHTML = window.renderThermalReceiptHtml(exact);
+
+                    ['btnDownloadPdf', 'btnDownloadPng', 'btnShareWa'].forEach(id => {
+                        const btn = document.getElementById(id);
+                        if (btn) btn.disabled = false;
+                    });
+
+                    document.title = `Struk ${exact.invoice_code} - Singgah Sana Musik`;
+                    document.getElementById('strukCodeLabel').textContent = `${exact.invoice_code} (${exact.payment_status || 'Belum Bayar'})`;
+
+                    if (autoDl === 'pdf') {
+                        setTimeout(() => this.downloadPdf(), 350);
+                    }
+                } catch (err) {
+                    this.renderLookupPrompt('Gagal memuat data struk dari server. Silakan muat ulang halaman.');
+                }
+            },
+
+            renderLookupPrompt(message) {
+                const wrap = document.getElementById('strukContentWrap');
+                wrap.innerHTML = `
+                    <div class="struk-empty-box">
+                        <div style="font-size: 16px; font-weight: 800; margin-bottom: 6px;">Cari Struk Booking</div>
+                        <div style="font-size: 13px; color: #64748B;">${message}</div>
+                        <form class="struk-search-form" onsubmit="event.preventDefault(); StrukPage.goSearch(this.invInput.value);">
+                            <input name="invInput" type="text" placeholder="Contoh: INV/SSM/20261209/001" required minlength="6">
+                            <button type="submit" class="btn btn-sm" style="background: #E8226C !important; color: #FFFFFF !important; box-shadow: none;">Buka Struk</button>
+                        </form>
+                    </div>
+                `;
+            },
+
+            goSearch(val) {
+                const code = String(val || '').trim();
+                if (code.length < 6) return;
+                window.location.href = `struk.html?code=${encodeURIComponent(code)}`;
+            },
+
+            downloadPdf() {
+                if (!this.booking) return;
+                window.downloadBookingReceiptPdf(this.booking);
+            },
+
+            downloadPng() {
+                if (!this.booking) return;
+                window.downloadBookingReceiptPng(this.booking);
+            },
+
+            async shareToWa() {
+                if (!this.booking) return;
+                const b = this.booking;
+                const link = window.location.href;
+                const msg = encodeURIComponent(
+                    `*STRUK BOOKING - SINGGAH SANA MUSIK*\n` +
+                    `- No. Invoice : ${b.invoice_code}\n` +
+                    `- Studio / Alat : ${b.item_name}\n` +
+                    `- Tanggal : ${b.booking_date} (${b.start_time} - ${b.end_time} WIB)\n` +
+                    `- Total Biaya : ${window.formatInvoiceRupiah(b.total_price)}\n` +
+                    `- Status Bayar : ${b.payment_status}\n` +
+                    `- Tautan Struk PDF : ${link}`
+                );
+                const waUrl = `https://wa.me/6281226759891?text=${msg}`;
+                await window.shareBookingReceiptPdf(b, waUrl);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => StrukPage.init());
+    </script>
+</body>
+</html>

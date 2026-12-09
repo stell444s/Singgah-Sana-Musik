@@ -649,6 +649,196 @@ window.downloadBookingReceiptPng = function(b) {
     }
 };
 
+// Pure-JS Thermal Cash Receipt PDF 1.4 Generator (Zero External Dependency)
+window.buildBookingReceiptPdfBlob = function(b) {
+    const fmtRp = window.formatInvoiceRupiah;
+    const rData = window.buildBookingReceiptData(b);
+    const raw = rData.raw;
+
+    const toAscii = (str) => String(str || '')
+        .replace(/[^\x20-\x7E]/g, (ch) => (ch === '\u2022' || ch === '\u00b7' ? '-' : ' '))
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+
+    const safeStr = (str, maxLen = 46) => {
+        const s = String(str || '').replace(/[^\x20-\x7E]/g, ' ').trim();
+        return s.length > maxLen ? s.slice(0, maxLen - 3) + '...' : s;
+    };
+
+    const COLS = 44;
+    const padPair = (left, right) => {
+        const l = String(left || '').replace(/[^\x20-\x7E]/g, ' ');
+        const r = String(right || '').replace(/[^\x20-\x7E]/g, ' ');
+        const maxL = Math.max(8, COLS - r.length - 1);
+        const lTrim = l.length > maxL ? l.slice(0, maxL - 2) + '..' : l;
+        const spaces = Math.max(1, COLS - lTrim.length - r.length);
+        return lTrim + ' '.repeat(spaces) + r;
+    };
+
+    const metaRows = [
+        ['No. Invoice:', rData.invCode],
+        ['Tanggal Terbit:', rData.issueDate],
+        ['Penyewa:', safeStr(raw.customer_name || 'Pelanggan Studio', 26)],
+        ...(raw.customer_phone ? [['WhatsApp:', safeStr(raw.customer_phone, 24)]] : []),
+        ['Jadwal Sesi:', safeStr(rData.scheduleShort, 26)],
+        ['Metode Bayar:', safeStr(raw.payment_method || 'QRIS', 24)],
+        ['Status Bayar:', rData.statusLabel]
+    ];
+
+    const lines = [];
+    lines.push({ font: 'F2', size: 13, align: 'center', text: 'STRUK BOOKING STUDIO', gap: 16 });
+    lines.push({ font: 'F2', size: 10, align: 'center', text: 'SINGGAH SANA MUSIK', gap: 13 });
+    lines.push({ font: 'F1', size: 8, align: 'center', text: 'Jl. Kumudasmoro Tengah Raya No.400A', gap: 11 });
+    lines.push({ font: 'F1', size: 8, align: 'center', text: '+62 812-2675-9891', gap: 15 });
+    lines.push({ font: 'F1', size: 9.5, align: 'left', text: '*'.repeat(COLS), gap: 15 });
+
+    metaRows.forEach(([k, v]) => {
+        const isBold = k === 'No. Invoice:' || k === 'Status Bayar:';
+        lines.push({ font: isBold ? 'F2' : 'F1', size: 9, align: 'left', text: padPair(k, v), gap: 14 });
+    });
+
+    lines.push({ font: 'F1', size: 9.5, align: 'left', text: '-'.repeat(COLS), gap: 14 });
+
+    rData.lineRows.forEach((row) => {
+        lines.push({ font: 'F1', size: 9, align: 'left', text: padPair(row.desc, fmtRp(row.subtotal)), gap: 14 });
+    });
+
+    if (raw.notes) {
+        lines.push({ font: 'F1', size: 8.5, align: 'left', text: 'Catatan: ' + safeStr(raw.notes, 34), gap: 14 });
+    }
+
+    lines.push({ font: 'F1', size: 9.5, align: 'left', text: '-'.repeat(COLS), gap: 15 });
+    lines.push({ font: 'F2', size: 10, align: 'left', text: padPair('Total Biaya', fmtRp(rData.total)), gap: 15 });
+    lines.push({ font: 'F1', size: 9, align: 'left', text: padPair('Sudah Dibayar', fmtRp(rData.paidAmount)), gap: 14 });
+    lines.push({ font: 'F2', size: 9, align: 'left', text: padPair('Sisa di Kasir', fmtRp(rData.remaining)), gap: 16 });
+
+    lines.push({ font: 'F1', size: 9.5, align: 'left', text: '*'.repeat(COLS), gap: 16 });
+    lines.push({ font: 'F2', size: 9.5, align: 'center', text: 'Terima kasih telah memesan!', gap: 13 });
+    lines.push({ font: 'F1', size: 8, align: 'center', text: 'Tunjukkan struk PDF ini saat tiba di studio.', gap: 12 });
+
+    const pageW = 300;
+    const contentHeight = lines.reduce((sum, item) => sum + item.gap, 0);
+    const padTop = 36;
+    const padBottom = 28;
+    const pageH = Math.max(420, padTop + contentHeight + padBottom);
+    const marginX = 20;
+    const tooth = 6;
+
+    const ops = [];
+    // Background thermal paper (#F7FAFC) with zig-zag top & bottom edges
+    ops.push('0.969 0.980 0.988 rg');
+    ops.push(`0 ${(pageH - tooth).toFixed(2)} m`);
+    for (let x = 0; x < pageW; x += tooth * 2) {
+        const mid = Math.min(x + tooth, pageW);
+        const end = Math.min(x + tooth * 2, pageW);
+        ops.push(`${mid.toFixed(2)} ${pageH.toFixed(2)} l`);
+        ops.push(`${end.toFixed(2)} ${(pageH - tooth).toFixed(2)} l`);
+    }
+    ops.push(`${pageW.toFixed(2)} ${tooth.toFixed(2)} l`);
+    for (let x = pageW; x > 0; x -= tooth * 2) {
+        const mid = Math.max(x - tooth, 0);
+        const end = Math.max(x - tooth * 2, 0);
+        ops.push(`${mid.toFixed(2)} 0.00 l`);
+        ops.push(`${end.toFixed(2)} ${tooth.toFixed(2)} l`);
+    }
+    ops.push('h f');
+
+    // Text blocks
+    ops.push('0.09 0.13 0.21 rg');
+    let curY = pageH - padTop;
+    lines.forEach((line) => {
+        const charW = line.size * 0.6;
+        const textW = line.text.length * charW;
+        const drawX = line.align === 'center'
+            ? Math.max(marginX, (pageW - textW) / 2)
+            : marginX;
+        ops.push(`BT /${line.font} ${line.size} Tf ${drawX.toFixed(2)} ${curY.toFixed(2)} Td (${toAscii(line.text)}) Tj ET`);
+        curY -= line.gap;
+    });
+
+    const streamStr = ops.join('\n');
+    const objs = [
+        '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+        '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+        `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n`,
+        '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n',
+        '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n',
+        `6 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}\nendstream\nendobj\n`
+    ];
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objs.forEach((obj) => {
+        offsets.push(pdf.length);
+        pdf += obj;
+    });
+    const xrefOffset = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n`;
+    pdf += '0000000000 65535 f \n';
+    for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    }
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+    const bytes = new Uint8Array(pdf.length);
+    for (let i = 0; i < pdf.length; i++) {
+        bytes[i] = pdf.charCodeAt(i) & 0xFF;
+    }
+    return new Blob([bytes], { type: 'application/pdf' });
+};
+
+window.getBookingReceiptPdfFilename = function(b) {
+    const rData = window.buildBookingReceiptData(b);
+    const safeFile = String(rData.invCode || 'Booking').replace(/[^a-zA-Z0-9_-]/g, '_');
+    return `Struk_${safeFile}.pdf`;
+};
+
+window.downloadBookingReceiptPdf = function(b) {
+    const blob = window.buildBookingReceiptPdfBlob(b);
+    const fileName = window.getBookingReceiptPdfFilename(b);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return fileName;
+};
+
+window.shareBookingReceiptPdf = async function(b, waUrl) {
+    const blob = window.buildBookingReceiptPdfBlob(b);
+    const fileName = window.getBookingReceiptPdfFilename(b);
+    const rData = window.buildBookingReceiptData(b);
+
+    if (typeof navigator !== 'undefined' && typeof File !== 'undefined' && navigator.canShare) {
+        try {
+            const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
+            if (navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                    title: `Struk Booking ${rData.invCode}`,
+                    text: `Konfirmasi Booking Singgah Sana Musik (${rData.invCode})`,
+                    files: [pdfFile]
+                });
+                return { sharedNative: true, fileName };
+            }
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                return { sharedNative: false, aborted: true, fileName };
+            }
+        }
+    }
+
+    // Fallback Desktop / non-WebShare: unduh PDF otomatis lalu buka WhatsApp
+    window.downloadBookingReceiptPdf(b);
+    if (waUrl) {
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+    return { sharedNative: false, fileName };
+};
+
 // Helper Global untuk Toggle Lihat / Sembunyikan Kata Sandi (View Password)
 window.togglePasswordVisibility = function(inputId, btn) {
     const input = document.getElementById(inputId);

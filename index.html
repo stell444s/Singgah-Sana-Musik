@@ -7,7 +7,7 @@
     <meta name="description" content="Penyewaan studio musik Singgah Sana Musik. Booking studio via WhatsApp, katalog inventaris alat musik, dan cek jadwal latihan.">
 
     <!-- Anti-FOUC Theme Script -->
-    <script src="js/theme.js?v=20261216"></script>
+    <script src="js/theme.js?v=20261217"></script>
 
     <!-- Fonts: Bricolage Grotesque & IBM Plex Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261216">
+    <link rel="stylesheet" href="css/style.css?v=20261217">
 </head>
 <body>
 
@@ -51,7 +51,7 @@
             <div class="header-actions">
                 <!-- Theme Toggle Button (Light Mode & Dark Mode) -->
                 <button class="theme-toggle-btn" type="button" aria-label="Toggle Mode Tampilan">
-                    ☀️ <span class="theme-label">Mode Terang</span>
+                    â˜€ï¸ <span class="theme-label">Mode Terang</span>
                 </button>
 
                 <div id="userNavBadge">
@@ -64,7 +64,7 @@
 
                 <!-- Mobile Hamburger Button -->
                 <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" onclick="App.toggleMobileNav()" aria-label="Buka Menu Navigasi">
-                    ☰
+                    â˜°
                 </button>
             </div>
         </div>
@@ -84,7 +84,7 @@
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
                         <span style="display: inline-flex; align-items: center; gap: 6px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); padding: 4px 12px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; letter-spacing: 0.6px; color: #22c55e;">
                             <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e;"></span>
-                            OPEN TODAY • 09:00 - 21:00 WIB
+                            OPEN TODAY â€¢ 09:00 - 21:00 WIB
                         </span>
                         <a href="https://maps.app.goo.gl/UoKvWK6iiRvqWeHq7" target="_blank" style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
@@ -492,7 +492,7 @@
         <div class="modal-card">
             <div class="modal-header">
                 <h3 style="font-size: 17px;">Cek Status Booking Saya</h3>
-                <button onclick="App.closeCheckBookingModal()" style="border: none; background: transparent; font-size: 20px; cursor: pointer;">✕</button>
+                <button onclick="App.closeCheckBookingModal()" style="border: none; background: transparent; font-size: 20px; cursor: pointer;">âœ•</button>
             </div>
             <div class="modal-body">
                 <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
@@ -520,14 +520,17 @@
                     Struk Pemesanan Studio
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" onclick="App.downloadCurrentReceipt()" class="btn btn-sm" style="background: #E8226C !important; color: #FFFFFF !important; box-shadow: none;">
-                        Unduh Struk (.PNG)
+                    <button type="button" onclick="App.downloadCurrentReceiptPdf()" class="btn btn-sm" style="background: #E8226C !important; color: #FFFFFF !important; box-shadow: none;">
+                        Unduh PDF (.pdf)
                     </button>
-                    <button type="button" onclick="window.printEditorialInvoice()" class="btn btn-sm" style="background: #1E293B !important; color: #FFFFFF !important; box-shadow: none;">
-                        Cetak / PDF
+                    <button type="button" onclick="App.downloadCurrentReceipt()" class="btn btn-sm" style="background: #1E293B !important; color: #FFFFFF !important; box-shadow: none;">
+                        Unduh Struk (.png)
                     </button>
-                    <a id="bookingInvoiceWaBtn" href="https://wa.me/6281226759891" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-wa" style="box-shadow: none;">
-                        Kirim WhatsApp
+                    <button type="button" onclick="App.shareCurrentReceiptToWa()" class="btn btn-sm btn-wa" style="box-shadow: none;">
+                        Kirim PDF ke WA
+                    </button>
+                    <a id="bookingInvoiceWaBtn" href="https://wa.me/6281226759891" target="_blank" rel="noopener noreferrer" style="border: 1px solid #16A34A; background: #ECFDF5; color: #15803D; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;">
+                        Buka Chat WA
                     </a>
                     <button type="button" onclick="App.closeBookingInvoiceModal()" style="border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
                         Tutup
@@ -605,7 +608,7 @@
     </footer>
 
     <!-- Scripts Controller -->
-    <script src="js/auth.js?v=20261216"></script>
-    <script src="js/app.js?v=20261216"></script>
+    <script src="js/auth.js?v=20261217"></script>
+    <script src="js/app.js?v=20261217"></script>
 </body>
 </html>
