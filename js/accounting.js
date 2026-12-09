@@ -6,10 +6,12 @@
  */
 
 const AccountingApp = {
-    currentTab: 'journals',
+    currentTab: 'income_statement',
     coaList: [],
     journalRowCount: 0,
+    journalSourceFilter: 'all',
     _latestStatements: null,
+    _latestOverview: null,
     _allJournals: [],
 
     async init() {
@@ -21,7 +23,8 @@ const AccountingApp = {
             this.loadOverview(),
             this.loadCOA(),
             this.loadJournals(),
-            this.loadStatements()
+            this.loadStatements(),
+            this.loadTrialBalance()
         ]);
         this.bindEvents();
     },
@@ -40,21 +43,32 @@ const AccountingApp = {
     },
 
     switchTab(tabId) {
-        this.currentTab = tabId;
+        const normalizedTab = tabId === 'trial_balance' ? 'coa' : tabId;
+        this.currentTab = normalizedTab;
         document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
         document.querySelectorAll('.acc-tab-content').forEach(c => c.style.display = 'none');
 
-        const activeBtn = document.getElementById(`tabBtn-${tabId}`);
-        const activeContent = document.getElementById(`accTab-${tabId}`);
+        const activeBtn = document.getElementById(`tabBtn-${normalizedTab}`);
+        const activeContent = document.getElementById(`accTab-${normalizedTab}`);
 
         if (activeBtn) activeBtn.classList.add('active');
         if (activeContent) activeContent.style.display = 'block';
 
-        if (tabId === 'journals') this.loadJournals();
-        if (tabId === 'income_statement' || tabId === 'balance_sheet') this.loadStatements();
-        if (tabId === 'ledger') this.loadAccountLedger();
-        if (tabId === 'coa') this.loadCOA();
-        if (tabId === 'trial_balance') this.loadTrialBalance();
+        if (normalizedTab === 'journals') this.loadJournals();
+        if (normalizedTab === 'income_statement' || normalizedTab === 'cash_flow' || normalizedTab === 'balance_sheet') this.loadStatements();
+        if (normalizedTab === 'ledger') this.loadAccountLedger();
+        if (normalizedTab === 'coa') {
+            this.loadCOA();
+            this.loadTrialBalance();
+        }
+    },
+
+    setJournalSourceFilter(src, btnEl) {
+        this.journalSourceFilter = src || 'all';
+        const wrap = btnEl ? btnEl.parentElement : null;
+        if (wrap) wrap.querySelectorAll('.filter-pill-btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        this.loadJournals();
     },
 
     openAccountLedger(kodeAkun) {
@@ -66,10 +80,11 @@ const AccountingApp = {
         this.loadAccountLedger(kodeAkun);
     },
 
-    // 1. MEMUAT OVERVIEW STATS & BALANCE CHECK (Dengan Instant Cache)
+    // 1. MEMUAT OVERVIEW STATS & BALANCE CHECK (Dengan Cockpit Ring & Insight)
     async loadOverview() {
         const applyOverview = (d) => {
             if (!d) return;
+            this._latestOverview = d;
             const elKas = document.getElementById('statKasBank');
             const elPiutang = document.getElementById('statPiutang');
             const elRev = document.getElementById('statRevenue');
@@ -77,36 +92,45 @@ const AccountingApp = {
             const elProfit = document.getElementById('statNetProfit');
             const elBal = document.getElementById('journalBalanceBadge');
             const elGuide = document.getElementById('accGuideText');
+            const ringPctEl = document.getElementById('accMarginPct');
+            const ringCircle = document.getElementById('accMarginRingCircle');
+            const debMini = document.getElementById('statDebitMiniHint');
+            const expRatio = document.getElementById('accExpenseRatioHint');
+
+            const rev = Number(d.total_pendapatan || 0);
+            const exp = Number(d.total_beban || 0);
+            const profit = Number(d.laba_bersih || 0);
+            const margin = rev > 0 ? Math.max(-100, Math.min(100, Math.round((profit / rev) * 100))) : 0;
+            const expPct = rev > 0 ? Math.round((exp / rev) * 100) : 0;
 
             if (elKas) elKas.textContent = this.formatRupiah(d.kas_bank);
             if (elPiutang) elPiutang.textContent = this.formatRupiah(d.piutang);
-            if (elRev) elRev.textContent = this.formatRupiah(d.total_pendapatan);
-            if (elExp) elExp.textContent = this.formatRupiah(d.total_beban);
+            if (elRev) elRev.textContent = this.formatRupiah(rev);
+            if (elExp) elExp.textContent = this.formatRupiah(exp);
             if (elProfit) {
-                elProfit.textContent = this.formatRupiah(d.laba_bersih);
-                elProfit.style.color = (d.laba_bersih || 0) >= 0 ? 'var(--palette-green)' : '#EF4444';
+                elProfit.textContent = this.formatRupiah(profit);
+                elProfit.style.color = profit >= 0 ? 'var(--palette-green)' : '#EF4444';
             }
 
-            const statDebit = document.getElementById('statDebitTotal');
-            const statCredit = document.getElementById('statCreditTotal');
-            const statBalStatus = document.getElementById('statBalanceStatus');
+            if (ringPctEl) ringPctEl.textContent = `${margin}%`;
+            if (ringCircle) {
+                const circumference = 219.9;
+                const fillPct = Math.max(0, Math.min(100, margin)) / 100;
+                ringCircle.style.strokeDashoffset = String(circumference * (1 - fillPct));
+                ringCircle.setAttribute('stroke', profit >= 0 ? '#10B981' : '#EF4444');
+            }
 
-            if (statDebit) statDebit.textContent = this.formatRupiah(d.total_debit);
-            if (statCredit) statCredit.textContent = this.formatRupiah(d.total_kredit);
-            if (statBalStatus) {
-                if (d.is_balanced) {
-                    statBalStatus.textContent = 'SEIMBANG';
-                    statBalStatus.style.color = 'var(--palette-green)';
-                } else {
-                    statBalStatus.textContent = 'SELISIH ' + this.formatRupiah(Math.abs(d.total_debit - d.total_kredit));
-                    statBalStatus.style.color = '#ef4444';
-                }
+            if (debMini) {
+                debMini.textContent = `Total Mutasi Debit: ${this.formatRupiah(d.total_debit)}`;
+            }
+            if (expRatio) {
+                expRatio.textContent = `Rasio biaya terhadap omzet: ${expPct}%`;
             }
 
             if (elBal) {
                 if (d.is_balanced) {
                     elBal.className = 'badge badge-lunas';
-                    elBal.textContent = 'Jurnal Seimbang';
+                    elBal.textContent = 'Jurnal Seimbang (Balance)';
                 } else {
                     elBal.className = 'badge badge-belum';
                     elBal.textContent = `Selisih ${this.formatRupiah(Math.abs(d.total_debit - d.total_kredit))}`;
@@ -114,17 +138,16 @@ const AccountingApp = {
             }
 
             if (elGuide) {
-                const margin = (d.total_pendapatan || 0) > 0
-                    ? Math.round(((d.laba_bersih || 0) / d.total_pendapatan) * 100)
-                    : 0;
                 const piutangNote = (d.piutang || 0) > 0
-                    ? ` Terdapat piutang usaha <strong>${this.formatRupiah(d.piutang)}</strong> yang masih menunggu pelunasan pelanggan.`
-                    : ' Seluruh tagihan di buku besar sudah tertagih lunas.';
-                const profitNote = (d.laba_bersih || 0) >= 0
-                    ? `Studio mencatat laba bersih <strong>${this.formatRupiah(d.laba_bersih)}</strong> (margin ${margin}%).`
-                    : `Beban operasional saat ini lebih tinggi dari pendapatan sebesar <strong>${this.formatRupiah(Math.abs(d.laba_bersih || 0))}</strong>.`;
-                elGuide.innerHTML = `${d.is_balanced ? 'Buku besar <strong>seimbang (Debit = Kredit)</strong>.' : '<strong>Perhatian:</strong> ditemukan selisih Debit dan Kredit.'} ${profitNote}${piutangNote}`;
+                    ? ` Masih ada piutang <strong>${this.formatRupiah(d.piutang)}</strong> yang menunggu pelunasan pelanggan.`
+                    : ' Seluruh piutang di buku besar sudah tertagih lunas.';
+                const profitNote = profit >= 0
+                    ? `Margin laba bersih studio berada di angka <strong>${margin}%</strong> (sangat sehat).`
+                    : `Beban melebihi pendapatan sebesar <strong>${this.formatRupiah(Math.abs(profit))}</strong>.`;
+                elGuide.innerHTML = `${d.is_balanced ? 'Audit pembukuan <strong>seimbang 100% (Debit = Kredit)</strong>.' : '<strong>Perhatian:</strong> ada selisih pembukuan.'} ${profitNote}${piutangNote}`;
             }
+
+            this.renderMixDonut(d);
         };
 
         const cached = window.SsmCache ? SsmCache.get('acc_overview') : null;
@@ -156,13 +179,23 @@ const AccountingApp = {
         const renderJournals = (rawRows) => {
             this._allJournals = rawRows || [];
             const keyword = (document.getElementById('searchJournalInput')?.value || '').trim().toLowerCase();
-            const rows = keyword
-                ? this._allJournals.filter(j => {
+            const srcFilter = this.journalSourceFilter || 'all';
+            const rows = this._allJournals.filter(j => {
+                const isAuto = Boolean(j.booking_id);
+                if (srcFilter === 'auto' && !isAuto) return false;
+                if (srcFilter === 'manual' && isAuto) return false;
+                if (keyword) {
                     const lineText = (j.lines || []).map(l => `${l.kode_akun} ${l.nama_akun}`).join(' ');
                     const hay = `${j.tanggal || ''} ${j.keterangan || ''} #${j.id || ''} ${lineText}`.toLowerCase();
-                    return hay.includes(keyword);
-                })
-                : this._allJournals;
+                    if (!hay.includes(keyword)) return false;
+                }
+                return true;
+            });
+
+            const auditBadgeEl = document.getElementById('accAuditMetaBadge');
+            if (auditBadgeEl) {
+                auditBadgeEl.textContent = `${this._allJournals.length} Entri Jurnal`;
+            }
 
             if (rows && rows.length > 0) {
                 const journalCountEl = document.getElementById('statJournalCount');
@@ -174,6 +207,7 @@ const AccountingApp = {
                     tbody.innerHTML = rows.map(j => {
                         const lines = j.lines || [];
                         if (lines.length === 0) return '';
+                        const isAuto = Boolean(j.booking_id);
                         
                         return lines.map((l, lIdx) => {
                             const isFirst = lIdx === 0;
@@ -187,7 +221,10 @@ const AccountingApp = {
                                     <td style="vertical-align: top; min-width: 220px;">
                                         ${isFirst ? `
                                             <div style="font-weight: 700; color: var(--text-dark); line-height: 1.4;">${esc(j.keterangan)}</div>
-                                            <span class="badge badge-info" style="font-family: monospace; font-size: 10px; margin-top: 4px;">Ref #${Number(j.id)}</span>
+                                            <div style="display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
+                                                <span class="badge ${isAuto ? 'badge-aktif' : 'badge-dp'}" style="font-size: 9.5px; padding: 2px 6px;">${isAuto ? 'AUTO BOOKING' : 'MANUAL'}</span>
+                                                <span class="badge" style="font-family: monospace; font-size: 10px; padding: 2px 6px; background: var(--bg-subtle); color: var(--text-muted);">Ref #${Number(j.id)}</span>
+                                            </div>
                                         ` : ''}
                                     </td>
                                     <td style="padding-left: ${isCredit ? '32px' : '16px'}; min-width: 210px;">
@@ -414,8 +451,92 @@ const AccountingApp = {
     },
 
     // ========================================================
-    // 4B. LAPORAN LABA RUGI & NERACA KEUANGAN
+    // 4B. VISUAL CHARTS, LABA RUGI, ARUS KAS & NERACA KEUANGAN
     // ========================================================
+    renderMixDonut(d) {
+        const wrap = document.getElementById('accMixDonutWrap');
+        if (!wrap || !d) return;
+        const kas = Math.max(0, Number(d.kas_bank || 0));
+        const piutang = Math.max(0, Number(d.piutang || 0));
+        const beban = Math.max(0, Number(d.total_beban || 0));
+        const segments = [
+            { label: 'Saldo Kas Masuk (111)', value: kas, color: '#10B981' },
+            { label: 'Piutang Belum Lunas (112)', value: piutang, color: '#F59E0B' },
+            { label: 'Beban Operasional (5xx)', value: beban, color: '#E8226C' }
+        ];
+        const total = segments.reduce((s, x) => s + x.value, 0);
+        if (total <= 0) {
+            wrap.innerHTML = '<p style="font-size: 12px; color: var(--text-muted);">Belum ada data komposisi keuangan.</p>';
+            return;
+        }
+
+        const radius = 38;
+        const circ = 2 * Math.PI * radius;
+        let offset = 0;
+        const circlesHtml = segments.map(seg => {
+            const pct = seg.value / total;
+            const dash = pct * circ;
+            const el = `<circle cx="50" cy="50" r="${radius}" fill="none" stroke="${seg.color}" stroke-width="14" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 50 50)"></circle>`;
+            offset += dash;
+            return el;
+        }).join('');
+
+        wrap.innerHTML = `
+            <div class="svg-donut-layout">
+                <svg width="112" height="112" viewBox="0 0 100 100" style="flex-shrink: 0;">
+                    <circle cx="50" cy="50" r="${radius}" fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="14"></circle>
+                    ${circlesHtml}
+                </svg>
+                <div class="svg-donut-legend">
+                    ${segments.map(seg => {
+                        const pct = Math.round((seg.value / total) * 1000) / 10;
+                        return `
+                            <div class="svg-legend-row">
+                                <span style="display: inline-flex; align-items: center; gap: 7px;">
+                                    <span style="width: 9px; height: 9px; border-radius: 50%; background: ${seg.color}; flex-shrink: 0;"></span>
+                                    <span style="font-size: 12px; color: var(--text-dark);">${seg.label}</span>
+                                </span>
+                                <span style="font-family: monospace; font-size: 12px; font-weight: 700; color: var(--text-dark);">
+                                    ${this.formatRupiah(seg.value)} <small style="color: var(--text-muted);">(${pct}%)</small>
+                                </span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    },
+
+    renderDailyFlowChart(cf) {
+        const wrap = document.getElementById('accDailyFlowWrap');
+        if (!wrap) return;
+        const days = (cf && Array.isArray(cf.daily_activity)) ? cf.daily_activity : [];
+        if (days.length === 0) {
+            wrap.innerHTML = '<p style="font-size: 12px; color: var(--text-muted);">Belum ada aktivitas mutasi harian pada periode ini.</p>';
+            return;
+        }
+        const maxVal = Math.max(...days.map(d => Math.max(d.total_debit || 0, Math.abs(d.cash_net || 0))), 1);
+        wrap.innerHTML = `
+            <div class="mini-bars-grid">
+                ${days.map(d => {
+                    const volPct = Math.max(8, Math.round(((d.total_debit || 0) / maxVal) * 100));
+                    const cashNet = d.cash_net || 0;
+                    const cashColor = cashNet >= 0 ? '#10B981' : '#EF4444';
+                    const esc = window.escapeHtml || (s => String(s || ''));
+                    return `
+                        <div class="mini-bar-col" title="${esc(d.tanggal)}: Mutasi ${this.formatRupiah(d.total_debit)} | Kas Bersih ${this.formatRupiah(cashNet)} (${d.entries} jurnal)">
+                            <div class="mini-bar-track">
+                                <div class="mini-bar-fill" style="height: ${volPct}%; background: ${cashColor};"></div>
+                            </div>
+                            <span class="mini-bar-val">${d.entries}x</span>
+                            <span class="mini-bar-lbl">${esc(String(d.tanggal).slice(5))}</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    },
+
     async loadStatements() {
         const startDate = document.getElementById('stmtStartDate')?.value || '';
         const endDate = document.getElementById('stmtEndDate')?.value || '';
@@ -426,6 +547,8 @@ const AccountingApp = {
             this._latestStatements = cached;
             this.renderIncomeStatement(cached.income_statement);
             this.renderBalanceSheet(cached.balance_sheet);
+            this.renderCashFlow(cached.cash_flow);
+            this.renderDailyFlowChart(cached.cash_flow);
         }
 
         try {
@@ -440,10 +563,67 @@ const AccountingApp = {
                 if (window.SsmCache) SsmCache.set(cacheKey, result.data);
                 this.renderIncomeStatement(result.data.income_statement);
                 this.renderBalanceSheet(result.data.balance_sheet);
+                this.renderCashFlow(result.data.cash_flow);
+                this.renderDailyFlowChart(result.data.cash_flow);
             }
         } catch (e) {
             console.error('Gagal memuat laporan akuntansi:', e);
         }
+    },
+
+    renderCashFlow(cf) {
+        const wrap = document.getElementById('cashFlowBody');
+        if (!wrap || !cf) return;
+        const isPos = (cf.net_cash_change || 0) >= 0;
+        wrap.innerHTML = `
+            <div class="fin-stmt-grid">
+                <div class="fin-stmt-box">
+                    <div class="fin-stmt-head" style="color: var(--palette-green);">
+                        <span>1. ARUS KAS AKTIVITAS OPERASIONAL</span>
+                        <strong>${this.formatRupiah(cf.net_operating)}</strong>
+                    </div>
+                    <div class="fin-stmt-row">
+                        <span>Kas Masuk dari Sewa Studio &amp; Pelunasan Piutang</span>
+                        <strong style="font-family: monospace; color: var(--palette-green);">+ ${this.formatRupiah(cf.operating_inflows)}</strong>
+                    </div>
+                    <div class="fin-stmt-row">
+                        <span>Kas Keluar untuk Beban Operasional &amp; Perawatan</span>
+                        <strong style="font-family: monospace; color: var(--palette-ruby);">- ${this.formatRupiah(cf.operating_outflows)}</strong>
+                    </div>
+                </div>
+                <div class="fin-stmt-box">
+                    <div class="fin-stmt-head" style="color: var(--accent-cyan);">
+                        <span>2. AKTIVITAS PENDANAAN &amp; POSISI SALDO KAS</span>
+                        <strong>${this.formatRupiah(cf.net_financing)}</strong>
+                    </div>
+                    <div class="fin-stmt-row">
+                        <span>Kas Masuk dari Setoran Modal / Kewajiban</span>
+                        <strong style="font-family: monospace; color: var(--palette-green);">+ ${this.formatRupiah(cf.financing_inflows)}</strong>
+                    </div>
+                    <div class="fin-stmt-row">
+                        <span>Kas Keluar untuk Pengambilan Modal / Prive / Utang</span>
+                        <strong style="font-family: monospace; color: var(--palette-ruby);">- ${this.formatRupiah(cf.financing_outflows)}</strong>
+                    </div>
+                    <div class="fin-stmt-row">
+                        <span>Saldo Kas Awal Periode</span>
+                        <strong style="font-family: monospace;">${this.formatRupiah(cf.opening_cash)}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="fin-stmt-total-bar ${isPos ? 'fin-positive' : 'fin-negative'}">
+                <div>
+                    <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
+                        SALDO KAS AKHIR PERIODE (AKUN 111)
+                    </div>
+                    <div style="font-size: 12.5px; margin-top: 3px;">
+                        Perubahan Kas Bersih: <strong>${cf.net_cash_change >= 0 ? '+' : ''}${this.formatRupiah(cf.net_cash_change)}</strong> (Kas Awal ${this.formatRupiah(cf.opening_cash)} + Kenaikan/Penurunan Kas)
+                    </div>
+                </div>
+                <div style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums;">
+                    ${this.formatRupiah(cf.closing_cash)}
+                </div>
+            </div>
+        `;
     },
 
     renderIncomeStatement(inc) {
@@ -604,6 +784,18 @@ const AccountingApp = {
         }
     },
 
+    syncQuickNominal() {
+        const nom = Math.max(0, parseFloat(document.getElementById('journalQuickNominal')?.value || 0));
+        const rows = document.querySelectorAll('#journalLinesTbody tr');
+        if (rows.length === 2) {
+            rows[0].querySelector('.j-debit').value = nom;
+            rows[0].querySelector('.j-kredit').value = 0;
+            rows[1].querySelector('.j-debit').value = 0;
+            rows[1].querySelector('.j-kredit').value = nom;
+            this.calculateJournalBalance();
+        }
+    },
+
     applyJournalTemplate(kind) {
         const findAcc = (preferredCode, typeFallback, keyword) => {
             const byCode = this.coaList.find(c => String(c.kode_akun) === preferredCode);
@@ -614,36 +806,54 @@ const AccountingApp = {
             return byType ? byType.kode_akun : (this.coaList[0]?.kode_akun || '');
         };
 
+        const quickInput = document.getElementById('journalQuickNominal');
+        const userNom = quickInput ? parseFloat(quickInput.value || 0) : 0;
+
         const templates = {
             listrik: {
                 ket: 'Pembayaran Tagihan Listrik & Internet Studio',
                 debitCode: findAcc('511', 'expense', 'listrik'),
                 creditCode: findAcc('111', 'asset', 'kas'),
-                nominal: 250000
+                nominal: userNom > 0 ? userNom : 250000
             },
             servis: {
                 ket: 'Pembelian Senar Gitar & Perawatan Alat Studio',
                 debitCode: findAcc('512', 'expense', 'perawatan'),
                 creditCode: findAcc('111', 'asset', 'kas'),
-                nominal: 150000
+                nominal: userNom > 0 ? userNom : 150000
+            },
+            operator: {
+                ket: 'Honor Operator Mixing / Soundman Harian',
+                debitCode: findAcc('513', 'expense', 'gaji'),
+                creditCode: findAcc('111', 'asset', 'kas'),
+                nominal: userNom > 0 ? userNom : 200000
+            },
+            perlengkapan: {
+                ket: 'Pembelian Kabel Jack, Stik Drum, & Perlengkapan Studio',
+                debitCode: findAcc('512', 'expense', 'perlengkapan'),
+                creditCode: findAcc('111', 'asset', 'kas'),
+                nominal: userNom > 0 ? userNom : 175000
             },
             piutang: {
                 ket: 'Penerimaan Pelunasan Piutang Sewa Pelanggan',
                 debitCode: findAcc('111', 'asset', 'kas'),
                 creditCode: findAcc('112', 'asset', 'piutang'),
-                nominal: 100000
+                nominal: userNom > 0 ? userNom : 100000
             },
             modal: {
                 ket: 'Setoran Modal Tambahan Pemilik Studio',
                 debitCode: findAcc('111', 'asset', 'kas'),
                 creditCode: findAcc('311', 'equity', 'modal'),
-                nominal: 1000000
+                nominal: userNom > 0 ? userNom : 1000000
             }
         };
 
         const tpl = templates[kind];
         if (!tpl) return;
 
+        if (quickInput && (!userNom || userNom <= 0)) {
+            quickInput.value = tpl.nominal;
+        }
         const ketEl = document.getElementById('journalKeterangan');
         if (ketEl) ketEl.value = tpl.ket;
 
@@ -669,7 +879,7 @@ const AccountingApp = {
     },
 
     printStatementReport(mode = null) {
-        const targetMode = mode || (this.currentTab === 'balance_sheet' ? 'balance_sheet' : 'income_statement');
+        const targetMode = mode || (this.currentTab === 'balance_sheet' ? 'balance_sheet' : (this.currentTab === 'cash_flow' ? 'cash_flow' : 'income_statement'));
         const st = this._latestStatements;
         const modal = document.getElementById('accPrintModal');
         const sheet = document.getElementById('accPrintSheet');
@@ -684,6 +894,48 @@ const AccountingApp = {
         const fmtDate = window.formatInvoiceDate || (d => d || '-');
         const nowStr = new Date().toISOString().slice(0, 10);
         const adminName = (window.Auth && Auth.currentUser && Auth.currentUser.nama) || 'Administrator Studio';
+
+        if (targetMode === 'cash_flow') {
+            const cf = st.cash_flow || {};
+            sheet.innerHTML = `
+                <div class="inv-header-row">
+                    <div>
+                        <h2 class="inv-brand-title">Singgah Sana Musik</h2>
+                        <div class="inv-brand-meta">Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>Laporan Arus Kas Resmi (Direct Cash Flow Statement)</div>
+                    </div>
+                    <div class="inv-badge-col">
+                        <div class="inv-badge-pill">ARUS KAS</div>
+                        <div class="inv-doc-number">CF/SSM/${nowStr.replace(/-/g, '')}</div>
+                    </div>
+                </div>
+                <div class="inv-meta-grid">
+                    <div><div class="inv-meta-label">Tanggal Cetak</div><div class="inv-meta-val">${esc(fmtDate(nowStr))}</div></div>
+                    <div><div class="inv-meta-label">Metode</div><div class="inv-meta-val">Metode Langsung</div></div>
+                    <div><div class="inv-meta-label">Arus Bersih</div><div class="inv-meta-val ${(cf.net_cash_change || 0) >= 0 ? 'inv-status-lunas' : 'inv-status-pending'}">${fmtRp(cf.net_cash_change || 0)}</div></div>
+                </div>
+                <div class="inv-table-wrap">
+                    <table class="inv-editorial-table">
+                        <thead><tr><th>Aktivitas Arus Kas</th><th style="text-align: right;">Nominal</th></tr></thead>
+                        <tbody>
+                            <tr><td>Penerimaan Kas dari Pelanggan (Operasional)</td><td style="text-align: right; font-family: monospace; color: #059669; font-weight: 700;">+ ${fmtRp(cf.operating_inflows || 0)}</td></tr>
+                            <tr><td>Pengeluaran Kas Operasional &amp; Perawatan</td><td style="text-align: right; font-family: monospace; color: #B91C1C; font-weight: 700;">- ${fmtRp(cf.operating_outflows || 0)}</td></tr>
+                            <tr><td>Penerimaan Kas Pendanaan / Setoran Modal</td><td style="text-align: right; font-family: monospace; color: #059669;">+ ${fmtRp(cf.financing_inflows || 0)}</td></tr>
+                            <tr><td>Pengeluaran Pendanaan / Utang</td><td style="text-align: right; font-family: monospace; color: #B91C1C;">- ${fmtRp(cf.financing_outflows || 0)}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="inv-totals-block">
+                    <div class="inv-total-row"><span>Saldo Kas Awal Periode</span><span style="font-family: monospace; font-weight: 600;">${fmtRp(cf.opening_cash || 0)}</span></div>
+                    <div class="inv-total-row"><span>Perubahan Kas Bersih Periode Ini</span><span style="font-family: monospace; font-weight: 600;">${fmtRp(cf.net_cash_change || 0)}</span></div>
+                    <div class="inv-grand-divider"></div>
+                    <div class="inv-grand-row"><div class="inv-grand-label">SALDO KAS AKHIR STUDIO (AKUN 111)</div><div class="inv-grand-amount">${fmtRp(cf.closing_cash || 0)}</div></div>
+                </div>
+                <div class="inv-footer-note"><strong>Disusun otomatis oleh Sistem ERP Singgah Sana Musik</strong><br>Dicetak oleh: ${esc(adminName)}.</div>
+            `;
+            if (titleEl) titleEl.textContent = 'Pratinjau Cetak Laporan Arus Kas (PDF)';
+            modal.classList.add('active');
+            return;
+        }
 
         if (targetMode === 'balance_sheet') {
             const bs = st.balance_sheet;

@@ -237,6 +237,7 @@ const ReportsApp = {
             this.renderByItem(data.by_item || []);
             this.renderByPaymentMethod(data.by_payment_method || []);
             this.renderMonthlyTrend(data.monthly_trend || []);
+            this.renderTopCustomers(data.top_customers || []);
             this.renderReceivables(data.unpaid_list || []);
         };
 
@@ -265,6 +266,8 @@ const ReportsApp = {
 
         const rateEl = document.getElementById('repCollectionRate');
         const avgEl = document.getElementById('repAvgOrder');
+        const tunaiEl = document.getElementById('repCashDrawerTunai');
+        const digitalEl = document.getElementById('repDigitalIn');
         const textEl = document.getElementById('repInsightText');
 
         if (rateEl) {
@@ -272,6 +275,8 @@ const ReportsApp = {
             rateEl.style.color = (s.collection_rate_pct || 0) >= 85 ? 'var(--palette-green)' : 'var(--palette-orange)';
         }
         if (avgEl) avgEl.textContent = this.formatRupiah(s.avg_order_value || 0);
+        if (tunaiEl) tunaiEl.textContent = this.formatRupiah(s.cash_drawer_tunai || 0);
+        if (digitalEl) digitalEl.textContent = this.formatRupiah(s.digital_qris_bank || 0);
 
         if (textEl) {
             if (!s.total_sessions) {
@@ -282,7 +287,7 @@ const ReportsApp = {
             const itemTxt = topItem ? ` Layanan terlaris: <strong>${esc(topItem.item_name)}</strong> (${topItem.share_pct}% omzet).` : '';
             const methodTxt = topMethod ? ` Kanal kas terbesar: <strong>${esc(topMethod.method)}</strong> (${this.formatRupiah(topMethod.cash_in)}).` : '';
             const piutangTxt = (s.receivables || 0) > 0
-                ? ` Masih ada <strong>${(s.partial_sessions || 0) + (s.unpaid_sessions || 0)} tagihan</strong> belum lunas sebesar <strong style="color: #EF4444;">${this.formatRupiah(s.receivables)}</strong>.`
+                ? ` Terdapat <strong>${(s.partial_sessions || 0) + (s.unpaid_sessions || 0)} tagihan</strong> belum lunas senilai <strong style="color: #EF4444;">${this.formatRupiah(s.receivables)}</strong>.`
                 : ' Seluruh tagihan periode ini sudah lunas 100%.';
             textEl.innerHTML = `Dari <strong>${s.total_sessions} sesi</strong> (${this.formatRupiah(s.total_omzet)} total omzet), tingkat kas tertagih mencapai <strong>${s.collection_rate_pct}%</strong>.${itemTxt}${methodTxt}${piutangTxt}`;
         }
@@ -296,12 +301,17 @@ const ReportsApp = {
             return;
         }
         const esc = window.escapeHtml || (s => String(s || ''));
-        wrap.innerHTML = items.map(it => `
+        wrap.innerHTML = items.map((it, idx) => `
             <div class="rep-bar-item">
                 <div class="rep-bar-head">
                     <div>
-                        <strong style="font-size: 13px; color: var(--text-dark);">${esc(it.item_name)}</strong>
-                        <div style="font-size: 11.5px; color: var(--text-muted);">${it.sessions} sesi &bull; ${it.hours} jam &bull; Kas masuk ${this.formatRupiah(it.cash_in)}</div>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <strong style="font-size: 13px; color: var(--text-dark);">${esc(it.item_name)}</strong>
+                            ${idx === 0 ? '<span class="badge badge-lunas" style="font-size: 9.5px; padding: 2px 6px;">#1 Terlaris</span>' : ''}
+                        </div>
+                        <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                            ${it.sessions} sesi &bull; ${it.hours} jam (avg ${it.avg_hours || 0}j/sesi) &bull; ROI <strong style="color: var(--text-dark);">${this.formatRupiah(it.rev_per_hour || 0)}/jam</strong>
+                        </div>
                     </div>
                     <div style="text-align: right;">
                         <strong style="font-family: monospace; color: var(--primary); font-size: 13px;">${this.formatRupiah(it.omzet)}</strong>
@@ -323,20 +333,44 @@ const ReportsApp = {
             return;
         }
         const esc = window.escapeHtml || (s => String(s || ''));
+        const colors = ['#E8226C', '#10B981', '#0284C7', '#F59E0B'];
+        const totalIn = methods.reduce((s, m) => s + (m.cash_in || 0), 0);
+        const radius = 36;
+        const circ = 2 * Math.PI * radius;
+        let offset = 0;
+
+        const donutSvg = totalIn > 0
+            ? `<svg width="98" height="98" viewBox="0 0 100 100" style="flex-shrink: 0;">
+                    <circle cx="50" cy="50" r="${radius}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="14"></circle>
+                    ${methods.map((m, idx) => {
+                        const dash = ((m.cash_in || 0) / totalIn) * circ;
+                        const el = `<circle cx="50" cy="50" r="${radius}" fill="none" stroke="${colors[idx % colors.length]}" stroke-width="14" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 50 50)"></circle>`;
+                        offset += dash;
+                        return el;
+                    }).join('')}
+                </svg>`
+            : '';
+
         wrap.innerHTML = `
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-                ${methods.map(m => `
-                    <div class="rep-method-card">
-                        <div>
-                            <strong style="font-size: 13px; color: var(--text-dark);">${esc(m.method)}</strong>
-                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">${m.sessions} transaksi (${m.share_pct}% dari kas masuk)</div>
+            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                ${donutSvg}
+                <div style="flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 8px;">
+                    ${methods.map((m, idx) => `
+                        <div class="rep-method-card" style="padding: 9px 12px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="width: 9px; height: 9px; border-radius: 50%; background: ${colors[idx % colors.length]}; flex-shrink: 0;"></span>
+                                <div>
+                                    <strong style="font-size: 12.5px; color: var(--text-dark);">${esc(m.method)}</strong>
+                                    <div style="font-size: 11px; color: var(--text-muted);">${m.sessions} trx (${m.share_pct}%)</div>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-family: monospace; font-weight: 800; color: var(--palette-green); font-size: 13px;">+${this.formatRupiah(m.cash_in)}</div>
+                                ${m.receivables > 0 ? `<div style="font-size: 10.5px; color: #EF4444; font-family: monospace;">Piutang: ${this.formatRupiah(m.receivables)}</div>` : '<div style="font-size: 10.5px; color: var(--text-muted);">Semua Lunas</div>'}
+                            </div>
                         </div>
-                        <div style="text-align: right;">
-                            <div style="font-family: monospace; font-weight: 800; color: var(--palette-green); font-size: 13.5px;">+${this.formatRupiah(m.cash_in)}</div>
-                            ${m.receivables > 0 ? `<div style="font-size: 11px; color: #EF4444; font-family: monospace;">Piutang: ${this.formatRupiah(m.receivables)}</div>` : '<div style="font-size: 11px; color: var(--text-muted);">Semua Lunas</div>'}
-                        </div>
-                    </div>
-                `).join('')}
+                    `).join('')}
+                </div>
             </div>
         `;
     },
@@ -348,23 +382,112 @@ const ReportsApp = {
             wrap.innerHTML = '<p style="color: var(--text-muted); font-size: 12.5px;">Belum ada riwayat tren bulanan.</p>';
             return;
         }
-        const maxVal = Math.max(...trend.map(t => Math.max(t.omzet || 0, t.cash_in || 0)), 1);
         const recent = trend.slice(-6);
+        const maxVal = Math.max(...recent.map(t => t.omzet || 0), 1);
+        const esc = window.escapeHtml || (s => String(s || ''));
+
+        wrap.innerHTML = `
+            <div style="display: flex; gap: 14px; font-size: 11px; color: var(--text-muted); margin-bottom: 12px; flex-wrap: wrap;">
+                <span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: #10B981;"></span> Kas Masuk Riil</span>
+                <span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: #EF4444;"></span> Sisa Piutang</span>
+                <span style="display: inline-flex; align-items: center; gap: 5px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: rgba(232, 34, 108, 0.35);"></span> Total Omzet</span>
+            </div>
+            <div class="mini-bars-grid" style="min-height: 148px;">
+                ${recent.map(t => {
+                    const omzetH = Math.max(8, Math.round(((t.omzet || 0) / maxVal) * 100));
+                    const cashH = Math.max(4, Math.round(((t.cash_in || 0) / maxVal) * 100));
+                    const piutangH = (t.receivables || 0) > 0 ? Math.max(4, Math.round(((t.receivables || 0) / maxVal) * 100)) : 0;
+                    return `
+                        <div class="mini-bar-col" title="${esc(t.month)}: Omzet ${this.formatRupiah(t.omzet)} | Kas Masuk ${this.formatRupiah(t.cash_in)} | Piutang ${this.formatRupiah(t.receivables || 0)}">
+                            <div class="mini-bar-dual-tracks">
+                                <div class="mini-bar-track" style="width: 12px;"><div class="mini-bar-fill" style="height: ${omzetH}%; background: rgba(232, 34, 108, 0.45);"></div></div>
+                                <div class="mini-bar-track" style="width: 12px;"><div class="mini-bar-fill" style="height: ${cashH}%; background: #10B981;"></div></div>
+                                ${piutangH > 0 ? `<div class="mini-bar-track" style="width: 10px;"><div class="mini-bar-fill" style="height: ${piutangH}%; background: #EF4444;"></div></div>` : ''}
+                            </div>
+                            <span class="mini-bar-val" style="font-size: 10px;">${this.formatRupiah(t.cash_in)}</span>
+                            <span class="mini-bar-lbl">${esc(t.month)} (${t.sessions}x)</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    },
+
+    renderTopCustomers(customers) {
+        const wrap = document.getElementById('repTopCustomersWrap');
+        if (!wrap) return;
+        if (!customers || customers.length === 0) {
+            wrap.innerHTML = '<p style="color: var(--text-muted); font-size: 12.5px;">Belum ada data pelanggan pada periode ini.</p>';
+            return;
+        }
         const esc = window.escapeHtml || (s => String(s || ''));
         wrap.innerHTML = `
-            <div class="rep-trend-list">
-                ${recent.map(t => {
-                    const omzetPct = Math.round(((t.omzet || 0) / maxVal) * 100);
-                    const cashPct = Math.round(((t.cash_in || 0) / maxVal) * 100);
-                    return `
-                        <div class="rep-trend-row">
-                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-                                <strong style="color: var(--text-dark); font-family: monospace;">${esc(t.month)} (${t.sessions} sesi)</strong>
-                                <span style="font-family: monospace; color: var(--text-muted);">Kas <strong style="color: var(--palette-green);">${this.formatRupiah(t.cash_in)}</strong> / Omzet ${this.formatRupiah(t.omzet)}</span>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                ${customers.map((c, idx) => `
+                    <div class="rep-method-card" style="padding: 9px 12px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 26px; height: 26px; border-radius: 50%; background: ${idx === 0 ? '#E8226C' : 'var(--bg-card)'}; color: ${idx === 0 ? '#FFFFFF' : 'var(--text-dark)'}; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0;">
+                                #${idx + 1}
                             </div>
-                            <div class="rep-progress-track" style="height: 10px; position: relative;">
-                                <div style="position: absolute; inset: 0 auto 0 0; width: ${omzetPct}%; background: rgba(232, 34, 108, 0.25); border-radius: 9999px;"></div>
-                                <div style="position: absolute; inset: 0 auto 0 0; width: ${cashPct}%; background: #10B981; border-radius: 9999px;"></div>
+                            <div>
+                                <strong style="font-size: 13px; color: var(--text-dark);">${esc(c.customer_name)}</strong>
+                                <div style="font-size: 11px; color: var(--text-muted);">${c.sessions} sesi &bull; ${c.total_hours} jam</div>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <strong style="font-family: monospace; font-size: 13px; color: var(--primary);">${this.formatRupiah(c.total_spend)}</strong>
+                            <div>
+                                ${c.unpaid_amount > 0
+                                    ? `<span style="font-size: 10.5px; color: #EF4444; font-weight: 700;">Sisa ${this.formatRupiah(c.unpaid_amount)}</span>`
+                                    : '<span style="font-size: 10.5px; color: var(--palette-green); font-weight: 700;">100% Lunas</span>'}
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    },
+
+    renderReceivables(list) {
+        const wrap = document.getElementById('repReceivablesWrap');
+        const badgeCount = document.getElementById('repUnpaidBadgeCount');
+        if (badgeCount) {
+            badgeCount.textContent = `${(list || []).length} Tagihan Aktif`;
+            badgeCount.className = `badge ${(list || []).length > 0 ? 'badge-belum' : 'badge-lunas'}`;
+        }
+        if (!wrap) return;
+        if (!list || list.length === 0) {
+            wrap.innerHTML = '<div style="padding: 16px; border-radius: 12px; background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--palette-green); font-size: 12.5px; font-weight: 700; text-align: center;">Bagus! Tidak ada piutang yang tertunggak pada periode ini.</div>';
+            return;
+        }
+        const esc = window.escapeHtml || (s => String(s || ''));
+        wrap.innerHTML = `
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 10px;">
+                ${list.slice(0, 12).map(r => {
+                    let cleanPhone = String(r.customer_phone || '').replace(/\D/g, '');
+                    if (cleanPhone.startsWith('0')) cleanPhone = '62' + cleanPhone.slice(1);
+                    else if (cleanPhone.startsWith('8')) cleanPhone = '62' + cleanPhone;
+                    const msg = `Halo kak ${r.customer_name || ''}, kami dari Singgah Sana Musik mengingatkan sisa pelunasan sewa *${r.item_name}* (Invoice *${r.invoice_code}*, jadwal ${r.booking_date} ${r.start_time} WIB) sebesar *${this.formatRupiah(r.sisa_tagihan)}* (${r.payment_status}). Terima kasih!`;
+                    const waLink = cleanPhone.length >= 10 ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` : '';
+                    return `
+                        <div class="rep-method-card" style="border-left: 3.5px solid #EF4444; align-items: flex-start;">
+                            <div style="min-width: 0;">
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <strong style="font-size: 13px; color: var(--text-dark);">${esc(r.customer_name)}</strong>
+                                    <span class="badge ${r.payment_status === 'DP' ? 'badge-dp' : 'badge-belum'}" style="font-size: 10px; padding: 2px 6px;">${esc(r.payment_status)}</span>
+                                    ${r.is_expired ? '<span class="badge badge-belum" style="font-size: 9.5px; padding: 2px 6px;">Sesi Selesai</span>' : ''}
+                                </div>
+                                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">${esc(r.invoice_code)} &bull; ${esc(r.item_name)}</div>
+                                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">${esc(r.booking_date)} (${esc(r.start_time)} WIB) &bull; Metode: ${esc(r.payment_method)}</div>
+                            </div>
+                            <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">
+                                <strong style="font-family: monospace; color: #EF4444; font-size: 13.5px;">Sisa ${this.formatRupiah(r.sisa_tagihan)}</strong>
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
+                                    <button type="button" onclick="ReportsApp.markPaidLunas(${Number(r.id)}, '${esc(r.customer_name)}', '${esc(r.booking_status)}', ${Number(r.sisa_tagihan)})" class="liquid-glass-pill rental-btn-finish" style="font-size: 11px; padding: 4px 10px;">
+                                        ✔ Lunasi
+                                    </button>
+                                    ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" style="font-size: 11px; padding: 4px 9px;">Tagih WA</a>` : ''}
+                                </div>
                             </div>
                         </div>
                     `;
@@ -373,38 +496,37 @@ const ReportsApp = {
         `;
     },
 
-    renderReceivables(list) {
-        const wrap = document.getElementById('repReceivablesWrap');
-        if (!wrap) return;
-        if (!list || list.length === 0) {
-            wrap.innerHTML = '<div style="padding: 16px; border-radius: 12px; background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--palette-green); font-size: 12.5px; font-weight: 700; text-align: center;">Bagus! Tidak ada piutang yang tertunggak pada periode ini.</div>';
+    async markPaidLunas(bookingId, customerName, currentBookingStatus, sisaAmount) {
+        if (!confirm(`Konfirmasi pelunasan tagihan atas nama "${customerName}" sebesar ${this.formatRupiah(sisaAmount)}? Status pembayaran akan diubah menjadi LUNAS.`)) {
             return;
         }
-        const esc = window.escapeHtml || (s => String(s || ''));
-        wrap.innerHTML = `
-            <div style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto;">
-                ${list.slice(0, 8).map(r => {
-                    let cleanPhone = String(r.customer_phone || '').replace(/\D/g, '');
-                    if (cleanPhone.startsWith('0')) cleanPhone = '62' + cleanPhone.slice(1);
-                    else if (cleanPhone.startsWith('8')) cleanPhone = '62' + cleanPhone;
-                    const msg = `Halo kak ${r.customer_name || ''}, kami dari Singgah Sana Musik mengingatkan sisa pelunasan sewa *${r.item_name}* (Invoice *${r.invoice_code}*, jadwal ${r.booking_date} ${r.start_time} WIB) sebesar *${this.formatRupiah(r.sisa_tagihan)}* (${r.payment_status}). Terima kasih!`;
-                    const waLink = cleanPhone.length >= 10 ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` : '';
-                    return `
-                        <div class="rep-method-card" style="border-left: 3px solid #EF4444;">
-                            <div>
-                                <strong style="font-size: 13px; color: var(--text-dark);">${esc(r.customer_name)}</strong>
-                                <span class="badge ${r.payment_status === 'DP' ? 'badge-dp' : 'badge-belum'}" style="font-size: 10px; padding: 2px 6px; margin-left: 4px;">${esc(r.payment_status)}</span>
-                                <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">${esc(r.invoice_code)} &bull; ${esc(r.item_name)}</div>
-                            </div>
-                            <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
-                                <strong style="font-family: monospace; color: #EF4444; font-size: 13px;">Sisa ${this.formatRupiah(r.sisa_tagihan)}</strong>
-                                ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" style="font-size: 11px; padding: 3px 9px;">Tagih WA</a>` : ''}
-                            </div>
-                        </div>
-                    `;
-                }).join('')}
-            </div>
-        `;
+        const formData = new FormData();
+        formData.append('id', bookingId);
+        formData.append('payment_status', 'Lunas');
+        if (currentBookingStatus) formData.append('booking_status', currentBookingStatus);
+
+        try {
+            const url = window.resolveApi ? window.resolveApi('api/bookings.php?action=update_status') : '../api/bookings.php?action=update_status';
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: window.Auth ? Auth.getAuthHeaders() : {},
+                body: formData
+            });
+            const result = await res.json();
+            if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('rep_');
+                    SsmCache.clearPrefix('admin_');
+                    SsmCache.clearPrefix('acc_');
+                }
+                alert(`Pelunasan untuk ${customerName} berhasil disimpan!`);
+                await Promise.all([this.loadSummary(), this.loadLedger(), this.loadAnalytics()]);
+            } else {
+                alert(result.message || 'Gagal memperbarui status pembayaran.');
+            }
+        } catch (e) {
+            alert('Kesalahan jaringan saat memperbarui status pembayaran.');
+        }
     },
 
     bindEvents() {

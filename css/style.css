@@ -4620,6 +4620,166 @@ body.login-split-body::after {
     }
 }
 
+/* Executive Accounting Cockpit + SVG Charts + Grouped Mini Bars */
+.acc-cockpit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.acc-cockpit-health {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+}
+
+.acc-cockpit-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 0;
+}
+
+.acc-ring-wrap {
+    position: relative;
+    width: 86px;
+    height: 86px;
+    flex-shrink: 0;
+}
+
+.acc-ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.05;
+}
+
+.acc-ring-center strong {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--text-dark);
+}
+
+.acc-ring-center span {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.svg-donut-layout {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.svg-donut-legend {
+    flex: 1;
+    min-width: 210px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.svg-legend-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+}
+
+.mini-bars-grid {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 128px;
+    padding-top: 8px;
+    overflow-x: auto;
+}
+
+.mini-bar-col {
+    flex: 1;
+    min-width: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.mini-bar-dual-tracks {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    height: 92px;
+}
+
+.mini-bar-track {
+    width: 16px;
+    height: 88px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.mini-bar-fill {
+    width: 100%;
+    border-radius: 5px 5px 0 0;
+    transition: height 0.3s ease;
+}
+
+.mini-bar-val {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-dark);
+    font-family: monospace;
+    white-space: nowrap;
+}
+
+.mini-bar-lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+@media (max-width: 1120px) {
+    .acc-cockpit-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .acc-cockpit-cards {
+        grid-template-columns: 1fr;
+    }
+    .acc-cockpit-health {
+        padding: 16px 14px;
+    }
+}
+
 
 
 

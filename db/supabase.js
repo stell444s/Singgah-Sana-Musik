@@ -1295,7 +1295,84 @@ const db = {
         total_equity: totalEquity,
         total_liabilities_equity: totalLiabilitiesEquity,
         is_balanced: Math.abs(totalAssets - totalLiabilitiesEquity) < 0.01
-      }
+      },
+      cash_flow: (() => {
+        const cashCodes = new Set(coaList.filter(c => String(c.kode_akun || '').startsWith('111')).map(c => c.kode_akun));
+        if (cashCodes.size === 0) cashCodes.add('111');
+        const coaTypeMap = new Map(coaList.map(c => [c.kode_akun, c.tipe_akun]));
+
+        let openingCash = 0;
+        let operatingIn = 0;
+        let operatingOut = 0;
+        let financingIn = 0;
+        let financingOut = 0;
+        const dailyMap = new Map();
+
+        journals.forEach(j => {
+          const tgl = String(j.tanggal || '').slice(0, 10);
+          const jLines = lines.filter(l => l.journal_id === j.id);
+          let jCashNet = 0;
+          let hasEquityOrLiab = false;
+          let jDebit = 0;
+          let jKredit = 0;
+
+          jLines.forEach(l => {
+            const deb = parseFloat(l.debit || 0);
+            const kre = parseFloat(l.kredit || 0);
+            jDebit += deb;
+            jKredit += kre;
+            if (cashCodes.has(l.kode_akun)) {
+              jCashNet += (deb - kre);
+            } else {
+              const t = coaTypeMap.get(l.kode_akun);
+              if (t === 'equity' || t === 'liability') hasEquityOrLiab = true;
+            }
+          });
+
+          if (startDate && tgl < startDate) {
+            openingCash += jCashNet;
+            return;
+          }
+          if (!inPeriod(tgl)) return;
+
+          if (tgl) {
+            const dSlot = dailyMap.get(tgl) || { tanggal: tgl, total_debit: 0, total_kredit: 0, cash_net: 0, entries: 0 };
+            dSlot.total_debit += jDebit;
+            dSlot.total_kredit += jKredit;
+            dSlot.cash_net += jCashNet;
+            dSlot.entries += 1;
+            dailyMap.set(tgl, dSlot);
+          }
+
+          if (jCashNet > 0) {
+            if (hasEquityOrLiab) financingIn += jCashNet;
+            else operatingIn += jCashNet;
+          } else if (jCashNet < 0) {
+            if (hasEquityOrLiab) financingOut += Math.abs(jCashNet);
+            else operatingOut += Math.abs(jCashNet);
+          }
+        });
+
+        const netOperating = operatingIn - operatingOut;
+        const netFinancing = financingIn - financingOut;
+        const netCashChange = netOperating + netFinancing;
+        const dailyActivity = Array.from(dailyMap.values())
+          .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+          .slice(-8);
+
+        return {
+          opening_cash: openingCash,
+          operating_inflows: operatingIn,
+          operating_outflows: operatingOut,
+          net_operating: netOperating,
+          financing_inflows: financingIn,
+          financing_outflows: financingOut,
+          net_financing: netFinancing,
+          net_cash_change: netCashChange,
+          closing_cash: openingCash + netCashChange,
+          daily_activity: dailyActivity
+        };
+      })()
     };
   },
 
@@ -1530,6 +1607,8 @@ const db = {
     const byItem = Array.from(itemMap.values())
       .map(row => ({
         ...row,
+        rev_per_hour: row.hours > 0 ? Math.round(row.omzet / row.hours) : 0,
+        avg_hours: row.sessions > 0 ? Math.round((row.hours / row.sessions) * 10) / 10 : 0,
         share_pct: totalOmzet > 0 ? Math.round((row.omzet / totalOmzet) * 1000) / 10 : 0
       }))
       .sort((a, b) => b.omzet - a.omzet);
@@ -1541,6 +1620,34 @@ const db = {
       }))
       .sort((a, b) => b.cash_in - a.cash_in);
 
+    // Top Customers (Peringkat Pelanggan / Band Teratas)
+    const customerMap = new Map();
+    periodRows.forEach(b => {
+      const phoneKey = String(b.customer_phone || '').replace(/\D/g, '') || String(b.customer_name || 'pelanggan').toLowerCase().trim();
+      const price = parseFloat(b.total_price || 0);
+      const paid = b.payment_status === 'Lunas' ? price : (b.payment_status === 'DP' ? Math.round(price * 0.5) : 0);
+      const rem = Math.max(0, price - paid);
+      const hours = parseFloat(b.duration_hours || 0);
+      const cSlot = customerMap.get(phoneKey) || {
+        customer_name: b.customer_name || 'Pelanggan',
+        customer_phone: b.customer_phone || '-',
+        sessions: 0,
+        total_hours: 0,
+        total_spend: 0,
+        paid_amount: 0,
+        unpaid_amount: 0
+      };
+      cSlot.sessions += 1;
+      cSlot.total_hours += hours;
+      cSlot.total_spend += price;
+      cSlot.paid_amount += paid;
+      cSlot.unpaid_amount += rem;
+      customerMap.set(phoneKey, cSlot);
+    });
+    const topCustomers = Array.from(customerMap.values())
+      .sort((a, b) => b.total_spend - a.total_spend)
+      .slice(0, 6);
+
     unpaidList.sort((a, b) => b.sisa_tagihan - a.sisa_tagihan);
 
     // Monthly trend (keseluruhan histori non-batal)
@@ -1550,13 +1657,17 @@ const db = {
       if (!m) return;
       const price = parseFloat(b.total_price || 0);
       const paid = b.payment_status === 'Lunas' ? price : (b.payment_status === 'DP' ? Math.round(price * 0.5) : 0);
-      const slot = monthMap.get(m) || { month: m, sessions: 0, omzet: 0, cash_in: 0 };
+      const slot = monthMap.get(m) || { month: m, sessions: 0, omzet: 0, cash_in: 0, receivables: 0 };
       slot.sessions += 1;
       slot.omzet += price;
       slot.cash_in += paid;
+      slot.receivables += Math.max(0, price - paid);
       monthMap.set(m, slot);
     });
     const monthlyTrend = Array.from(monthMap.values()).sort((a, b) => a.month.localeCompare(b.month));
+
+    const tunaiIn = byPaymentMethod.filter(m => m.method.toLowerCase().includes('tunai')).reduce((s, m) => s + m.cash_in, 0);
+    const digitalIn = Math.max(0, cashIn - tunaiIn);
 
     const totalSessions = periodRows.length;
     const collectionRatePct = totalOmzet > 0 ? Math.round((cashIn / totalOmzet) * 1000) / 10 : 0;
@@ -1571,12 +1682,15 @@ const db = {
         total_omzet: totalOmzet,
         cash_in: cashIn,
         receivables,
+        cash_drawer_tunai: tunaiIn,
+        digital_qris_bank: digitalIn,
         collection_rate_pct: collectionRatePct,
         avg_order_value: avgOrderValue,
         total_hours: totalHours
       },
       by_item: byItem,
       by_payment_method: byPaymentMethod,
+      top_customers: topCustomers,
       unpaid_list: unpaidList,
       monthly_trend: monthlyTrend
     };
