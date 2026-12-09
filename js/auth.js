@@ -219,13 +219,10 @@ window.playRentalAlertChime = function() {
     } catch (e) {}
 };
 
-window.renderBookingInvoiceHtml = function(b) {
-    const esc = window.escapeHtml;
-    const fmtRp = window.formatInvoiceRupiah;
-    const fmtDate = window.formatInvoiceDate;
-
-    const total = Number(b.total_price || 0);
-    const durH = Math.max(1, parseInt(b.duration_hours, 10) || 2);
+window.buildBookingReceiptData = function(b) {
+    const data = b || {};
+    const total = Number(data.total_price || 0);
+    const durH = Math.max(1, parseInt(data.duration_hours, 10) || 2);
     const addonPrices = {
         'double pedal drum': 15000,
         'wireless mic shure': 15000,
@@ -235,21 +232,33 @@ window.renderBookingInvoiceHtml = function(b) {
 
     const addonRows = [];
     let extraTotal = 0;
-    String(b.extra_items || '').split(',').map(s => s.trim()).filter(Boolean).forEach(name => {
+    String(data.extra_items || '').split(',').map(s => s.trim()).filter(Boolean).forEach(name => {
         const price = addonPrices[name.toLowerCase()] || 15000;
         extraTotal += price;
-        addonRows.push({ desc: `${name} (Add-on)`, qty: 1, unit: 'Paket', price, subtotal: price });
+        addonRows.push({ desc: name, fullDesc: `${name} (Add-on)`, qty: 1, unit: 'Paket', price, subtotal: price });
     });
 
     const baseSubtotal = Math.max(0, total - extraTotal);
     const isDaily = durH >= 24 && durH % 24 === 0;
     const qty = isDaily ? (durH / 24) : durH;
     const unit = isDaily ? 'Hari' : 'Jam';
+    const durLabel = isDaily
+        ? `${durH / 24} Hari`
+        : (durH >= 24 ? `${Math.floor(durH / 24)} Hari ${durH % 24} Jam` : `${durH} Jam`);
     const unitPrice = qty > 0 ? Math.round(baseSubtotal / qty) : baseSubtotal;
 
+    const timing = typeof window.getRentalTimingInfo === 'function' ? window.getRentalTimingInfo(data) : null;
+    const endTime = (timing && timing.endTime) || data.end_time || '11:00';
+    const isMultiDay = Boolean(timing && timing.isMultiDay);
+    const scheduleShort = isMultiDay
+        ? `${String(data.booking_date || '').slice(0, 10)} ${data.start_time || '09:00'} - ${timing.endDate} ${endTime} WIB`
+        : `${String(data.booking_date || '').slice(0, 10)} (${data.start_time || '09:00'} - ${endTime} WIB)`;
+
+    const itemName = data.item_name || 'Sewa Studio Musik';
     const lineRows = [
         {
-            desc: `${b.item_name || 'Sewa Studio Musik'} (${b.start_time || '09:00'} - ${b.end_time || '11:00'} WIB)`,
+            desc: `${itemName} (${durLabel})`,
+            fullDesc: `${itemName} (${data.start_time || '09:00'} - ${endTime} WIB)`,
             qty,
             unit,
             price: unitPrice,
@@ -258,7 +267,7 @@ window.renderBookingInvoiceHtml = function(b) {
         ...addonRows
     ];
 
-    const payStatus = b.payment_status || 'Belum Bayar';
+    const payStatus = data.payment_status || 'Belum Bayar';
     let paidAmount = 0;
     let statusLabel = 'Belum Dibayar';
     let statusClass = 'inv-status-pending';
@@ -273,9 +282,32 @@ window.renderBookingInvoiceHtml = function(b) {
         statusClass = 'inv-status-pending';
     }
     const remaining = Math.max(0, total - paidAmount);
-    const issueDate = fmtDate(b.created_at || b.booking_date);
-    const sessionDate = fmtDate(b.booking_date);
-    const invCode = b.invoice_code || '-';
+    const issueDate = window.formatInvoiceDate(data.created_at || data.booking_date);
+    const sessionDate = window.formatInvoiceDate(data.booking_date);
+    const invCode = data.invoice_code || '-';
+
+    return {
+        raw: data,
+        invCode,
+        issueDate,
+        sessionDate,
+        scheduleShort,
+        durLabel,
+        lineRows,
+        total,
+        paidAmount,
+        remaining,
+        payStatus,
+        statusLabel,
+        statusClass
+    };
+};
+
+window.renderBookingInvoiceHtml = function(b) {
+    const esc = window.escapeHtml;
+    const fmtRp = window.formatInvoiceRupiah;
+    const rData = window.buildBookingReceiptData(b);
+    const raw = rData.raw;
 
     return `
         <div class="inv-header-row">
@@ -289,31 +321,31 @@ window.renderBookingInvoiceHtml = function(b) {
             </div>
             <div class="inv-badge-col">
                 <div class="inv-badge-pill">INVOICE</div>
-                <div class="inv-doc-number">${esc(invCode)}</div>
+                <div class="inv-doc-number">${esc(rData.invCode)}</div>
             </div>
         </div>
 
         <div class="inv-meta-grid">
             <div>
                 <div class="inv-meta-label">Tanggal Terbit</div>
-                <div class="inv-meta-val">${esc(issueDate)}</div>
+                <div class="inv-meta-val">${esc(rData.issueDate)}</div>
             </div>
             <div>
                 <div class="inv-meta-label">Jadwal Sesi</div>
-                <div class="inv-meta-val">${esc(sessionDate)}</div>
+                <div class="inv-meta-val">${esc(rData.sessionDate)}</div>
             </div>
             <div>
                 <div class="inv-meta-label">Status</div>
-                <div class="inv-meta-val ${statusClass}">${esc(statusLabel)}</div>
+                <div class="inv-meta-val ${rData.statusClass}">${esc(rData.statusLabel)}</div>
             </div>
         </div>
 
         <div class="inv-recipient-box">
             <div class="inv-meta-label">Ditagihkan Kepada</div>
-            <div class="inv-recipient-name">${esc(b.customer_name || 'Pelanggan Studio')}</div>
+            <div class="inv-recipient-name">${esc(raw.customer_name || 'Pelanggan Studio')}</div>
             <div class="inv-recipient-sub">
-                WhatsApp: ${esc(b.customer_phone || '-')}
-                ${b.notes ? ` &bull; Catatan: ${esc(b.notes)}` : ''}
+                WhatsApp: ${esc(raw.customer_phone || '-')}
+                ${raw.notes ? ` &bull; Catatan: ${esc(raw.notes)}` : ''}
             </div>
         </div>
 
@@ -329,9 +361,9 @@ window.renderBookingInvoiceHtml = function(b) {
                     </tr>
                 </thead>
                 <tbody>
-                    ${lineRows.map(r => `
+                    ${rData.lineRows.map(r => `
                         <tr>
-                            <td style="font-weight: 600;">${esc(r.desc)}</td>
+                            <td style="font-weight: 600;">${esc(r.fullDesc)}</td>
                             <td style="text-align: center;">${r.qty}</td>
                             <td style="text-align: center;">${esc(r.unit)}</td>
                             <td style="text-align: right; font-family: monospace;">${fmtRp(r.price)}</td>
@@ -345,33 +377,276 @@ window.renderBookingInvoiceHtml = function(b) {
         <div class="inv-totals-block">
             <div class="inv-total-row">
                 <span>Subtotal Layanan & Tambahan</span>
-                <span style="font-family: monospace; font-weight: 600;">${fmtRp(total)}</span>
+                <span style="font-family: monospace; font-weight: 600;">${fmtRp(rData.total)}</span>
             </div>
-            ${paidAmount > 0 ? `
+            ${rData.paidAmount > 0 ? `
                 <div class="inv-total-row" style="color: #059669;">
-                    <span>Pembayaran Diterima (${esc(statusLabel)})</span>
-                    <span style="font-family: monospace; font-weight: 700;">- ${fmtRp(paidAmount)}</span>
+                    <span>Pembayaran Diterima (${esc(rData.statusLabel)})</span>
+                    <span style="font-family: monospace; font-weight: 700;">- ${fmtRp(rData.paidAmount)}</span>
                 </div>
             ` : ''}
-            <div class="inv-total-row" style="color: ${remaining > 0 ? '#B91C1C' : '#6E634D'};">
+            <div class="inv-total-row" style="color: ${rData.remaining > 0 ? '#B91C1C' : '#6E634D'};">
                 <span>Sisa Tagihan di Kasir Studio</span>
-                <span style="font-family: monospace; font-weight: 700;">${fmtRp(remaining)}</span>
+                <span style="font-family: monospace; font-weight: 700;">${fmtRp(rData.remaining)}</span>
             </div>
 
             <div class="inv-grand-divider"></div>
 
             <div class="inv-grand-row">
-                <div class="inv-grand-label">${remaining > 0 ? 'Sisa Yang Harus Dibayar' : 'Total Tagihan'}</div>
-                <div class="inv-grand-amount">${fmtRp(remaining > 0 ? remaining : total)}</div>
+                <div class="inv-grand-label">${rData.remaining > 0 ? 'Sisa Yang Harus Dibayar' : 'Total Tagihan'}</div>
+                <div class="inv-grand-amount">${fmtRp(rData.remaining > 0 ? rData.remaining : rData.total)}</div>
             </div>
         </div>
 
         <div class="inv-footer-note">
             <strong>Informasi Pembayaran</strong><br>
-            Metode Dipilih: ${esc(b.payment_method || 'QRIS')} &bull; QRIS / Transfer Bank Studio &bull; a.n. Singgah Sana Musik<br>
-            Mohon cantumkan nomor invoice <strong>${esc(invCode)}</strong> sebagai keterangan transfer atau konfirmasi WhatsApp.
+            Metode Dipilih: ${esc(raw.payment_method || 'QRIS')} &bull; QRIS / Transfer Bank Studio &bull; a.n. Singgah Sana Musik<br>
+            Mohon cantumkan nomor invoice <strong>${esc(rData.invCode)}</strong> sebagai keterangan transfer atau konfirmasi WhatsApp.
         </div>
     `;
+};
+
+window.renderThermalReceiptHtml = function(b) {
+    const esc = window.escapeHtml;
+    const fmtRp = window.formatInvoiceRupiah;
+    const rData = window.buildBookingReceiptData(b);
+    const raw = rData.raw;
+
+    return `
+        <div class="thermal-receipt-paper">
+            <div class="thermal-receipt-title">STRUK BOOKING STUDIO</div>
+            <div class="thermal-receipt-brand">SINGGAH SANA MUSIK</div>
+            <div class="thermal-receipt-sub">Jl. Kumudasmoro Tengah Raya No.400A &bull; +62 812-2675-9891</div>
+
+            <div class="receipt-stars">************************************</div>
+
+            <div class="receipt-kv-row"><span>No. Invoice:</span><strong>${esc(rData.invCode)}</strong></div>
+            <div class="receipt-kv-row"><span>Tanggal Terbit:</span><span>${esc(rData.issueDate)}</span></div>
+            <div class="receipt-kv-row"><span>Penyewa:</span><span>${esc(raw.customer_name || 'Pelanggan Studio')}</span></div>
+            ${raw.customer_phone ? `<div class="receipt-kv-row"><span>WhatsApp:</span><span>${esc(raw.customer_phone)}</span></div>` : ''}
+            <div class="receipt-kv-row"><span>Jadwal Sesi:</span><span>${esc(rData.scheduleShort)}</span></div>
+            <div class="receipt-kv-row"><span>Status Bayar:</span><strong>${esc(rData.statusLabel)}</strong></div>
+
+            <div class="receipt-dashes">------------------------------------</div>
+
+            <div class="receipt-items-list">
+                ${rData.lineRows.map(r => `
+                    <div class="receipt-item-row">
+                        <span class="receipt-item-desc">${esc(r.desc)}</span>
+                        <span class="receipt-item-price">${fmtRp(r.subtotal)}</span>
+                    </div>
+                `).join('')}
+                ${raw.notes ? `
+                    <div style="font-size: 11.5px; color: #475569; margin-top: 6px; padding-top: 4px; border-top: 1px dotted #CBD5E1;">
+                        Catatan: ${esc(raw.notes)}
+                    </div>
+                ` : ''}
+            </div>
+
+            <div class="receipt-dashes">------------------------------------</div>
+
+            <div class="receipt-kv-row receipt-kv-strong"><span>Total Biaya</span><strong>${fmtRp(rData.total)}</strong></div>
+            <div class="receipt-kv-row"><span>Metode</span><span>${esc(raw.payment_method || 'QRIS')}</span></div>
+            <div class="receipt-kv-row"><span>Dibayar (${esc(rData.statusLabel)})</span><span>${fmtRp(rData.paidAmount)}</span></div>
+            <div class="receipt-kv-row receipt-kv-strong"><span>Sisa di Kasir</span><strong>${fmtRp(rData.remaining)}</strong></div>
+
+            <div class="receipt-stars">************************************</div>
+
+            <div class="thermal-receipt-footer">
+                <strong>Terima kasih telah memesan!</strong><br>
+                Tunjukkan struk ini saat tiba di studio.
+            </div>
+        </div>
+    `;
+};
+
+window.downloadBookingReceiptPng = function(b) {
+    const rData = window.buildBookingReceiptData(b);
+    const raw = rData.raw;
+    const fmtRp = (n) => window.formatInvoiceRupiah(n).replace(/\u00a0/g, ' ');
+
+    const metaRows = [
+        ['No. Invoice:', rData.invCode],
+        ['Tanggal:', rData.issueDate],
+        ['Penyewa:', raw.customer_name || 'Pelanggan Studio']
+    ];
+    if (raw.customer_phone) metaRows.push(['WhatsApp:', raw.customer_phone]);
+    metaRows.push(['Jadwal:', rData.scheduleShort]);
+    metaRows.push(['Status:', rData.statusLabel]);
+
+    const itemRows = rData.lineRows.map(r => [r.desc, fmtRp(r.subtotal)]);
+    const totalRows = [
+        ['Total Biaya', fmtRp(rData.total), true],
+        ['Metode', raw.payment_method || 'QRIS', false],
+        [`Dibayar (${rData.statusLabel})`, fmtRp(rData.paidAmount), false],
+        ['Sisa di Kasir', fmtRp(rData.remaining), true]
+    ];
+
+    const W = 720;
+    const padX = 52;
+    const cardX = 34;
+    const cardW = W - cardX * 2;
+    const toothSize = 14;
+    const headerH = 112;
+    const lineH = 34;
+    const notesH = raw.notes ? 44 : 0;
+    const bodyH = headerH
+        + 36
+        + (metaRows.length * lineH)
+        + 42
+        + (itemRows.length * lineH) + notesH
+        + 42
+        + (totalRows.length * lineH)
+        + 46
+        + 90;
+    const H = bodyH + 68;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Latar luar lembut seperti kertas struk kasir
+    ctx.fillStyle = '#D9E5F0';
+    ctx.fillRect(0, 0, W, H);
+
+    const topY = 34;
+    const bottomY = topY + bodyH;
+
+    // Bayangan kertas
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.fillRect(cardX + 6, topY + 8, cardW, bodyH);
+    ctx.restore();
+
+    // Gambar kertas struk dengan pinggir zig-zag atas & bawah
+    ctx.beginPath();
+    ctx.moveTo(cardX, topY + toothSize);
+    for (let x = cardX; x < cardX + cardW; x += toothSize * 2) {
+        const mid = Math.min(x + toothSize, cardX + cardW);
+        const end = Math.min(x + toothSize * 2, cardX + cardW);
+        ctx.lineTo(mid, topY);
+        ctx.lineTo(end, topY + toothSize);
+    }
+    ctx.lineTo(cardX + cardW, bottomY - toothSize);
+    for (let x = cardX + cardW; x > cardX; x -= toothSize * 2) {
+        const mid = Math.max(x - toothSize, cardX);
+        const end = Math.max(x - toothSize * 2, cardX);
+        ctx.lineTo(mid, bottomY);
+        ctx.lineTo(end, bottomY - toothSize);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#F7FAFC';
+    ctx.fill();
+
+    let y = topY + 54;
+    ctx.fillStyle = '#1E293B';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 26px "Courier New", monospace';
+    ctx.fillText('STRUK BOOKING STUDIO', W / 2, y);
+    y += 28;
+    ctx.font = 'bold 17px "Courier New", monospace';
+    ctx.fillStyle = '#475569';
+    ctx.fillText('SINGGAH SANA MUSIK', W / 2, y);
+    y += 22;
+    ctx.font = '13px "Courier New", monospace';
+    ctx.fillText('Jl. Kumudasmoro Tengah Raya No.400A', W / 2, y);
+
+    const drawStars = (yy) => {
+        ctx.fillStyle = '#64748B';
+        ctx.textAlign = 'center';
+        ctx.font = '15px "Courier New", monospace';
+        ctx.fillText('* * * * * * * * * * * * * * * * * * * * * *', W / 2, yy);
+    };
+    const drawDashes = (yy) => {
+        ctx.fillStyle = '#94A3B8';
+        ctx.textAlign = 'center';
+        ctx.font = '15px "Courier New", monospace';
+        ctx.fillText('-------------------------------------------', W / 2, yy);
+    };
+    const drawPair = (leftTxt, rightTxt, yy, bold = false) => {
+        const maxLeft = 36;
+        const lText = String(leftTxt || '').length > maxLeft ? String(leftTxt).slice(0, maxLeft - 1) + '…' : String(leftTxt || '');
+        ctx.font = `${bold ? 'bold ' : ''}17px "Courier New", monospace`;
+        ctx.fillStyle = bold ? '#0F172A' : '#334155';
+        ctx.textAlign = 'left';
+        ctx.fillText(lText, cardX + padX - 14, yy);
+        ctx.textAlign = 'right';
+        ctx.fillText(String(rightTxt || ''), cardX + cardW - padX + 14, yy);
+    };
+
+    y += 32;
+    drawStars(y);
+    y += 34;
+
+    metaRows.forEach(([k, v]) => {
+        drawPair(k, v, y, k === 'No. Invoice:' || k === 'Status:');
+        y += lineH;
+    });
+
+    y += 6;
+    drawDashes(y);
+    y += 32;
+
+    itemRows.forEach(([desc, price]) => {
+        drawPair(desc, price, y, false);
+        y += lineH;
+    });
+
+    if (raw.notes) {
+        ctx.font = '14px "Courier New", monospace';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Catatan: ${String(raw.notes).slice(0, 48)}`, cardX + padX - 14, y + 6);
+        y += 36;
+    }
+
+    y += 6;
+    drawDashes(y);
+    y += 34;
+
+    totalRows.forEach(([k, v, isBold]) => {
+        drawPair(k, v, y, isBold);
+        y += lineH;
+    });
+
+    y += 10;
+    drawStars(y);
+    y += 36;
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1E293B';
+    ctx.font = 'bold 17px "Courier New", monospace';
+    ctx.fillText('Terima kasih telah memesan!', W / 2, y);
+    y += 22;
+    ctx.font = '13.5px "Courier New", monospace';
+    ctx.fillStyle = '#475569';
+    ctx.fillText('Tunjukkan struk ini saat tiba di studio.', W / 2, y);
+
+    const safeFile = String(rData.invCode || 'Booking').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const triggerDownload = (href) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = `Struk_${safeFile}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    };
+
+    if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+            if (!blob) {
+                triggerDownload(canvas.toDataURL('image/png'));
+                return;
+            }
+            const url = URL.createObjectURL(blob);
+            triggerDownload(url);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }, 'image/png');
+    } else {
+        triggerDownload(canvas.toDataURL('image/png'));
+    }
 };
 
 // Helper Global untuk Toggle Lihat / Sembunyikan Kata Sandi (View Password)

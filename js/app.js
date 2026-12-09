@@ -693,7 +693,8 @@ const App = {
                     payment_status: formData.get('payment_status'),
                     notes: formData.get('notes')
                 };
-                this.openBookingInvoiceModal(bookingObj, result.wa_url);
+                const waUrl = result.wa_url || this.buildBookingWaUrl(bookingObj);
+                this.openBookingInvoiceModal(bookingObj, waUrl, true);
 
                 form.reset();
                 const customContainer = document.getElementById('customDurationContainer');
@@ -714,24 +715,75 @@ const App = {
         }
     },
 
-    openBookingInvoiceModal(bookingObj, waUrl) {
+    buildBookingWaUrl(b) {
+        if (!b) return 'https://wa.me/6281226759891';
+        const durH = Math.max(1, parseInt(b.duration_hours, 10) || 2);
+        const durText = durH >= 24
+            ? `${Math.floor(durH / 24)} Hari` + (durH % 24 > 0 ? ` ${durH % 24} Jam` : ` (${durH} Jam)`)
+            : `${durH} Jam`;
+        const waText = encodeURIComponent(
+            `*KONFIRMASI BOOKING STUDIO - SINGGAH SANA MUSIK*\n` +
+            `--------------------------------------\n` +
+            `No. Invoice : ${b.invoice_code || '-'}\n` +
+            `Nama Penyewa : ${b.customer_name || 'Pelanggan'}\n` +
+            (b.customer_phone ? `WhatsApp : ${b.customer_phone}\n` : '') +
+            `Studio / Alat : ${b.item_name || 'Studio Musik'}\n` +
+            `Tanggal : ${b.booking_date || '-'}\n` +
+            `Durasi & Jam : ${b.start_time || '-'} - ${b.end_time || '-'} WIB (${durText})\n` +
+            (b.extra_items ? `Tambahan : ${b.extra_items}\n` : '') +
+            `Total Biaya : ${this.formatRupiah(b.total_price)}\n` +
+            `Pembayaran : ${b.payment_method || 'QRIS'} (${b.payment_status || '-'})\n` +
+            `--------------------------------------\n` +
+            `Halo Admin, saya telah melakukan pemesanan sewa / peminjaman studio musik. Mohon konfirmasinya. Terima kasih!`
+        );
+        return `https://wa.me/6281226759891?text=${waText}`;
+    },
+
+    openBookingInvoiceModal(bookingObj, waUrl, autoSendWa = false) {
         const modal = document.getElementById('bookingInvoiceModal');
         const sheet = document.getElementById('bookingInvoiceSheet');
         const waBtn = document.getElementById('bookingInvoiceWaBtn');
+        const noticeEl = document.getElementById('bookingAutoWaNotice');
         if (!modal || !sheet) return;
 
-        if (window.renderBookingInvoiceHtml) {
+        this._currentReceiptBooking = bookingObj || {};
+        const finalWaUrl = waUrl || this.buildBookingWaUrl(bookingObj);
+
+        if (window.renderThermalReceiptHtml) {
+            sheet.innerHTML = window.renderThermalReceiptHtml(bookingObj || {});
+        } else if (window.renderBookingInvoiceHtml) {
             sheet.innerHTML = window.renderBookingInvoiceHtml(bookingObj || {});
         }
+
         if (waBtn) {
-            if (waUrl) {
-                waBtn.href = waUrl;
+            if (finalWaUrl) {
+                waBtn.href = finalWaUrl;
                 waBtn.style.display = 'inline-flex';
             } else {
                 waBtn.style.display = 'none';
             }
         }
+
+        if (noticeEl) {
+            if (autoSendWa && finalWaUrl) {
+                noticeEl.style.display = 'block';
+                noticeEl.innerHTML = '<strong>Pesanan berhasil disimpan!</strong> Mengarahkan otomatis ke WhatsApp untuk konfirmasi pesanan (klik <strong>Unduh Struk (.PNG)</strong> jika ingin menyimpan gambar struk, atau klik <strong>Kirim WhatsApp</strong> jika popup diblokir browser).';
+                setTimeout(() => {
+                    try {
+                        window.open(finalWaUrl, '_blank', 'noopener,noreferrer');
+                    } catch (e) {}
+                }, 750);
+            } else {
+                noticeEl.style.display = 'none';
+            }
+        }
+
         modal.classList.add('active');
+    },
+
+    downloadCurrentReceipt() {
+        if (!this._currentReceiptBooking || typeof window.downloadBookingReceiptPng !== 'function') return;
+        window.downloadBookingReceiptPng(this._currentReceiptBooking);
     },
 
     closeBookingInvoiceModal() {
