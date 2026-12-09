@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261213"></script>
-    <script src="../js/xlsx.full.min.js?v=20261213"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261213">
+    <script src="../js/theme.js?v=20261214"></script>
+    <script src="../js/xlsx.full.min.js?v=20261214"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261214">
 </head>
 <body>
 
@@ -129,7 +129,11 @@
                 <div class="pill-bar-glass">
                     <button onclick="AccountingApp.openAddJournalModal()" class="liquid-glass-pill active" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                        <span>+ Buat Jurnal Manual</span>
+                        <span>+ Buat Jurnal / Catat Beban</span>
+                    </button>
+                    <button onclick="AccountingApp.printStatementReport()" class="liquid-glass-pill" title="Cetak Laporan Laba Rugi / Neraca (PDF)" type="button">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                        <span>Cetak Laporan</span>
                     </button>
                     <button onclick="AccountingApp.init()" class="liquid-glass-pill" title="Segarkan Data" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
@@ -141,7 +145,49 @@
                 </div>
             </div>
 
-            <!-- 4 Metric Cards -->
+            <!-- Executive Pulse: 5 Posisi Akun Inti dalam Bahasa Sederhana -->
+            <div class="acc-pulse-strip">
+                <div class="acc-pulse-box" onclick="AccountingApp.openAccountLedger('111')" title="Klik untuk melihat Buku Besar Kas Studio">
+                    <div class="acc-pulse-label">Kas Tunai &amp; Bank (111)</div>
+                    <div class="acc-pulse-val" id="statKasBank" style="color: var(--palette-green);">Rp 0</div>
+                    <div class="acc-pulse-hint">Saldo kas tercatat masuk di sistem</div>
+                </div>
+                <div class="acc-pulse-box" onclick="AccountingApp.openAccountLedger('112')" title="Klik untuk melihat Buku Besar Piutang Usaha">
+                    <div class="acc-pulse-label">Piutang Belum Lunas (112)</div>
+                    <div class="acc-pulse-val" id="statPiutang" style="color: var(--palette-orange);">Rp 0</div>
+                    <div class="acc-pulse-hint">Tagihan sewa yang belum dibayar penuh</div>
+                </div>
+                <div class="acc-pulse-box" onclick="AccountingApp.switchTab('income_statement')" title="Klik untuk melihat Rincian Laba Rugi">
+                    <div class="acc-pulse-label">Total Pendapatan Usaha</div>
+                    <div class="acc-pulse-val" id="statRevenue" style="color: var(--accent-cyan);">Rp 0</div>
+                    <div class="acc-pulse-hint">Omzet kotor dari seluruh sewa studio/alat</div>
+                </div>
+                <div class="acc-pulse-box" onclick="AccountingApp.switchTab('income_statement')" title="Klik untuk melihat Rincian Beban Operasional">
+                    <div class="acc-pulse-label">Total Beban Operasional</div>
+                    <div class="acc-pulse-val" id="statExpense" style="color: var(--palette-ruby);">Rp 0</div>
+                    <div class="acc-pulse-hint">Listrik, perawatan alat, &amp; biaya lain</div>
+                </div>
+                <div class="acc-pulse-box acc-pulse-highlight" onclick="AccountingApp.switchTab('income_statement')" title="Klik untuk melihat Laporan Laba Rugi">
+                    <div class="acc-pulse-label">Laba / Rugi Bersih</div>
+                    <div class="acc-pulse-val" id="statNetProfit">Rp 0</div>
+                    <div class="acc-pulse-hint">Pendapatan dikurangi beban operasional</div>
+                </div>
+            </div>
+
+            <!-- Ringkasan Bahasa Sederhana untuk Admin (Kenapa Angka Ini Penting) -->
+            <div id="accGuideBanner" class="fin-insight-banner">
+                <div>
+                    <strong style="font-family: var(--font-heading); font-size: 14px; color: var(--text-dark);">
+                        Ringkasan Kesehatan Pembukuan Studio
+                    </strong>
+                    <p id="accGuideText" style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.5;">
+                        Menganalisis keseimbangan jurnal, laba bersih, dan posisi kas...
+                    </p>
+                </div>
+                <span id="journalBalanceBadge" class="badge badge-lunas">Memeriksa...</span>
+            </div>
+
+            <!-- 4 Metric Cards (Double-Entry Verification) -->
             <div class="grid-cards">
                 <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="AccountingApp.switchTab('journals')" title="Klik untuk membuka Buku Jurnal Umum">
                     <div class="card-title">Total Debit Pembukuan</div>
@@ -168,17 +214,26 @@
                 </div>
             </div>
 
-            <!-- Tab Navigation with LIQUID GLASS PILL BAR -->
+            <!-- Tab Navigation with LIQUID GLASS PILL BAR (6 Modul Akuntansi Lengkap) -->
             <div style="margin-bottom: 20px;">
-                <div class="pill-bar-glass">
-                    <button id="tabBtn-journals" class="liquid-glass-pill tab-btn active" onclick="AccountingApp.switchTab('journals')">
-                        1. Jurnal Umum (General Journal)
+                <div class="pill-bar-glass pill-bar-filters">
+                    <button id="tabBtn-journals" class="liquid-glass-pill filter-pill-btn tab-btn active" onclick="AccountingApp.switchTab('journals')" type="button">
+                        1. Jurnal Umum
                     </button>
-                    <button id="tabBtn-coa" class="liquid-glass-pill tab-btn" onclick="AccountingApp.switchTab('coa')">
-                        2. Bagan Akun (Chart of Accounts)
+                    <button id="tabBtn-income_statement" class="liquid-glass-pill filter-pill-btn tab-btn" onclick="AccountingApp.switchTab('income_statement')" type="button">
+                        2. Laba Rugi (Profit &amp; Loss)
                     </button>
-                    <button id="tabBtn-trial_balance" class="liquid-glass-pill tab-btn" onclick="AccountingApp.switchTab('trial_balance')">
-                        3. Neraca Saldo (Trial Balance)
+                    <button id="tabBtn-balance_sheet" class="liquid-glass-pill filter-pill-btn tab-btn" onclick="AccountingApp.switchTab('balance_sheet')" type="button">
+                        3. Neraca Posisi Keuangan
+                    </button>
+                    <button id="tabBtn-ledger" class="liquid-glass-pill filter-pill-btn tab-btn" onclick="AccountingApp.switchTab('ledger')" type="button">
+                        4. Buku Besar per Akun
+                    </button>
+                    <button id="tabBtn-coa" class="liquid-glass-pill filter-pill-btn tab-btn" onclick="AccountingApp.switchTab('coa')" type="button">
+                        5. Bagan Akun (COA)
+                    </button>
+                    <button id="tabBtn-trial_balance" class="liquid-glass-pill filter-pill-btn tab-btn" onclick="AccountingApp.switchTab('trial_balance')" type="button">
+                        6. Neraca Saldo
                     </button>
                 </div>
             </div>
@@ -186,11 +241,17 @@
             <!-- TAB 1: JURNAL UMUM -->
             <div id="accTab-journals" class="acc-tab-content card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
                 <div class="table-filter-bar">
-                    <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
-                        Buku Jurnal Umum Transaksi Keuangan Studio
-                    </strong>
-                    <div style="font-size: 12px; color: var(--text-muted);">
-                        Semua transaksi sewa studio & rental alat otomatis tercatat di sini.
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Buku Jurnal Umum Transaksi Keuangan Studio
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                            Penting untuk audit harian: setiap booking &amp; pengeluaran memiliki pasangan Debit–Kredit yang seimbang.
+                        </div>
+                    </div>
+                    <div class="search-input-wrap">
+                        <svg class="search-icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="searchJournalInput" placeholder="Cari keterangan, akun, tanggal...">
                     </div>
                 </div>
                 <div style="overflow-x: auto;">
@@ -199,7 +260,7 @@
                             <tr>
                                 <th style="width: 110px;">Tanggal</th>
                                 <th>Keterangan / Deskripsi Transaksi</th>
-                                <th>Kode & Nama Akun</th>
+                                <th>Kode &amp; Nama Akun</th>
                                 <th style="text-align: right; width: 140px;">Debit (Rp)</th>
                                 <th style="text-align: right; width: 140px;">Kredit (Rp)</th>
                             </tr>
@@ -210,6 +271,92 @@
                                     Memuat buku jurnal umum...
                                 </td>
                             </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: LAPORAN LABA RUGI (INCOME STATEMENT) -->
+            <div id="accTab-income_statement" class="acc-tab-content card" style="display: none; padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div class="table-filter-bar">
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Laporan Laba Rugi (Profit &amp; Loss Statement)
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                            Menunjukkan apakah studio benar-benar untung bersih setelah dikurangi biaya operasional dalam periode tertentu.
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <input type="date" id="stmtStartDate" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; width: auto;">
+                        <span style="font-size: 12px; color: var(--text-muted);">s/d</span>
+                        <input type="date" id="stmtEndDate" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; width: auto;">
+                        <button type="button" onclick="AccountingApp.loadStatements()" class="liquid-glass-pill" style="padding: 6px 14px; font-size: 12px;">
+                            Terapkan
+                        </button>
+                        <button type="button" onclick="AccountingApp.printStatementReport('income_statement')" class="liquid-glass-pill active" style="padding: 6px 14px; font-size: 12px;">
+                            Cetak Laba Rugi
+                        </button>
+                    </div>
+                </div>
+                <div id="incomeStatementBody" style="padding: 20px 24px;">
+                    <p style="color: var(--text-muted); text-align: center;">Menghitung laporan laba rugi...</p>
+                </div>
+            </div>
+
+            <!-- TAB 3: NERACA POSISI KEUANGAN (BALANCE SHEET) -->
+            <div id="accTab-balance_sheet" class="acc-tab-content card" style="display: none; padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div class="table-filter-bar">
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Neraca Posisi Keuangan (Balance Sheet)
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                            Potret kekayaan studio: Total Harta/Aset (Kas + Piutang + Alat) harus selalu sama dengan Kewajiban + Modal + Laba Berjalan.
+                        </div>
+                    </div>
+                    <button type="button" onclick="AccountingApp.printStatementReport('balance_sheet')" class="liquid-glass-pill active" style="padding: 6px 14px; font-size: 12px;">
+                        Cetak Neraca
+                    </button>
+                </div>
+                <div id="balanceSheetBody" style="padding: 20px 24px;">
+                    <p style="color: var(--text-muted); text-align: center;">Menghitung posisi neraca keuangan...</p>
+                </div>
+            </div>
+
+            <!-- TAB 4: BUKU BESAR PER AKUN (GENERAL LEDGER) -->
+            <div id="accTab-ledger" class="acc-tab-content card" style="display: none; padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div class="table-filter-bar">
+                    <div>
+                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                            Buku Besar per Akun (General Ledger)
+                        </strong>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                            Lacak keluar-masuk satu akun tertentu (misal Kas Studio atau Piutang Usaha) lengkap dengan saldo berjalan setiap transaksi.
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <select id="ledgerAccountSelect" class="form-control" style="border-radius: 9999px; padding: 6px 14px; font-size: 12.5px; min-width: 240px;" onchange="AccountingApp.loadAccountLedger()"></select>
+                        <button type="button" onclick="AccountingApp.loadAccountLedger()" class="liquid-glass-pill" style="padding: 6px 14px; font-size: 12px;">
+                            Tampilkan
+                        </button>
+                    </div>
+                </div>
+                <div id="accountLedgerMeta" style="padding: 14px 20px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12.5px;"></div>
+                <div style="overflow-x: auto;">
+                    <table class="table" style="margin: 0;">
+                        <thead>
+                            <tr>
+                                <th style="width: 110px;">Tanggal</th>
+                                <th>Ref</th>
+                                <th>Keterangan Transaksi</th>
+                                <th style="text-align: right;">Debit (Rp)</th>
+                                <th style="text-align: right;">Kredit (Rp)</th>
+                                <th style="text-align: right;">Saldo Berjalan (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="accountLedgerTbody">
+                            <tr><td colspan="6" style="text-align: center; padding: 28px; color: var(--text-muted);">Pilih akun untuk memuat buku besar...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -313,6 +460,19 @@
             </div>
 
             <form id="manualJournalForm" onsubmit="event.preventDefault(); AccountingApp.saveJournal();">
+                <!-- Template Transaksi Cepat (Memudahkan Admin Non-Akuntan) -->
+                <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;">
+                    <div style="font-size: 11.5px; font-weight: 800; color: var(--text-dark); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em;">
+                        Template Cepat 1-Klik (Otomatis Isi Akun Debit &amp; Kredit)
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" onclick="AccountingApp.applyJournalTemplate('listrik')" class="liquid-glass-pill" style="padding: 5px 11px; font-size: 11.5px;">Bayar Listrik / WiFi</button>
+                        <button type="button" onclick="AccountingApp.applyJournalTemplate('servis')" class="liquid-glass-pill" style="padding: 5px 11px; font-size: 11.5px;">Perawatan Alat / Senar</button>
+                        <button type="button" onclick="AccountingApp.applyJournalTemplate('piutang')" class="liquid-glass-pill" style="padding: 5px 11px; font-size: 11.5px;">Pelunasan Piutang Kas</button>
+                        <button type="button" onclick="AccountingApp.applyJournalTemplate('modal')" class="liquid-glass-pill" style="padding: 5px 11px; font-size: 11.5px;">Setoran Modal Pemilik</button>
+                    </div>
+                </div>
+
                 <div class="form-group">
                     <label class="form-label" style="font-weight: 700;">Tanggal Transaksi <span style="color: #ef4444;">*</span></label>
                     <input type="date" id="journalTanggal" class="form-control" style="border-radius: 12px;" required>
@@ -494,9 +654,33 @@
         </div>
     </div>
 
+    <!-- ========================================================
+         MODAL CETAK LAPORAN LABA RUGI / NERACA EDITORIAL PDF
+         ======================================================== -->
+    <div id="accPrintModal" class="modal-overlay invoice-print-modal" onclick="if (event.target === this) AccountingApp.closePrintModal()">
+        <div class="modal-card">
+            <div class="editorial-invoice-toolbar no-print">
+                <div id="accPrintModalTitle" style="font-size: 13px; font-weight: 700; color: #171614;">
+                    Laporan Akuntansi Resmi
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="window.printEditorialInvoice()" class="btn btn-sm" style="background: #171614 !important; color: #FFFFFF !important; box-shadow: none;">
+                        Cetak / Simpan PDF
+                    </button>
+                    <button type="button" onclick="AccountingApp.closePrintModal()" style="border: 1px solid #D6CEBC; background: #FFFFFF; color: #171614; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+            <div class="editorial-invoice-scroll">
+                <div id="accPrintSheet" class="editorial-invoice-sheet"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261213"></script>
-    <script src="../js/accounting.js?v=20261213"></script>
+    <script src="../js/auth.js?v=20261214"></script>
+    <script src="../js/accounting.js?v=20261214"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AccountingApp.init();

@@ -50,8 +50,8 @@ async function handleLedger(req, res) {
       });
     }
 
-    // Exclude transaksi yang berstatus Batal
-    bookings = bookings.filter(b => b.booking_status !== 'Batal');
+    // Exclude transaksi yang berstatus Batal / Dibatalkan
+    bookings = bookings.filter(b => b.booking_status !== 'Batal' && b.booking_status !== 'Dibatalkan');
 
     // Hitung uang_masuk dan sisa_tagihan
     const mapped = bookings.map(r => {
@@ -95,6 +95,7 @@ async function handleTrend(req, res) {
     const monthlyMap = {};
 
     bookings.forEach(b => {
+      if (b.booking_status === 'Batal' || b.booking_status === 'Dibatalkan') return;
       if (b.payment_status === 'Lunas' || b.payment_status === 'DP') {
         const m = (b.booking_date || '').slice(0, 7) || '2026-10';
         const val = parseFloat(b.total_price || 0) * (b.payment_status === 'DP' ? 0.5 : 1.0);
@@ -116,12 +117,29 @@ async function handleTrend(req, res) {
   }
 }
 
+// Analitik Lengkap (Per Layanan, Metode Bayar, Piutang Mendesak, & Tren Bulanan)
+async function handleAnalytics(req, res) {
+  try {
+    const startDate = (req.query.start_date || '').trim();
+    const endDate = (req.query.end_date || '').trim();
+    const analytics = await db.getReportsAnalytics({ startDate, endDate });
+    return res.json({
+      status: 'success',
+      data: analytics
+    });
+  } catch (err) {
+    console.error('Reports analytics error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
 // Dispatcher untuk fleksibilitas (?action=...)
 router.all('/', (req, res) => {
   const action = req.query.action || req.body.action || 'summary';
   if (action === 'summary') return handleSummary(req, res);
   if (action === 'ledger') return handleLedger(req, res);
   if (action === 'trend') return handleTrend(req, res);
+  if (action === 'analytics') return handleAnalytics(req, res);
   return handleSummary(req, res);
 });
 
@@ -129,6 +147,7 @@ router.all('/', (req, res) => {
 router.get('/summary', handleSummary);
 router.get('/ledger', handleLedger);
 router.get('/trend', handleTrend);
+router.get('/analytics', handleAnalytics);
 
 module.exports = router;
 

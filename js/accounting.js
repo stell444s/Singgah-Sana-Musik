@@ -9,6 +9,8 @@ const AccountingApp = {
     currentTab: 'journals',
     coaList: [],
     journalRowCount: 0,
+    _latestStatements: null,
+    _allJournals: [],
 
     async init() {
         if (window.Auth) {
@@ -18,7 +20,8 @@ const AccountingApp = {
         await Promise.all([
             this.loadOverview(),
             this.loadCOA(),
-            this.loadJournals()
+            this.loadJournals(),
+            this.loadStatements()
         ]);
         this.bindEvents();
     },
@@ -48,8 +51,19 @@ const AccountingApp = {
         if (activeContent) activeContent.style.display = 'block';
 
         if (tabId === 'journals') this.loadJournals();
+        if (tabId === 'income_statement' || tabId === 'balance_sheet') this.loadStatements();
+        if (tabId === 'ledger') this.loadAccountLedger();
         if (tabId === 'coa') this.loadCOA();
         if (tabId === 'trial_balance') this.loadTrialBalance();
+    },
+
+    openAccountLedger(kodeAkun) {
+        this.switchTab('ledger');
+        const sel = document.getElementById('ledgerAccountSelect');
+        if (sel && kodeAkun) {
+            sel.value = kodeAkun;
+        }
+        this.loadAccountLedger(kodeAkun);
     },
 
     // 1. MEMUAT OVERVIEW STATS & BALANCE CHECK (Dengan Instant Cache)
@@ -62,12 +76,16 @@ const AccountingApp = {
             const elExp = document.getElementById('statExpense');
             const elProfit = document.getElementById('statNetProfit');
             const elBal = document.getElementById('journalBalanceBadge');
+            const elGuide = document.getElementById('accGuideText');
 
             if (elKas) elKas.textContent = this.formatRupiah(d.kas_bank);
             if (elPiutang) elPiutang.textContent = this.formatRupiah(d.piutang);
             if (elRev) elRev.textContent = this.formatRupiah(d.total_pendapatan);
             if (elExp) elExp.textContent = this.formatRupiah(d.total_beban);
-            if (elProfit) elProfit.textContent = this.formatRupiah(d.laba_bersih);
+            if (elProfit) {
+                elProfit.textContent = this.formatRupiah(d.laba_bersih);
+                elProfit.style.color = (d.laba_bersih || 0) >= 0 ? 'var(--palette-green)' : '#EF4444';
+            }
 
             const statDebit = document.getElementById('statDebitTotal');
             const statCredit = document.getElementById('statCreditTotal');
@@ -87,12 +105,25 @@ const AccountingApp = {
 
             if (elBal) {
                 if (d.is_balanced) {
-                    elBal.className = 'badge badge-success';
-                    elBal.innerHTML = '✅ Jurnal Umum Seimbang (Balanced)';
+                    elBal.className = 'badge badge-lunas';
+                    elBal.textContent = 'Jurnal Seimbang';
                 } else {
-                    elBal.className = 'badge badge-danger';
-                    elBal.innerHTML = `⚠️ Selisih: ${this.formatRupiah(Math.abs(d.total_debit - d.total_kredit))}`;
+                    elBal.className = 'badge badge-belum';
+                    elBal.textContent = `Selisih ${this.formatRupiah(Math.abs(d.total_debit - d.total_kredit))}`;
                 }
+            }
+
+            if (elGuide) {
+                const margin = (d.total_pendapatan || 0) > 0
+                    ? Math.round(((d.laba_bersih || 0) / d.total_pendapatan) * 100)
+                    : 0;
+                const piutangNote = (d.piutang || 0) > 0
+                    ? ` Terdapat piutang usaha <strong>${this.formatRupiah(d.piutang)}</strong> yang masih menunggu pelunasan pelanggan.`
+                    : ' Seluruh tagihan di buku besar sudah tertagih lunas.';
+                const profitNote = (d.laba_bersih || 0) >= 0
+                    ? `Studio mencatat laba bersih <strong>${this.formatRupiah(d.laba_bersih)}</strong> (margin ${margin}%).`
+                    : `Beban operasional saat ini lebih tinggi dari pendapatan sebesar <strong>${this.formatRupiah(Math.abs(d.laba_bersih || 0))}</strong>.`;
+                elGuide.innerHTML = `${d.is_balanced ? 'Buku besar <strong>seimbang (Debit = Kredit)</strong>.' : '<strong>Perhatian:</strong> ditemukan selisih Debit dan Kredit.'} ${profitNote}${piutangNote}`;
             }
         };
 
@@ -122,11 +153,21 @@ const AccountingApp = {
         const cacheKey = `acc_journals_${search || 'all'}`;
         const cached = window.SsmCache ? SsmCache.get(cacheKey) : null;
 
-        const renderJournals = (rows) => {
+        const renderJournals = (rawRows) => {
+            this._allJournals = rawRows || [];
+            const keyword = (document.getElementById('searchJournalInput')?.value || '').trim().toLowerCase();
+            const rows = keyword
+                ? this._allJournals.filter(j => {
+                    const lineText = (j.lines || []).map(l => `${l.kode_akun} ${l.nama_akun}`).join(' ');
+                    const hay = `${j.tanggal || ''} ${j.keterangan || ''} #${j.id || ''} ${lineText}`.toLowerCase();
+                    return hay.includes(keyword);
+                })
+                : this._allJournals;
+
             if (rows && rows.length > 0) {
                 const journalCountEl = document.getElementById('statJournalCount');
                 if (journalCountEl) {
-                    journalCountEl.textContent = `${rows.length} Transaksi`;
+                    journalCountEl.textContent = `${this._allJournals.length} Transaksi`;
                 }
 
                 if (tbody) {
@@ -253,12 +294,22 @@ const AccountingApp = {
 
         const renderCoa = (list) => {
             this.coaList = list || [];
+            const esc = window.escapeHtml || (s => String(s || ''));
+            const ledgerSel = document.getElementById('ledgerAccountSelect');
+            if (ledgerSel) {
+                const prev = ledgerSel.value || '111';
+                ledgerSel.innerHTML = this.coaList.map(acc => `
+                    <option value="${esc(acc.kode_akun)}" ${String(acc.kode_akun) === String(prev) ? 'selected' : ''}>
+                        [${esc(acc.kode_akun)}] ${esc(acc.nama_akun)}
+                    </option>
+                `).join('');
+            }
             tbody.innerHTML = this.coaList.map(acc => `
                 <tr>
-                    <td style="white-space: nowrap;"><strong style="color: var(--primary); font-family: monospace;">${acc.kode_akun}</strong></td>
-                    <td style="min-width: 190px;"><strong>${acc.nama_akun}</strong></td>
-                    <td style="white-space: nowrap;"><span class="badge" style="text-transform: uppercase; font-size: 11px;">${acc.tipe_akun}</span></td>
-                    <td style="text-transform: uppercase; font-size: 12px; font-weight: 700; white-space: nowrap;">${acc.saldo_normal}</td>
+                    <td style="white-space: nowrap;"><strong style="color: var(--primary); font-family: monospace;">${esc(acc.kode_akun)}</strong></td>
+                    <td style="min-width: 190px;"><strong>${esc(acc.nama_akun)}</strong></td>
+                    <td style="white-space: nowrap;"><span class="badge" style="text-transform: uppercase; font-size: 11px;">${esc(acc.tipe_akun)}</span></td>
+                    <td style="text-transform: uppercase; font-size: 12px; font-weight: 700; white-space: nowrap;">${esc(acc.saldo_normal)}</td>
                     <td style="text-align: right; font-family: monospace; font-size: 12px; white-space: nowrap;">${this.formatRupiah(acc.mutasi_debit)} / ${this.formatRupiah(acc.mutasi_kredit)}</td>
                     <td style="text-align: right; font-family: monospace; font-weight: 700; white-space: nowrap; color: ${acc.saldo_akhir >= 0 ? 'var(--palette-green)' : '#ef4444'};">
                         ${this.formatRupiah(acc.saldo_akhir)}
@@ -351,25 +402,376 @@ const AccountingApp = {
 
     bindEvents() {
         const searchInput = document.getElementById('searchJournalInput');
-        if (searchInput) {
+        if (searchInput && !searchInput._bound) {
+            searchInput._bound = true;
             searchInput.addEventListener('input', () => this.loadJournals());
         }
 
         const coaForm = document.getElementById('coaModalForm');
-        if (coaForm) {
-            coaForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                this.saveCOA();
-            });
+        if (coaForm && !coaForm._bound) {
+            coaForm._bound = true;
+        }
+    },
+
+    // ========================================================
+    // 4B. LAPORAN LABA RUGI & NERACA KEUANGAN
+    // ========================================================
+    async loadStatements() {
+        const startDate = document.getElementById('stmtStartDate')?.value || '';
+        const endDate = document.getElementById('stmtEndDate')?.value || '';
+        const cacheKey = `acc_stmt_${startDate}_${endDate}`;
+
+        const cached = window.SsmCache ? SsmCache.get(cacheKey) : null;
+        if (cached) {
+            this._latestStatements = cached;
+            this.renderIncomeStatement(cached.income_statement);
+            this.renderBalanceSheet(cached.balance_sheet);
         }
 
-        const journalForm = document.getElementById('manualJournalForm') || document.getElementById('journalModalForm');
-        if (journalForm) {
-            journalForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                this.saveJournal();
-            });
+        try {
+            let endpoint = 'api/accounting.php?action=statements';
+            if (startDate) endpoint += `&start_date=${encodeURIComponent(startDate)}`;
+            if (endDate) endpoint += `&end_date=${encodeURIComponent(endDate)}`;
+            const url = window.resolveApi ? window.resolveApi(endpoint) : `../${endpoint}`;
+            const res = await fetch(url, { headers: window.Auth ? Auth.getAuthHeaders() : {} });
+            const result = await res.json();
+            if (result.status === 'success' && result.data) {
+                this._latestStatements = result.data;
+                if (window.SsmCache) SsmCache.set(cacheKey, result.data);
+                this.renderIncomeStatement(result.data.income_statement);
+                this.renderBalanceSheet(result.data.balance_sheet);
+            }
+        } catch (e) {
+            console.error('Gagal memuat laporan akuntansi:', e);
         }
+    },
+
+    renderIncomeStatement(inc) {
+        const wrap = document.getElementById('incomeStatementBody');
+        if (!wrap || !inc) return;
+        const esc = window.escapeHtml || (s => String(s || ''));
+        const isProfit = (inc.net_profit || 0) >= 0;
+
+        const revRows = (inc.revenue_items || []).length > 0
+            ? inc.revenue_items.map(r => `
+                <div class="fin-stmt-row">
+                    <span><strong style="font-family: monospace; color: var(--primary);">[${esc(r.kode_akun)}]</strong> ${esc(r.nama_akun)}</span>
+                    <strong style="font-family: monospace; color: var(--palette-green);">${this.formatRupiah(r.saldo)}</strong>
+                </div>
+            `).join('')
+            : '<div class="fin-stmt-empty">Belum ada akun pendapatan tercatat pada periode ini.</div>';
+
+        const expRows = (inc.expense_items || []).length > 0
+            ? inc.expense_items.map(r => `
+                <div class="fin-stmt-row">
+                    <span><strong style="font-family: monospace; color: var(--primary);">[${esc(r.kode_akun)}]</strong> ${esc(r.nama_akun)}</span>
+                    <strong style="font-family: monospace; color: var(--palette-ruby);">${this.formatRupiah(r.saldo)}</strong>
+                </div>
+            `).join('')
+            : '<div class="fin-stmt-empty">Belum ada beban operasional dicatat (gunakan "+ Buat Jurnal / Catat Beban" untuk mencatat pengeluaran listrik, sewa, atau perawatan alat).</div>';
+
+        wrap.innerHTML = `
+            <div class="fin-stmt-grid">
+                <div class="fin-stmt-box">
+                    <div class="fin-stmt-head" style="color: var(--palette-green);">
+                        <span>A. PENDAPATAN USAHA (REVENUE)</span>
+                        <strong>${this.formatRupiah(inc.total_revenue)}</strong>
+                    </div>
+                    ${revRows}
+                </div>
+                <div class="fin-stmt-box">
+                    <div class="fin-stmt-head" style="color: var(--palette-ruby);">
+                        <span>B. BEBAN OPERASIONAL (EXPENSE)</span>
+                        <strong>${this.formatRupiah(inc.total_expense)}</strong>
+                    </div>
+                    ${expRows}
+                </div>
+            </div>
+            <div class="fin-stmt-total-bar ${isProfit ? 'fin-positive' : 'fin-negative'}">
+                <div>
+                    <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85;">
+                        ${isProfit ? 'LABA BERSIH OPERASIONAL (NET PROFIT)' : 'RUGI BERSIH OPERASIONAL'}
+                    </div>
+                    <div style="font-size: 12.5px; margin-top: 3px; opacity: 0.9;">
+                        Margin Keuntungan: <strong>${inc.profit_margin_pct || 0}%</strong> &bull; Selisih antara Total Pendapatan dikurangi Total Beban.
+                    </div>
+                </div>
+                <div style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums;">
+                    ${this.formatRupiah(inc.net_profit)}
+                </div>
+            </div>
+        `;
+    },
+
+    renderBalanceSheet(bs) {
+        const wrap = document.getElementById('balanceSheetBody');
+        if (!wrap || !bs) return;
+        const esc = window.escapeHtml || (s => String(s || ''));
+
+        const mapRows = (items, color) => (items && items.length > 0)
+            ? items.map(r => `
+                <div class="fin-stmt-row">
+                    <span><strong style="font-family: monospace; color: var(--primary);">[${esc(r.kode_akun)}]</strong> ${esc(r.nama_akun)}</span>
+                    <strong style="font-family: monospace; color: ${color};">${this.formatRupiah(r.saldo)}</strong>
+                </div>
+            `).join('')
+            : '<div class="fin-stmt-empty">Tidak ada saldo aktif.</div>';
+
+        wrap.innerHTML = `
+            <div class="fin-stmt-grid">
+                <div class="fin-stmt-box">
+                    <div class="fin-stmt-head" style="color: var(--palette-green);">
+                        <span>AKTIVA / HARTA STUDIO (ASET)</span>
+                        <strong>${this.formatRupiah(bs.total_assets)}</strong>
+                    </div>
+                    ${mapRows(bs.asset_items, 'var(--text-dark)')}
+                </div>
+                <div class="fin-stmt-box">
+                    <div class="fin-stmt-head" style="color: var(--accent-cyan);">
+                        <span>PASIVA (KEWAJIBAN + MODAL)</span>
+                        <strong>${this.formatRupiah(bs.total_liabilities_equity)}</strong>
+                    </div>
+                    <div style="font-size: 11px; font-weight: 800; color: var(--text-muted); margin: 6px 0;">1. Kewajiban / Utang Usaha</div>
+                    ${mapRows(bs.liability_items, 'var(--palette-ruby)')}
+                    <div style="font-size: 11px; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px;">2. Ekuitas / Modal &amp; Laba Ditahan</div>
+                    ${mapRows(bs.equity_items, 'var(--text-dark)')}
+                    <div class="fin-stmt-row" style="background: var(--bg-subtle); border-radius: 8px; padding: 8px 10px; margin-top: 6px;">
+                        <span><strong>Laba Tahun Berjalan (Otomatis dari Laba Rugi)</strong></span>
+                        <strong style="font-family: monospace; color: ${bs.current_year_earnings >= 0 ? 'var(--palette-green)' : '#ef4444'};">${this.formatRupiah(bs.current_year_earnings)}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="fin-stmt-total-bar ${bs.is_balanced ? 'fin-positive' : 'fin-negative'}">
+                <div>
+                    <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
+                        PERSAMAAN NERACA: ASET = KEWAJIBAN + EKUITAS (POSISI PER ${esc(bs.as_of_date)})
+                    </div>
+                    <div style="font-size: 12.5px; margin-top: 3px;">
+                        Total Aset: <strong>${this.formatRupiah(bs.total_assets)}</strong> vs Total Pasiva: <strong>${this.formatRupiah(bs.total_liabilities_equity)}</strong>
+                    </div>
+                </div>
+                <span class="badge ${bs.is_balanced ? 'badge-lunas' : 'badge-belum'}" style="font-size: 12px; padding: 6px 14px;">
+                    ${bs.is_balanced ? 'NERACA SEIMBANG' : 'ADA SELISIH NERACA'}
+                </span>
+            </div>
+        `;
+    },
+
+    async loadAccountLedger(kodeOverride) {
+        const sel = document.getElementById('ledgerAccountSelect');
+        const kode = kodeOverride || (sel ? sel.value : '111') || '111';
+        const tbody = document.getElementById('accountLedgerTbody');
+        const metaEl = document.getElementById('accountLedgerMeta');
+        if (!tbody) return;
+
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 26px; color: var(--text-muted);">Memuat mutasi buku besar akun...</td></tr>';
+        try {
+            const url = window.resolveApi
+                ? window.resolveApi(`api/accounting.php?action=ledger&kode_akun=${encodeURIComponent(kode)}`)
+                : `../api/accounting.php?action=ledger&kode_akun=${encodeURIComponent(kode)}`;
+            const res = await fetch(url, { headers: window.Auth ? Auth.getAuthHeaders() : {} });
+            const result = await res.json();
+            if (result.status !== 'success' || !result.data) return;
+
+            const d = result.data;
+            const esc = window.escapeHtml || (s => String(s || ''));
+            if (metaEl && d.account) {
+                metaEl.innerHTML = `
+                    <div><strong>Akun:</strong> [${esc(d.account.kode_akun)}] ${esc(d.account.nama_akun)} (<span style="text-transform: uppercase;">${esc(d.account.saldo_normal)}</span>)</div>
+                    <div><strong>Total Debit:</strong> <span style="color: var(--palette-green); font-family: monospace;">${this.formatRupiah(d.total_debit)}</span></div>
+                    <div><strong>Total Kredit:</strong> <span style="color: var(--palette-ruby); font-family: monospace;">${this.formatRupiah(d.total_kredit)}</span></div>
+                    <div><strong>Saldo Akhir:</strong> <strong style="color: var(--primary); font-family: monospace;">${this.formatRupiah(d.saldo_akhir)}</strong></div>
+                `;
+            }
+
+            if (!d.entries || d.entries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 28px; color: var(--text-muted);">Belum ada mutasi transaksi pada akun ini.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = d.entries.map(row => `
+                <tr>
+                    <td style="white-space: nowrap; font-size: 12px;">${esc(row.tanggal)}</td>
+                    <td style="font-family: monospace; font-size: 11.5px;">#${Number(row.journal_id)}</td>
+                    <td>${esc(row.keterangan)}</td>
+                    <td style="text-align: right; font-family: monospace; color: var(--palette-green);">${row.debit > 0 ? this.formatRupiah(row.debit) : '-'}</td>
+                    <td style="text-align: right; font-family: monospace; color: var(--palette-ruby);">${row.kredit > 0 ? this.formatRupiah(row.kredit) : '-'}</td>
+                    <td style="text-align: right; font-family: monospace; font-weight: 800;">${this.formatRupiah(row.saldo_berjalan)}</td>
+                </tr>
+            `).join('');
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 26px; color: #ef4444;">Gagal memuat buku besar akun.</td></tr>';
+        }
+    },
+
+    applyJournalTemplate(kind) {
+        const findAcc = (preferredCode, typeFallback, keyword) => {
+            const byCode = this.coaList.find(c => String(c.kode_akun) === preferredCode);
+            if (byCode) return byCode.kode_akun;
+            const byKeyword = this.coaList.find(c => c.tipe_akun === typeFallback && (c.nama_akun || '').toLowerCase().includes(keyword));
+            if (byKeyword) return byKeyword.kode_akun;
+            const byType = this.coaList.find(c => c.tipe_akun === typeFallback);
+            return byType ? byType.kode_akun : (this.coaList[0]?.kode_akun || '');
+        };
+
+        const templates = {
+            listrik: {
+                ket: 'Pembayaran Tagihan Listrik & Internet Studio',
+                debitCode: findAcc('511', 'expense', 'listrik'),
+                creditCode: findAcc('111', 'asset', 'kas'),
+                nominal: 250000
+            },
+            servis: {
+                ket: 'Pembelian Senar Gitar & Perawatan Alat Studio',
+                debitCode: findAcc('512', 'expense', 'perawatan'),
+                creditCode: findAcc('111', 'asset', 'kas'),
+                nominal: 150000
+            },
+            piutang: {
+                ket: 'Penerimaan Pelunasan Piutang Sewa Pelanggan',
+                debitCode: findAcc('111', 'asset', 'kas'),
+                creditCode: findAcc('112', 'asset', 'piutang'),
+                nominal: 100000
+            },
+            modal: {
+                ket: 'Setoran Modal Tambahan Pemilik Studio',
+                debitCode: findAcc('111', 'asset', 'kas'),
+                creditCode: findAcc('311', 'equity', 'modal'),
+                nominal: 1000000
+            }
+        };
+
+        const tpl = templates[kind];
+        if (!tpl) return;
+
+        const ketEl = document.getElementById('journalKeterangan');
+        if (ketEl) ketEl.value = tpl.ket;
+
+        const tbody = document.getElementById('journalLinesTbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        this.journalRowCount = 0;
+        this.addJournalRow();
+        this.addJournalRow();
+
+        const rows = tbody.querySelectorAll('tr');
+        if (rows[0]) {
+            rows[0].querySelector('.j-coa').value = tpl.debitCode;
+            rows[0].querySelector('.j-debit').value = tpl.nominal;
+            rows[0].querySelector('.j-kredit').value = 0;
+        }
+        if (rows[1]) {
+            rows[1].querySelector('.j-coa').value = tpl.creditCode;
+            rows[1].querySelector('.j-debit').value = 0;
+            rows[1].querySelector('.j-kredit').value = tpl.nominal;
+        }
+        this.calculateJournalBalance();
+    },
+
+    printStatementReport(mode = null) {
+        const targetMode = mode || (this.currentTab === 'balance_sheet' ? 'balance_sheet' : 'income_statement');
+        const st = this._latestStatements;
+        const modal = document.getElementById('accPrintModal');
+        const sheet = document.getElementById('accPrintSheet');
+        const titleEl = document.getElementById('accPrintModalTitle');
+        if (!modal || !sheet || !st) {
+            alert('Data laporan akuntansi masih dimuat. Tunggu sebentar lalu coba lagi.');
+            return;
+        }
+
+        const esc = window.escapeHtml || (s => String(s || ''));
+        const fmtRp = window.formatInvoiceRupiah || (n => this.formatRupiah(n));
+        const fmtDate = window.formatInvoiceDate || (d => d || '-');
+        const nowStr = new Date().toISOString().slice(0, 10);
+        const adminName = (window.Auth && Auth.currentUser && Auth.currentUser.nama) || 'Administrator Studio';
+
+        if (targetMode === 'balance_sheet') {
+            const bs = st.balance_sheet;
+            const rows = [
+                ...(bs.asset_items || []).map(r => ({ group: 'Aset', ...r })),
+                ...(bs.liability_items || []).map(r => ({ group: 'Kewajiban', ...r })),
+                ...(bs.equity_items || []).map(r => ({ group: 'Ekuitas', ...r })),
+                { group: 'Laba Berjalan', kode_akun: '-', nama_akun: 'Laba Tahun Berjalan', saldo: bs.current_year_earnings }
+            ];
+            sheet.innerHTML = `
+                <div class="inv-header-row">
+                    <div>
+                        <h2 class="inv-brand-title">Singgah Sana Musik</h2>
+                        <div class="inv-brand-meta">Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>Laporan Neraca Keuangan Resmi (Balance Sheet)</div>
+                    </div>
+                    <div class="inv-badge-col">
+                        <div class="inv-badge-pill">NERACA KEUANGAN</div>
+                        <div class="inv-doc-number">BS/SSM/${nowStr.replace(/-/g, '')}</div>
+                    </div>
+                </div>
+                <div class="inv-meta-grid">
+                    <div><div class="inv-meta-label">Tanggal Cetak</div><div class="inv-meta-val">${esc(fmtDate(nowStr))}</div></div>
+                    <div><div class="inv-meta-label">Posisi Per Tanggal</div><div class="inv-meta-val">${esc(fmtDate(bs.as_of_date))}</div></div>
+                    <div><div class="inv-meta-label">Status Neraca</div><div class="inv-meta-val ${bs.is_balanced ? 'inv-status-lunas' : 'inv-status-pending'}">${bs.is_balanced ? 'Seimbang' : 'Ada Selisih'}</div></div>
+                </div>
+                <div class="inv-table-wrap">
+                    <table class="inv-editorial-table">
+                        <thead><tr><th>Kelompok</th><th>Kode</th><th>Nama Akun</th><th style="text-align: right;">Saldo Akhir</th></tr></thead>
+                        <tbody>
+                            ${rows.map(r => `<tr><td>${esc(r.group)}</td><td style="font-family: monospace;">${esc(r.kode_akun)}</td><td>${esc(r.nama_akun)}</td><td style="text-align: right; font-family: monospace; font-weight: 700;">${fmtRp(r.saldo)}</td></tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="inv-totals-block">
+                    <div class="inv-total-row"><span>Total Kewajiban &amp; Ekuitas (+ Laba Berjalan)</span><span style="font-family: monospace; font-weight: 700;">${fmtRp(bs.total_liabilities_equity)}</span></div>
+                    <div class="inv-grand-divider"></div>
+                    <div class="inv-grand-row"><div class="inv-grand-label">TOTAL HARTA / ASET STUDIO</div><div class="inv-grand-amount">${fmtRp(bs.total_assets)}</div></div>
+                </div>
+                <div class="inv-footer-note"><strong>Disusun otomatis oleh Sistem ERP Singgah Sana Musik</strong><br>Dicetak oleh: ${esc(adminName)}.</div>
+            `;
+            if (titleEl) titleEl.textContent = 'Pratinjau Cetak Neraca Keuangan (PDF)';
+        } else {
+            const inc = st.income_statement;
+            const periode = (inc.start_date && inc.end_date) ? `${fmtDate(inc.start_date)} s/d ${fmtDate(inc.end_date)}` : 'Semua Periode';
+            const rows = [
+                ...(inc.revenue_items || []).map(r => ({ group: 'Pendapatan', ...r })),
+                ...(inc.expense_items || []).map(r => ({ group: 'Beban', ...r }))
+            ];
+            sheet.innerHTML = `
+                <div class="inv-header-row">
+                    <div>
+                        <h2 class="inv-brand-title">Singgah Sana Musik</h2>
+                        <div class="inv-brand-meta">Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>Laporan Laba Rugi Resmi (Profit &amp; Loss)</div>
+                    </div>
+                    <div class="inv-badge-col">
+                        <div class="inv-badge-pill">LABA RUGI</div>
+                        <div class="inv-doc-number">PL/SSM/${nowStr.replace(/-/g, '')}</div>
+                    </div>
+                </div>
+                <div class="inv-meta-grid">
+                    <div><div class="inv-meta-label">Tanggal Cetak</div><div class="inv-meta-val">${esc(fmtDate(nowStr))}</div></div>
+                    <div><div class="inv-meta-label">Periode</div><div class="inv-meta-val">${esc(periode)}</div></div>
+                    <div><div class="inv-meta-label">Margin Laba</div><div class="inv-meta-val ${inc.net_profit >= 0 ? 'inv-status-lunas' : 'inv-status-pending'}">${inc.profit_margin_pct || 0}%</div></div>
+                </div>
+                <div class="inv-table-wrap">
+                    <table class="inv-editorial-table">
+                        <thead><tr><th>Kategori</th><th>Kode</th><th>Nama Akun</th><th style="text-align: right;">Nominal</th></tr></thead>
+                        <tbody>
+                            ${rows.length ? rows.map(r => `<tr><td>${esc(r.group)}</td><td style="font-family: monospace;">${esc(r.kode_akun)}</td><td>${esc(r.nama_akun)}</td><td style="text-align: right; font-family: monospace; font-weight: 700;">${fmtRp(r.saldo)}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;">Belum ada transaksi pendapatan/beban pada periode ini.</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="inv-totals-block">
+                    <div class="inv-total-row"><span>Total Pendapatan Usaha</span><span style="font-family: monospace; font-weight: 600;">${fmtRp(inc.total_revenue)}</span></div>
+                    <div class="inv-total-row" style="color: #B91C1C;"><span>Total Beban Operasional</span><span style="font-family: monospace; font-weight: 600;">- ${fmtRp(inc.total_expense)}</span></div>
+                    <div class="inv-grand-divider"></div>
+                    <div class="inv-grand-row"><div class="inv-grand-label">LABA / RUGI BERSIH</div><div class="inv-grand-amount">${fmtRp(inc.net_profit)}</div></div>
+                </div>
+                <div class="inv-footer-note"><strong>Disusun otomatis oleh Sistem ERP Singgah Sana Musik</strong><br>Dicetak oleh: ${esc(adminName)}.</div>
+            `;
+            if (titleEl) titleEl.textContent = 'Pratinjau Cetak Laporan Laba Rugi (PDF)';
+        }
+        modal.classList.add('active');
+    },
+
+    closePrintModal() {
+        const modal = document.getElementById('accPrintModal');
+        if (modal) modal.classList.remove('active');
     },
 
     // MODAL INPUT JURNAL MANUAL
@@ -506,7 +908,7 @@ const AccountingApp = {
                 if (window.SsmCache) SsmCache.clearPrefix('acc_');
                 alert(result.message);
                 this.closeJournalModal();
-                await Promise.all([this.loadOverview(), this.loadJournals()]);
+                await Promise.all([this.loadOverview(), this.loadJournals(), this.loadStatements(), this.loadCOA()]);
             } else {
                 alert(result.message || 'Gagal menyimpan jurnal.');
             }

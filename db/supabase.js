@@ -1156,11 +1156,232 @@ const db = {
     };
   },
 
+  async getFinancialStatements({ startDate = '', endDate = '' } = {}) {
+    const coaList = await this.getCOA();
+    let journals = [];
+    let lines = [];
+
+    if (isCloud) {
+      const [{ data: jData, error: jErr }, { data: lData, error: lErr }] = await Promise.all([
+        supabase.from('journals').select('id, tanggal, keterangan').order('tanggal', { ascending: true }),
+        supabase.from('journal_lines').select('id, journal_id, kode_akun, debit, kredit')
+      ]);
+      if (jErr) throw jErr;
+      if (lErr) throw lErr;
+      journals = jData || [];
+      lines = lData || [];
+    } else {
+      journals = [...memoryDB.journals];
+      lines = [...memoryDB.journal_lines];
+    }
+
+    const jMap = new Map();
+    journals.forEach(j => jMap.set(j.id, j));
+
+    const inPeriod = (tanggal) => {
+      const d = String(tanggal || '').slice(0, 10);
+      if (startDate && d < startDate) return false;
+      if (endDate && d > endDate) return false;
+      return true;
+    };
+
+    const upToEndDate = (tanggal) => {
+      if (!endDate) return true;
+      const d = String(tanggal || '').slice(0, 10);
+      return d <= endDate;
+    };
+
+    const revenueItems = [];
+    const expenseItems = [];
+    const assetItems = [];
+    const liabilityItems = [];
+    const equityItems = [];
+
+    let totalRevenue = 0;
+    let totalExpense = 0;
+    let cumulativeRevenue = 0;
+    let cumulativeExpense = 0;
+    let totalAssets = 0;
+    let totalLiabilities = 0;
+    let totalEquity = 0;
+
+    coaList.forEach(acc => {
+      const accLines = lines.filter(l => l.kode_akun === acc.kode_akun);
+
+      // Periode (Laba Rugi)
+      let pD = 0;
+      let pK = 0;
+      // Kumulatif s/d endDate (Neraca)
+      let cD = 0;
+      let cK = 0;
+
+      accLines.forEach(l => {
+        const j = jMap.get(l.journal_id);
+        const tgl = j ? j.tanggal : '';
+        const deb = parseFloat(l.debit || 0);
+        const kre = parseFloat(l.kredit || 0);
+
+        if (inPeriod(tgl)) {
+          pD += deb;
+          pK += kre;
+        }
+        if (upToEndDate(tgl)) {
+          cD += deb;
+          cK += kre;
+        }
+      });
+
+      if (acc.tipe_akun === 'revenue') {
+        const amt = acc.saldo_normal === 'credit' ? (pK - pD) : (pD - pK);
+        const cumAmt = acc.saldo_normal === 'credit' ? (cK - cD) : (cD - cK);
+        cumulativeRevenue += cumAmt;
+        if (Math.abs(amt) > 0.001 || pD > 0 || pK > 0) {
+          revenueItems.push({ kode_akun: acc.kode_akun, nama_akun: acc.nama_akun, saldo: amt });
+        }
+        totalRevenue += amt;
+      } else if (acc.tipe_akun === 'expense') {
+        const amt = acc.saldo_normal === 'debit' ? (pD - pK) : (pK - pD);
+        const cumAmt = acc.saldo_normal === 'debit' ? (cD - cK) : (cK - cD);
+        cumulativeExpense += cumAmt;
+        if (Math.abs(amt) > 0.001 || pD > 0 || pK > 0) {
+          expenseItems.push({ kode_akun: acc.kode_akun, nama_akun: acc.nama_akun, saldo: amt });
+        }
+        totalExpense += amt;
+      } else if (acc.tipe_akun === 'asset') {
+        const amt = acc.saldo_normal === 'debit' ? (cD - cK) : (cK - cD);
+        if (Math.abs(amt) > 0.001 || cD > 0 || cK > 0) {
+          assetItems.push({ kode_akun: acc.kode_akun, nama_akun: acc.nama_akun, saldo: amt });
+        }
+        totalAssets += amt;
+      } else if (acc.tipe_akun === 'liability') {
+        const amt = acc.saldo_normal === 'credit' ? (cK - cD) : (cD - cK);
+        if (Math.abs(amt) > 0.001 || cD > 0 || cK > 0) {
+          liabilityItems.push({ kode_akun: acc.kode_akun, nama_akun: acc.nama_akun, saldo: amt });
+        }
+        totalLiabilities += amt;
+      } else if (acc.tipe_akun === 'equity') {
+        const amt = acc.saldo_normal === 'credit' ? (cK - cD) : (cD - cK);
+        if (Math.abs(amt) > 0.001 || cD > 0 || cK > 0) {
+          equityItems.push({ kode_akun: acc.kode_akun, nama_akun: acc.nama_akun, saldo: amt });
+        }
+        totalEquity += amt;
+      }
+    });
+
+    const netProfit = totalRevenue - totalExpense;
+    const profitMarginPct = totalRevenue > 0 ? Math.round((netProfit / totalRevenue) * 1000) / 10 : 0;
+    const currentYearEarnings = cumulativeRevenue - cumulativeExpense;
+    const totalLiabilitiesEquity = totalLiabilities + totalEquity + currentYearEarnings;
+
+    return {
+      income_statement: {
+        start_date: startDate || null,
+        end_date: endDate || null,
+        revenue_items: revenueItems,
+        expense_items: expenseItems,
+        total_revenue: totalRevenue,
+        total_expense: totalExpense,
+        net_profit: netProfit,
+        profit_margin_pct: profitMarginPct
+      },
+      balance_sheet: {
+        as_of_date: endDate || new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10),
+        asset_items: assetItems,
+        liability_items: liabilityItems,
+        equity_items: equityItems,
+        current_year_earnings: currentYearEarnings,
+        total_assets: totalAssets,
+        total_liabilities: totalLiabilities,
+        total_equity: totalEquity,
+        total_liabilities_equity: totalLiabilitiesEquity,
+        is_balanced: Math.abs(totalAssets - totalLiabilitiesEquity) < 0.01
+      }
+    };
+  },
+
+  async getAccountLedger(kodeAkun, { startDate = '', endDate = '' } = {}) {
+    const coaList = await this.getCOA();
+    const account = coaList.find(c => String(c.kode_akun) === String(kodeAkun || '111')) || coaList[0];
+    if (!account) {
+      return { account: null, saldo_awal: 0, total_debit: 0, total_kredit: 0, saldo_akhir: 0, entries: [] };
+    }
+
+    let journals = [];
+    let lines = [];
+    if (isCloud) {
+      const [{ data: jData, error: jErr }, { data: lData, error: lErr }] = await Promise.all([
+        supabase.from('journals').select('id, tanggal, keterangan'),
+        supabase.from('journal_lines').select('*').eq('kode_akun', account.kode_akun)
+      ]);
+      if (jErr) throw jErr;
+      if (lErr) throw lErr;
+      journals = jData || [];
+      lines = lData || [];
+    } else {
+      journals = memoryDB.journals;
+      lines = memoryDB.journal_lines.filter(l => l.kode_akun === account.kode_akun);
+    }
+
+    const jMap = new Map();
+    journals.forEach(j => jMap.set(j.id, j));
+
+    const enriched = lines.map(l => {
+      const j = jMap.get(l.journal_id) || {};
+      return {
+        line_id: l.id,
+        journal_id: l.journal_id,
+        tanggal: String(j.tanggal || '').slice(0, 10) || '-',
+        keterangan: j.keterangan || 'Transaksi Jurnal',
+        debit: parseFloat(l.debit || 0),
+        kredit: parseFloat(l.kredit || 0)
+      };
+    }).sort((a, b) => {
+      if (a.tanggal !== b.tanggal) return a.tanggal.localeCompare(b.tanggal);
+      if (a.journal_id !== b.journal_id) return a.journal_id - b.journal_id;
+      return a.line_id - b.line_id;
+    });
+
+    const isDebitNormal = account.saldo_normal === 'debit';
+    let saldoAwal = 0;
+    let running = 0;
+    let totalDebit = 0;
+    let totalKredit = 0;
+    const entries = [];
+
+    enriched.forEach(row => {
+      const delta = isDebitNormal ? (row.debit - row.kredit) : (row.kredit - row.debit);
+      if (startDate && row.tanggal < startDate) {
+        saldoAwal += delta;
+        running += delta;
+        return;
+      }
+      if (endDate && row.tanggal > endDate) {
+        return;
+      }
+      running += delta;
+      totalDebit += row.debit;
+      totalKredit += row.kredit;
+      entries.push({
+        ...row,
+        saldo_berjalan: running
+      });
+    });
+
+    return {
+      account,
+      saldo_awal: saldoAwal,
+      total_debit: totalDebit,
+      total_kredit: totalKredit,
+      saldo_akhir: running,
+      entries
+    };
+  },
+
   // --- REPORTS ---
   async getReportsSummary() {
     const bookings = await this.getBookings();
     const items = await this.getItems();
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
     let totalRevenue = 0;
     let totalPaid = 0;
@@ -1172,7 +1393,7 @@ const db = {
     let todayOmzet = 0;
 
     bookings.forEach(b => {
-      if (b.booking_status === 'Batal') return;
+      if (b.booking_status === 'Batal' || b.booking_status === 'Dibatalkan') return;
 
       const price = parseFloat(b.total_price || 0);
       const hours = parseInt(b.duration_hours || 0, 10);
@@ -1198,10 +1419,12 @@ const db = {
       if (b.booking_status === 'Aktif') activeCount++;
     });
 
+    const validBookingsCount = bookings.filter(b => b.booking_status !== 'Batal' && b.booking_status !== 'Dibatalkan').length;
+
     return {
       kas_masuk: totalPaid,
       piutang: totalPending,
-      total_transaksi: bookings.filter(b => b.booking_status !== 'Batal').length,
+      total_transaksi: validBookingsCount,
       total_jam: totalHours,
       today_count: todayCount,
       today_omzet: todayOmzet,
@@ -1209,12 +1432,153 @@ const db = {
         total_revenue: totalRevenue,
         total_paid: totalPaid,
         total_pending: totalPending,
-        total_bookings: bookings.length,
+        total_bookings: validBookingsCount,
         active_bookings: activeCount,
         completed_bookings: completedCount,
         total_studios: items.filter(i => i.tipe === 'studio').length,
         total_gears: items.filter(i => i.tipe === 'alat').length
       }
+    };
+  },
+
+  async getReportsAnalytics({ startDate = '', endDate = '' } = {}) {
+    const allBookings = await this.getBookings();
+    const validAll = allBookings.filter(b => b.booking_status !== 'Batal' && b.booking_status !== 'Dibatalkan');
+
+    const periodRows = validAll.filter(b => {
+      const d = String(b.booking_date || '').slice(0, 10);
+      if (startDate && d < startDate) return false;
+      if (endDate && d > endDate) return false;
+      return true;
+    });
+
+    let totalOmzet = 0;
+    let cashIn = 0;
+    let receivables = 0;
+    let totalHours = 0;
+    let paidSessions = 0;
+    let partialSessions = 0;
+    let unpaidSessions = 0;
+
+    const itemMap = new Map();
+    const methodMap = new Map();
+    const unpaidList = [];
+
+    periodRows.forEach(b => {
+      const price = parseFloat(b.total_price || 0);
+      const hours = parseFloat(b.duration_hours || 0);
+      let paid = 0;
+      let rem = price;
+
+      if (b.payment_status === 'Lunas') {
+        paid = price;
+        rem = 0;
+        paidSessions += 1;
+      } else if (b.payment_status === 'DP') {
+        paid = Math.round(price * 0.5);
+        rem = price - paid;
+        partialSessions += 1;
+      } else {
+        unpaidSessions += 1;
+      }
+
+      totalOmzet += price;
+      cashIn += paid;
+      receivables += rem;
+      totalHours += hours;
+
+      // Per item
+      const itemName = b.item_name || 'Lainnya';
+      const itemSlot = itemMap.get(itemName) || { item_name: itemName, sessions: 0, hours: 0, omzet: 0, cash_in: 0, receivables: 0 };
+      itemSlot.sessions += 1;
+      itemSlot.hours += hours;
+      itemSlot.omzet += price;
+      itemSlot.cash_in += paid;
+      itemSlot.receivables += rem;
+      itemMap.set(itemName, itemSlot);
+
+      // Per payment method
+      const method = b.payment_method || 'Lainnya';
+      const mSlot = methodMap.get(method) || { method, sessions: 0, omzet: 0, cash_in: 0, receivables: 0 };
+      mSlot.sessions += 1;
+      mSlot.omzet += price;
+      mSlot.cash_in += paid;
+      mSlot.receivables += rem;
+      methodMap.set(method, mSlot);
+
+      if (rem > 0) {
+        unpaidList.push({
+          id: b.id,
+          invoice_code: b.invoice_code,
+          booking_date: b.booking_date,
+          start_time: b.start_time,
+          end_time: b.end_time_calculated || b.end_time,
+          customer_name: b.customer_name,
+          customer_phone: b.customer_phone,
+          item_name: itemName,
+          payment_method: method,
+          payment_status: b.payment_status,
+          booking_status: b.booking_status,
+          total_price: price,
+          uang_masuk: paid,
+          sisa_tagihan: rem,
+          is_expired: Boolean(b.is_expired)
+        });
+      }
+    });
+
+    const byItem = Array.from(itemMap.values())
+      .map(row => ({
+        ...row,
+        share_pct: totalOmzet > 0 ? Math.round((row.omzet / totalOmzet) * 1000) / 10 : 0
+      }))
+      .sort((a, b) => b.omzet - a.omzet);
+
+    const byPaymentMethod = Array.from(methodMap.values())
+      .map(row => ({
+        ...row,
+        share_pct: cashIn > 0 ? Math.round((row.cash_in / cashIn) * 1000) / 10 : 0
+      }))
+      .sort((a, b) => b.cash_in - a.cash_in);
+
+    unpaidList.sort((a, b) => b.sisa_tagihan - a.sisa_tagihan);
+
+    // Monthly trend (keseluruhan histori non-batal)
+    const monthMap = new Map();
+    validAll.forEach(b => {
+      const m = String(b.booking_date || b.created_at || '').slice(0, 7);
+      if (!m) return;
+      const price = parseFloat(b.total_price || 0);
+      const paid = b.payment_status === 'Lunas' ? price : (b.payment_status === 'DP' ? Math.round(price * 0.5) : 0);
+      const slot = monthMap.get(m) || { month: m, sessions: 0, omzet: 0, cash_in: 0 };
+      slot.sessions += 1;
+      slot.omzet += price;
+      slot.cash_in += paid;
+      monthMap.set(m, slot);
+    });
+    const monthlyTrend = Array.from(monthMap.values()).sort((a, b) => a.month.localeCompare(b.month));
+
+    const totalSessions = periodRows.length;
+    const collectionRatePct = totalOmzet > 0 ? Math.round((cashIn / totalOmzet) * 1000) / 10 : 0;
+    const avgOrderValue = totalSessions > 0 ? Math.round(totalOmzet / totalSessions) : 0;
+
+    return {
+      summary: {
+        total_sessions: totalSessions,
+        paid_sessions: paidSessions,
+        partial_sessions: partialSessions,
+        unpaid_sessions: unpaidSessions,
+        total_omzet: totalOmzet,
+        cash_in: cashIn,
+        receivables,
+        collection_rate_pct: collectionRatePct,
+        avg_order_value: avgOrderValue,
+        total_hours: totalHours
+      },
+      by_item: byItem,
+      by_payment_method: byPaymentMethod,
+      unpaid_list: unpaidList,
+      monthly_trend: monthlyTrend
     };
   }
 };

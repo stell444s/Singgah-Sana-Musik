@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261213"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261213">
+    <script src="../js/theme.js?v=20261214"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261214">
 </head>
 <body>
 
@@ -148,7 +148,7 @@
                     <div class="card-desc">Penerimaan dari pembayaran lunas & DP</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="document.getElementById('ledgerTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat rincian sisa piutang di buku kas">
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="document.getElementById('repReceivablesCard').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat daftar tagihan belum lunas">
                     <div class="card-title">Total Piutang Belum Lunas</div>
                     <div class="card-value" id="repTotalPiutang" style="color: var(--palette-ruby);">Rp 0</div>
                     <div class="card-desc">Sisa tagihan yang harus dibayar di studio</div>
@@ -160,29 +160,146 @@
                     <div class="card-desc">Total invoice yang diterbitkan studio</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="document.getElementById('ledgerTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat rekap buku kas">
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="document.getElementById('repByItemWrap').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat kontribusi jam per studio & alat">
                     <div class="card-title">Akumulasi Jam Studio Terpakai</div>
                     <div class="card-value" id="repTotalHours" style="color: var(--palette-blue);">0 Jam</div>
                     <div class="card-desc">Waktu produktif latihan band & rekaman</div>
                 </div>
             </div>
 
+            <!-- Insight Otomatis untuk Admin -->
+            <div id="repInsightBanner" class="fin-insight-banner">
+                <div>
+                    <strong style="font-family: var(--font-heading); font-size: 14px; color: var(--text-dark);">
+                        Kesimpulan &amp; Poin Penting Arus Kas
+                    </strong>
+                    <p id="repInsightText" style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.55;">
+                        Menganalisis tingkat pelunasan, metode pembayaran, dan layanan terlaris...
+                    </p>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <div class="rep-mini-stat">
+                        <span>Collection Rate</span>
+                        <strong id="repCollectionRate">0%</strong>
+                    </div>
+                    <div class="rep-mini-stat">
+                        <span>Rata-rata / Sesi</span>
+                        <strong id="repAvgOrder">Rp 0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analitik Lengkap: Performa Layanan + Rekonsiliasi Shift per Metode Bayar -->
+            <div class="rep-analytics-grid">
+                <div class="card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px;">
+                        <div>
+                            <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                                Performa Pendapatan per Layanan
+                            </h3>
+                            <p style="font-size: 12px; color: var(--text-muted); margin: 3px 0 0 0;">
+                                Studio &amp; instrumen paling diminati beserta kontribusi omzetnya.
+                            </p>
+                        </div>
+                    </div>
+                    <div id="repByItemWrap">
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat rincian layanan...</p>
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px;">
+                        <div>
+                            <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                                Rekonsiliasi Shift per Metode Bayar
+                            </h3>
+                            <p style="font-size: 12px; color: var(--text-muted); margin: 3px 0 0 0;">
+                                Gunakan angka <strong>Kas Masuk</strong> ini saat cocokkan laci tunai &amp; mutasi QRIS/Bank.
+                            </p>
+                        </div>
+                    </div>
+                    <div id="repByMethodWrap">
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat rekonsiliasi metode bayar...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tren Pendapatan Bulanan + Daftar Tagihan Piutang Mendesak -->
+            <div class="rep-analytics-grid">
+                <div class="card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
+                    <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark);">
+                        Tren Omzet &amp; Kas Masuk Bulanan
+                    </h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
+                        Perbandingan nilai transaksi vs uang yang sudah masuk kas tiap bulan.
+                    </p>
+                    <div id="repTrendWrap">
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat grafik tren bulanan...</p>
+                    </div>
+                </div>
+
+                <div class="card" id="repReceivablesCard" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
+                    <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark);">
+                        Prioritas Penagihan Piutang (DP &amp; Belum Bayar)
+                    </h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
+                        Daftar penyewa dengan sisa tagihan di kasir — klik tombol WA untuk mengingatkan pelanggan.
+                    </p>
+                    <div id="repReceivablesWrap">
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat daftar piutang...</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- Table Card with LIQUID GLASS FILTER PILL BAR -->
             <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
                 
-                <div class="table-filter-bar">
-                    <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
-                        Rincian Buku Kas Masuk (Ledger Kas Studio)
-                    </strong>
+                <div class="table-filter-bar table-filter-bar-stacked">
+                    <div class="table-filter-top">
+                        <div>
+                            <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                                Rincian Buku Kas Masuk (Ledger Kas Studio)
+                            </strong>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                                Filter berdasarkan periode, status bayar, kanal pembayaran, atau cari nama penyewa.
+                            </div>
+                        </div>
 
-                    <!-- Date Filter Liquid Glass Controls -->
-                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%; max-width: 420px;">
-                        <input type="date" id="filterStartDate" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; flex: 1; min-width: 120px;">
-                        <span style="font-size: 12px; color: var(--text-muted);">s/d</span>
-                        <input type="date" id="filterEndDate" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; flex: 1; min-width: 120px;">
-                        <button onclick="ReportsApp.loadLedger()" class="liquid-glass-pill" style="padding: 6px 14px; font-size: 12px;">
-                            Filter
-                        </button>
+                        <div class="search-input-wrap">
+                            <svg class="search-icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" id="filterLedgerSearch" placeholder="Cari invoice, penyewa, alat..." oninput="ReportsApp.applyLocalLedgerFilter()">
+                        </div>
+                    </div>
+
+                    <!-- Bar Kontrol Filter Periode & Status -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                            <button type="button" onclick="ReportsApp.setQuickPeriod('all', this)" class="liquid-glass-pill filter-pill-btn active" style="padding: 5px 11px; font-size: 11.5px;">Semua Waktu</button>
+                            <button type="button" onclick="ReportsApp.setQuickPeriod('today', this)" class="liquid-glass-pill filter-pill-btn" style="padding: 5px 11px; font-size: 11.5px;">Hari Ini</button>
+                            <button type="button" onclick="ReportsApp.setQuickPeriod('7d', this)" class="liquid-glass-pill filter-pill-btn" style="padding: 5px 11px; font-size: 11.5px;">7 Hari Terakhir</button>
+                            <button type="button" onclick="ReportsApp.setQuickPeriod('month', this)" class="liquid-glass-pill filter-pill-btn" style="padding: 5px 11px; font-size: 11.5px;">Bulan Ini</button>
+                        </div>
+
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <select id="filterPaymentStatus" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; width: auto;" onchange="ReportsApp.refreshPeriodData()">
+                                <option value="all">Semua Status Bayar</option>
+                                <option value="Lunas">Lunas</option>
+                                <option value="DP">DP (50%)</option>
+                                <option value="Belum Bayar">Belum Bayar</option>
+                            </select>
+                            <select id="filterPayMethod" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; width: auto;" onchange="ReportsApp.applyLocalLedgerFilter()">
+                                <option value="all">Semua Metode</option>
+                                <option value="QRIS">QRIS</option>
+                                <option value="Transfer BNI">Transfer BNI</option>
+                                <option value="Tunai di Kasir">Tunai di Kasir</option>
+                            </select>
+                            <input type="date" id="filterStartDate" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; width: auto;">
+                            <span style="font-size: 12px; color: var(--text-muted);">s/d</span>
+                            <input type="date" id="filterEndDate" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; width: auto;">
+                            <button onclick="ReportsApp.refreshPeriodData()" class="liquid-glass-pill active" style="padding: 6px 14px; font-size: 12px;" type="button">
+                                Terapkan
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -241,8 +358,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261213"></script>
-    <script src="../js/reports.js?v=20261213"></script>
+    <script src="../js/auth.js?v=20261214"></script>
+    <script src="../js/reports.js?v=20261214"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             ReportsApp.init();

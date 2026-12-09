@@ -167,6 +167,39 @@ async function handleOverview(req, res) {
   }
 }
 
+// Laporan Laba Rugi & Neraca Posisi Keuangan
+async function handleStatements(req, res) {
+  try {
+    const startDate = (req.query.start_date || '').trim();
+    const endDate = (req.query.end_date || '').trim();
+    const statements = await db.getFinancialStatements({ startDate, endDate });
+    return res.json({
+      status: 'success',
+      data: statements
+    });
+  } catch (err) {
+    console.error('Financial statements error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
+// Buku Besar per Akun (General Ledger)
+async function handleLedger(req, res) {
+  try {
+    const kodeAkun = (req.query.kode_akun || '111').trim();
+    const startDate = (req.query.start_date || '').trim();
+    const endDate = (req.query.end_date || '').trim();
+    const ledger = await db.getAccountLedger(kodeAkun, { startDate, endDate });
+    return res.json({
+      status: 'success',
+      data: ledger
+    });
+  } catch (err) {
+    console.error('Account ledger error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
 // Dispatcher untuk fleksibilitas (?action=...)
 router.all('/', (req, res) => {
   const action = req.query.action || req.body.action || 'overview';
@@ -177,6 +210,8 @@ router.all('/', (req, res) => {
   if (action === 'journals') return handleJournals(req, res);
   if (action === 'create_journal' || action === 'add_journal') return handleCreateJournal(req, res);
   if (action === 'trial_balance') return handleTrialBalance(req, res);
+  if (action === 'statements') return handleStatements(req, res);
+  if (action === 'ledger') return handleLedger(req, res);
   return handleOverview(req, res);
 });
 
@@ -192,5 +227,7 @@ router.post('/journals', handleCreateJournal);
 router.post('/add_journal', handleCreateJournal);
 router.get('/trial_balance', handleTrialBalance);
 router.get('/trial-balance', handleTrialBalance);
+router.get('/statements', handleStatements);
+router.get('/ledger', handleLedger);
 
 module.exports = router;
