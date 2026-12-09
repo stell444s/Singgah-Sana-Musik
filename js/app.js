@@ -399,7 +399,10 @@ const App = {
         const dateInput = document.getElementById('bookingDate');
         const timeInput = document.getElementById('bookingTime');
         if (dateInput) dateInput.addEventListener('change', () => this.checkConflict());
-        if (timeInput) timeInput.addEventListener('change', () => this.checkConflict());
+        if (timeInput) {
+            timeInput.addEventListener('change', () => this.checkConflict());
+            timeInput.addEventListener('input', () => this.checkConflict());
+        }
 
         // Binding submit booking
         const bookingForm = document.getElementById('bookingForm');
@@ -588,7 +591,36 @@ const App = {
         this.checkConflict();
     },
 
-    // 7. DETEKSI BENTROK JADWAL VIA API
+    // 7. VALIDASI JAM OPERASIONAL & DETEKSI BENTROK JADWAL VIA API
+    validateOperatingHours(startTime, durationHours) {
+        const parts = String(startTime || '').trim().split(':');
+        if (parts.length < 2) return null;
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        if (isNaN(h) || isNaN(m)) return null;
+
+        const startMin = (h * 60) + m;
+        const OPEN_MIN = 9 * 60;        // 09:00 WIB
+        const LAST_ORDER_MIN = 20 * 60; // 20:00 WIB
+        const CLOSE_MIN = 21 * 60;      // 21:00 WIB
+
+        if (startMin < OPEN_MIN || startMin > LAST_ORDER_MIN) {
+            return 'Studio buka pukul 09.00 - 21.00 WIB (Last Order jam 20.00 WIB). Pemesanan di atas jam 20.00 / jam 21.00 WIB sudah tidak dapat dilakukan karena studio tutup pukul 21.00 WIB.';
+        }
+
+        const durH = Math.max(1, parseInt(durationHours, 10) || 1);
+        if (durH < 24) {
+            const endMin = startMin + (durH * 60);
+            if (endMin > CLOSE_MIN) {
+                const endH = Math.floor(endMin / 60) % 24;
+                const endM = endMin % 60;
+                const endFormatted = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
+                return `Sesi berakhir pukul ${endFormatted} WIB (melewati jam tutup studio pukul 21.00 WIB). Last Order jam 20.00 WIB maksimal untuk 1 jam — majukan jam mulai atau kurangi durasi.`;
+            }
+        }
+        return null;
+    },
+
     async checkConflict() {
         const itemSelect = document.getElementById('bookingItemSelect');
         const dateInput = document.getElementById('bookingDate');
@@ -605,6 +637,16 @@ const App = {
 
         if (!itemId || !date || !startTime) return;
 
+        const hoursError = this.validateOperatingHours(startTime, duration);
+        if (hoursError) {
+            conflictStatusEl.innerHTML = `
+                <div style="padding: 10px 12px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.16); border: 1.5px solid rgba(239, 68, 68, 0.45); color: #EF4444; font-size: 12px; margin-top: 10px; font-weight: 600; line-height: 1.45;">
+                    <strong>Di Luar Jam Operasional:</strong> ${hoursError}
+                </div>
+            `;
+            return;
+        }
+
         try {
             const url = window.resolveApi 
                 ? window.resolveApi(`api/bookings.php?action=check_conflict&item_id=${itemId}&date=${date}&start_time=${startTime}&duration=${duration}`)
@@ -614,15 +656,16 @@ const App = {
 
             if (result.status === 'success') {
                 if (result.conflict) {
+                    const prefix = result.reason === 'closed_hours' ? 'Di Luar Jam Operasional:' : 'Jadwal Bentrok:';
                     conflictStatusEl.innerHTML = `
                         <div style="padding: 10px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.16); border: 1.5px solid rgba(239, 68, 68, 0.4); color: #EF4444; font-size: 12px; margin-top: 10px; font-weight: 600;">
-                            ⚠️ <strong>Jadwal Bentrok:</strong> ${result.message}
+                            <strong>${prefix}</strong> ${result.message}
                         </div>
                     `;
                 } else {
                     conflictStatusEl.innerHTML = `
                         <div style="padding: 8px 10px; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(16, 185, 129, 0.4); color: #10B981; font-size: 12px; margin-top: 10px; font-weight: 600;">
-                            ✅ <strong>Jadwal Kosong:</strong> Siap untuk dipesan.
+                            <strong>Jadwal Kosong:</strong> Siap untuk dipesan.
                         </div>
                     `;
                 }
@@ -636,6 +679,16 @@ const App = {
     async submitBooking() {
         const form = document.getElementById('bookingForm');
         if (!form) return;
+
+        const timeInput = document.getElementById('bookingTime');
+        const effPre = this.getEffectiveDuration();
+        const hoursError = this.validateOperatingHours(timeInput ? timeInput.value : '', effPre.hours);
+        if (hoursError) {
+            this.checkConflict();
+            if (timeInput) timeInput.focus();
+            alert(hoursError);
+            return;
+        }
 
         const btnSubmit = document.getElementById('btnSubmitBooking');
         const origText = btnSubmit ? btnSubmit.innerHTML : 'Kirim';

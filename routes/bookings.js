@@ -18,6 +18,39 @@ const ADDON_PRICES = {
   'audio multi-track wav': 50000
 };
 
+// Validasi jam operasional studio (Buka 09:00 WIB, Last Order 20:00 WIB, Tutup 21:00 WIB)
+function validateOperatingHours(startTime, durHours) {
+  const parts = String(startTime || '').trim().split(':');
+  if (parts.length < 2) {
+    return 'Format jam mulai tidak valid.';
+  }
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    return 'Format jam mulai tidak valid.';
+  }
+  const startMin = (h * 60) + m;
+  const OPEN_MIN = 9 * 60;       // 09:00 WIB
+  const LAST_ORDER_MIN = 20 * 60; // 20:00 WIB
+  const CLOSE_MIN = 21 * 60;      // 21:00 WIB
+
+  if (startMin < OPEN_MIN || startMin > LAST_ORDER_MIN) {
+    return 'Studio hanya menerima pemesanan pukul 09.00 - 20.00 WIB. Last order jam 20.00 WIB karena studio tutup pukul 21.00 WIB.';
+  }
+
+  const durH = Math.max(1, parseInt(durHours, 10) || 1);
+  if (durH < 24) {
+    const endMin = startMin + (durH * 60);
+    if (endMin > CLOSE_MIN) {
+      const endH = Math.floor(endMin / 60) % 24;
+      const endM = endMin % 60;
+      const endFormatted = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
+      return `Sesi berakhir pukul ${endFormatted} WIB (melewati jam tutup studio pukul 21.00 WIB). Last order jam 20.00 WIB hanya untuk maksimal 1 jam — silakan majukan jam mulai atau kurangi durasi.`;
+    }
+  }
+  return null;
+}
+
 // List Bookings (Admin: Semua Data; Publik: Wajib menyertakan keyword Invoice/No HP minimal 6 karakter)
 async function handleList(req, res) {
   try {
@@ -81,6 +114,16 @@ async function handleCheckConflict(req, res) {
       return res.json({ status: 'success', conflict: false });
     }
 
+    const hoursError = validateOperatingHours(start_time, duration);
+    if (hoursError) {
+      return res.json({
+        status: 'success',
+        conflict: true,
+        reason: 'closed_hours',
+        message: hoursError
+      });
+    }
+
     const conflict = await db.checkBookingConflict(item_id, date, start_time, duration);
     if (conflict) {
       return res.json({
@@ -141,6 +184,14 @@ async function handleCreate(req, res) {
     let durH = parseInt(duration_hours, 10);
     if (isNaN(durH) || durH < 1) durH = 1;
     if (durH > 720) durH = 720; // Maksimal 30 hari per sekali booking
+
+    const hoursError = validateOperatingHours(start_time, durH);
+    if (hoursError) {
+      return res.status(400).json({
+        status: 'error',
+        message: hoursError
+      });
+    }
 
     const allowedMethods = ['QRIS', 'Transfer BNI', 'Tunai di Kasir'];
     const safePayMethod = allowedMethods.includes(payment_method) ? payment_method : 'QRIS';
