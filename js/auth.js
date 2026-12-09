@@ -460,7 +460,7 @@ window.renderThermalReceiptHtml = function(b) {
     `;
 };
 
-window.downloadBookingReceiptPng = function(b) {
+window.buildBookingReceiptCanvas = function(b) {
     const rData = window.buildBookingReceiptData(b);
     const raw = rData.raw;
     const fmtRp = (n) => window.formatInvoiceRupiah(n).replace(/\u00a0/g, ' ');
@@ -505,7 +505,7 @@ window.downloadBookingReceiptPng = function(b) {
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return null;
 
     // Latar luar lembut seperti kertas struk kasir
     ctx.fillStyle = '#D9E5F0';
@@ -623,6 +623,43 @@ window.downloadBookingReceiptPng = function(b) {
     ctx.font = '13.5px "Courier New", monospace';
     ctx.fillStyle = '#475569';
     ctx.fillText('Tunjukkan struk ini saat tiba di studio.', W / 2, y);
+
+    return { canvas, rData };
+};
+
+window.buildBookingReceiptPngBlob = function(b) {
+    return new Promise((resolve) => {
+        const built = window.buildBookingReceiptCanvas(b);
+        if (!built || !built.canvas) {
+            resolve(null);
+            return;
+        }
+        if (built.canvas.toBlob) {
+            built.canvas.toBlob((blob) => resolve(blob), 'image/png');
+        } else {
+            resolve(null);
+        }
+    });
+};
+
+window.copyBookingReceiptImage = async function(b) {
+    if (typeof navigator === 'undefined' || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        return false;
+    }
+    try {
+        const blob = await window.buildBookingReceiptPngBlob(b);
+        if (!blob) return false;
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        return true;
+    } catch (e) {
+        return false;
+    }
+};
+
+window.downloadBookingReceiptPng = function(b) {
+    const built = window.buildBookingReceiptCanvas(b);
+    if (!built || !built.canvas) return;
+    const { canvas, rData } = built;
 
     const safeFile = String(rData.invCode || 'Booking').replace(/[^a-zA-Z0-9_-]/g, '_');
     const triggerDownload = (href) => {

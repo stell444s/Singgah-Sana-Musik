@@ -778,13 +778,23 @@ const App = {
                 const fileName = typeof window.downloadBookingReceiptPdf === 'function'
                     ? window.downloadBookingReceiptPdf(this._currentReceiptBooking)
                     : 'Struk_Booking.pdf';
+                const safeFile = window.escapeHtml ? window.escapeHtml(fileName) : fileName;
                 noticeEl.style.display = 'block';
-                noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> File PDF nota (<code>${window.escapeHtml ? window.escapeHtml(fileName) : fileName}</code>) otomatis diunduh dan pesan WhatsApp (beserta tautan unduh PDF) sedang dibuka. Lampirkan file PDF tersebut di chat WA jika diinginkan.`;
+                noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> File PDF nota (<code>${safeFile}</code>) otomatis diunduh &amp; chat WhatsApp akan terbuka. Di chat WA, cukup tekan <strong>Ctrl+V</strong> (gambar struk disiapkan) atau seret file PDF dari daftar unduhan.`;
+
+                if (typeof window.copyBookingReceiptImage === 'function') {
+                    window.copyBookingReceiptImage(this._currentReceiptBooking).then((copied) => {
+                        if (copied && noticeEl) {
+                            noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> File PDF nota (<code>${safeFile}</code>) otomatis diunduh dan <strong>gambar struk sudah disalin ke Clipboard</strong> — di chat WA tinggal tekan <strong>Ctrl+V</strong> untuk mengirim gambar nota, atau lampirkan PDF-nya.`;
+                        }
+                    });
+                }
+
                 setTimeout(() => {
                     try {
                         window.open(finalWaUrl, '_blank', 'noopener,noreferrer');
                     } catch (e) {}
-                }, 750);
+                }, 850);
             } else {
                 noticeEl.style.display = 'none';
             }
@@ -796,6 +806,17 @@ const App = {
     downloadCurrentReceipt() {
         if (!this._currentReceiptBooking || typeof window.downloadBookingReceiptPng !== 'function') return;
         window.downloadBookingReceiptPng(this._currentReceiptBooking);
+    },
+
+    async copyCurrentReceiptImage(btn) {
+        if (!this._currentReceiptBooking || typeof window.copyBookingReceiptImage !== 'function') return;
+        const ok = await window.copyBookingReceiptImage(this._currentReceiptBooking);
+        if (btn) {
+            const orig = btn.dataset.origLabel || btn.textContent;
+            btn.dataset.origLabel = orig;
+            btn.textContent = ok ? 'Tersalin (Ctrl+V di WA)' : 'Gagal Salin';
+            setTimeout(() => { btn.textContent = orig; }, 2200);
+        }
     },
 
     downloadCurrentReceiptPdf() {
