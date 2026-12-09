@@ -3644,6 +3644,30 @@ section[id] {
 .pill-bar-filters .filter-pill-btn {
     padding: 6px 12px !important;
     font-size: 12px !important;
+    line-height: 1.2;
+}
+
+.filter-expired-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: #EF4444;
+    color: #FFFFFF;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.filter-pill-btn.active .filter-expired-count {
+    background: #FFFFFF;
+    color: #E8226C;
 }
 
 .table-wrap-bookings {

@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261212"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261212">
+    <script src="../js/theme.js?v=20261213"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261213">
 </head>
 <body>
 
@@ -260,7 +260,8 @@
                             Sedang Main
                         </button>
                         <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('habis', this)" type="button">
-                            Masa Sewa Habis <span id="filterExpiredBadge" style="display: none; background: #EF4444; color: #FFFFFF; border-radius: 9999px; padding: 1px 6px; font-size: 10px; font-weight: 800;">0</span>
+                            <span>Masa Sewa Habis</span>
+                            <span id="filterExpiredBadge" class="filter-expired-count" style="display: none;">0</span>
                         </button>
                         <button class="liquid-glass-pill filter-pill-btn" onclick="AdminApp.setFilter('today', this)" type="button">
                             Hari Ini
@@ -355,8 +356,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261212"></script>
-    <script src="../js/admin.js?v=20261212"></script>
+    <script src="../js/auth.js?v=20261213"></script>
+    <script src="../js/admin.js?v=20261213"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminApp.init();

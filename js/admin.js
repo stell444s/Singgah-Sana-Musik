@@ -502,7 +502,7 @@ const AdminApp = {
         if (countBadge) {
             if (expiredList.length > 0) {
                 countBadge.textContent = String(expiredList.length);
-                countBadge.style.display = 'inline-block';
+                countBadge.style.display = 'inline-flex';
             } else {
                 countBadge.style.display = 'none';
             }
