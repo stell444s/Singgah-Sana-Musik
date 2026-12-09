@@ -62,7 +62,10 @@ function sanitizeImageUrl(url) {
   if (!url) return '';
   const trimmed = String(url).trim();
   if (/^(javascript|vbscript|data:text\/html)/i.test(trimmed)) return '';
-  return trimmed;
+  if (/^(https?:\/\/|uploads\/|data:image\/(?:jpeg|jpg|png|gif|webp);base64,)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
 }
 
 // List Items
@@ -202,9 +205,12 @@ async function handleDelete(req, res) {
 async function handleToggleStatus(req, res) {
   try {
     const id = req.body.id || req.query.id;
-    const status = req.body.status || 'tersedia';
+    const status = String(req.body.status || 'tersedia').trim();
 
     if (!id) return res.status(400).json({ status: 'error', message: 'ID item wajib diisi!' });
+    if (!['tersedia', 'disewa', 'perbaikan'].includes(status)) {
+      return res.status(400).json({ status: 'error', message: 'Status item tidak valid!' });
+    }
 
     const updated = await db.updateItem(id, { status });
     return res.json({

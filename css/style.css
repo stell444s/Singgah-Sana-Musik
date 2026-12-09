@@ -202,13 +202,11 @@ a:hover {
 /* Public Header Bar */
 .public-header {
     background: var(--header-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1.5px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
     z-index: 100;
-    transition: background 0.3s ease, border-color 0.3s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
 }
 .public-header .header-inner {
     max-width: 1340px;
@@ -476,15 +474,13 @@ a:hover {
     box-shadow: 0 0 10px #E8226C;
 }
 
-/* Sidebar Footer (Glass Card) */
+/* Sidebar Footer */
 .sidebar-footer {
     padding: 14px 14px 12px;
     background: rgba(255, 255, 255, 0.04);
-    border: 1.5px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     margin-top: auto;
 }
 .sidebar-footer a {
@@ -1188,17 +1184,16 @@ select.form-control option {
     left: 0 !important;
     right: 0 !important;
     bottom: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    background: rgba(11, 14, 20, 0.75) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: rgba(9, 13, 22, 0.78) !important;
     z-index: 99999 !important;
     display: none;
     align-items: center !important;
     justify-content: center !important;
-    padding: 20px;
+    padding: 16px;
     box-sizing: border-box;
+    overflow-y: auto;
 }
 
 .modal-overlay.active,
@@ -1211,11 +1206,13 @@ select.form-control option {
     background: var(--bg-card);
     width: 100%;
     max-width: 520px;
+    max-height: calc(100vh - 32px);
     border-radius: var(--radius-lg);
-    border: 1.5px solid var(--border-color);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-    animation: modalSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    overflow-x: hidden;
+    overflow-y: auto;
+    animation: modalSlide 0.18s ease-out;
     color: var(--text-dark);
     position: relative;
     margin: auto;
@@ -1224,8 +1221,8 @@ select.form-control option {
 [data-theme="light"] .modal-content,
 [data-theme="light"] .modal-card {
     background: #FFFFFF !important;
-    border: 1.5px solid #CBD5E1 !important;
-    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16) !important;
     color: #0F172A !important;
 }
 @keyframes modalSlide {
@@ -1279,7 +1276,6 @@ select.form-control option {
 .tab-btn.active {
     color: var(--primary);
     border-bottom-color: var(--primary);
-    text-shadow: 0 0 10px var(--primary-glow);
 }
 
 /* ========================================================
@@ -2141,20 +2137,19 @@ section[id] {
     .modal-content {
         max-width: 100% !important;
         width: 100% !important;
-        max-height: 92vh !important;
+        max-height: calc(100vh - 20px) !important;
         overflow-y: auto !important;
         margin: auto !important;
-        padding: 18px 14px !important;
-        border-radius: 18px !important;
+        border-radius: 16px !important;
     }
     .modal-header {
-        padding: 12px 4px 12px;
+        padding: 14px 16px !important;
     }
     .modal-body {
-        padding: 12px 4px;
+        padding: 14px 16px !important;
     }
     .modal-footer {
-        padding: 12px 4px 4px;
+        padding: 12px 16px !important;
         flex-wrap: wrap;
     }
     .auth-card {
@@ -2417,35 +2412,28 @@ section[id] {
     align-items: center;
     gap: 8px;
     padding: 6px 10px;
-    border-radius: 9999px;
-    backdrop-filter: blur(24px) saturate(200%);
-    -webkit-backdrop-filter: blur(24px) saturate(200%);
+    border-radius: 14px;
     flex-wrap: wrap;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
     position: relative;
-    border: 1.5px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.30), 
-                inset 0 1px 1.5px rgba(255, 255, 255, 0.35),
-                inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.65);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
-/* LIGHT MODE: HIGH-CONTRAST FROSTED LIQUID TRAY (JELAS & MENONJOL) */
+/* LIGHT MODE: TRAY FILTER BERSIH & KONTRAS */
 [data-theme="light"] .pill-bar-glass,
 [data-theme="light"] .filter-pills-row {
-    background: rgba(226, 235, 246, 0.75) !important;
-    border: 1.5px solid rgba(175, 195, 222, 0.85) !important;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08), 
-                inset 0 2px 5px rgba(15, 23, 42, 0.08),
-                inset 0 -1px 2px rgba(255, 255, 255, 0.95),
-                inset 0 1px 2px rgba(255, 255, 255, 0.85) !important;
+    background: #F1F5F9 !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
 }
 
-/* 2. INDIVIDUAL LIQUID GLASS PILLS */
+/* 2. TOMBOL AKSI & FILTER ARSITEKTURAL (RINGAN & BERSIH) */
 .liquid-glass-pill,
 .filter-pill-btn,
 .tab-btn {
-    padding: 8px 18px;
+    padding: 8px 16px;
     border-radius: 9999px;
     font-size: 13px;
     font-weight: 700;
@@ -2456,51 +2444,39 @@ section[id] {
     gap: 7px;
     user-select: none;
     text-decoration: none;
-    backdrop-filter: blur(20px) saturate(200%);
-    -webkit-backdrop-filter: blur(20px) saturate(200%);
-    transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
-    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     color: #F8FAFC;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), 
-                inset 0 1.5px 1px rgba(255, 255, 255, 0.4), 
-                inset 0 -1.5px 2px rgba(0, 0, 0, 0.25);
     letter-spacing: -0.01em;
 }
 
-/* LIGHT MODE: REAL PHYSICAL LIQUID GLASS (SANGAT TERLIHAT & REFRACTIVE) */
+/* LIGHT MODE PILLS */
 [data-theme="light"] .liquid-glass-pill,
 [data-theme="light"] .filter-pill-btn,
 [data-theme="light"] .tab-btn {
-    background: linear-gradient(180deg, #FFFFFF 0%, rgba(240, 246, 253, 0.95) 100%) !important;
-    border: 1.5px solid rgba(160, 185, 215, 0.75) !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
     color: #0F172A !important;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.10), 
-                0 1px 3px rgba(15, 23, 42, 0.06), 
-                inset 0 2px 1.5px #FFFFFF, 
-                inset 0 -1.5px 2px rgba(15, 23, 42, 0.06) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
 }
 
 /* HOVER STATES */
 .liquid-glass-pill:hover,
 .filter-pill-btn:hover,
 .tab-btn:hover {
-    transform: translateY(-2px) scale(1.02);
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
-    border-color: rgba(255, 255, 255, 0.5);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 2px 2px rgba(255, 255, 255, 0.65);
+    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.35);
     color: #FFFFFF;
 }
 
 [data-theme="light"] .liquid-glass-pill:hover,
 [data-theme="light"] .filter-pill-btn:hover,
 [data-theme="light"] .tab-btn:hover {
-    transform: translateY(-2px) scale(1.02);
-    background: #FFFFFF !important;
+    transform: translateY(-1px);
+    background: #FFF1F5 !important;
     border-color: #E8226C !important;
-    box-shadow: 0 8px 22px rgba(232, 34, 108, 0.22), 
-                0 3px 8px rgba(15, 23, 42, 0.10), 
-                inset 0 2px 2px #FFFFFF !important;
     color: #E8226C !important;
 }
 
@@ -2566,15 +2542,12 @@ section[id] {
     width: 100%;
     padding: 8px 16px 8px 36px;
     border-radius: 9999px;
-    border: 1.5px solid rgba(255, 255, 255, 0.20);
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(15, 23, 42, 0.6);
     color: var(--text-dark);
     font-size: 13px;
     font-weight: 600;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
-    transition: all 0.25s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 [data-theme="light"] .search-input-wrap input {

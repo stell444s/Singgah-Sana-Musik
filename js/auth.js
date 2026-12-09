@@ -1193,33 +1193,53 @@ const Auth = {
         modal.id = 'ssmAdminAvatarModal';
         modal.className = 'modal-overlay';
         modal.innerHTML = `
-            <div class="modal-card" style="max-width: 420px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                    <div>
-                        <h3 style="margin:0;font-size:17px;color:var(--text-dark);display:flex;align-items:center;gap:8px;">
+            <div class="modal-card" style="max-width: 460px;">
+                <div class="modal-header" style="padding: 18px 22px;">
+                    <div style="min-width: 0;">
+                        <h3 style="margin: 0; font-size: 16.5px; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
                             ${window.SsmIcons.camera(17)} <span>Foto Profil Admin</span>
                         </h3>
-                        <p id="ssmAvatarModalSubtitle" style="margin:3px 0 0 0;font-size:12px;color:var(--text-muted);">Atur foto profil akun administrator</p>
+                        <p id="ssmAvatarModalSubtitle" style="margin: 3px 0 0 0; font-size: 12px; color: var(--text-muted);">Atur foto profil akun administrator</p>
                     </div>
-                    <button type="button" id="ssmAvatarCloseBtn" style="border:1px solid var(--border-color);background:var(--bg-subtle);color:var(--text-dark);border-radius:8px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;">${window.SsmIcons.x(15)}</button>
+                    <button type="button" id="ssmAvatarCloseBtn" aria-label="Tutup modal foto profil" style="border: 1px solid var(--border-color); background: var(--bg-subtle); color: var(--text-dark); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${window.SsmIcons.x(15)}</button>
                 </div>
 
-                <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:14px;margin-bottom:16px;">
-                    <div id="ssmAvatarPreviewCircle" style="width:104px;height:104px;border-radius:50%;background:#E8226C;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:30px;overflow:hidden;border:3px solid rgba(232,34,108,0.4);box-shadow:0 8px 20px rgba(0,0,0,0.2);">AD</div>
-                    <label style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-dark);font-size:12.5px;font-weight:700;cursor:pointer;">
-                        ${window.SsmIcons.camera(14)} <span>Pilih Foto (JPG / PNG / WEBP)</span>
-                        <input type="file" id="ssmAvatarFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;">
-                    </label>
-                    <small style="font-size:11px;color:var(--text-muted);text-align:center;">Foto otomatis dirapikan rasio 1:1 ukuran 256&times;256 px agar tajam.</small>
+                <div class="modal-body" style="padding: 20px 22px;">
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 16px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+                        <div id="ssmAvatarPreviewCircle" style="width: 116px; height: 116px; border-radius: 50%; background: #E8226C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 32px; overflow: hidden; border: 3px solid #E8226C; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); flex-shrink: 0;">AD</div>
+                        <label style="display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 9px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-dark); font-size: 12.5px; font-weight: 700; cursor: pointer;">
+                            ${window.SsmIcons.camera(14)} <span>Pilih Foto (JPG / PNG / WEBP)</span>
+                            <input type="file" id="ssmAvatarFileInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display: none;">
+                        </label>
+
+                        <div id="ssmAvatarCropControls" style="display: none; width: 100%; border-top: 1px dashed var(--border-color); padding-top: 12px; margin-top: 2px;">
+                            <div style="display: grid; grid-template-columns: 1fr; gap: 10px; font-size: 12px; color: var(--text-muted);">
+                                <label style="display: flex; flex-direction: column; gap: 4px;">
+                                    <div style="display: flex; justify-content: space-between;"><span>Zoom Foto</span><strong id="ssmAvatarZoomVal" style="color: var(--text-dark);">1.0x</strong></div>
+                                    <input type="range" id="ssmAvatarZoomRange" min="1" max="2.4" step="0.05" value="1" style="width: 100%; accent-color: #E8226C; cursor: pointer;">
+                                </label>
+                                <label style="display: flex; flex-direction: column; gap: 4px;">
+                                    <div style="display: flex; justify-content: space-between;"><span>Geser Atas / Bawah</span><strong id="ssmAvatarPosYVal" style="color: var(--text-dark);">Atas</strong></div>
+                                    <input type="range" id="ssmAvatarPosYRange" min="-100" max="100" step="2" value="-35" style="width: 100%; accent-color: #E8226C; cursor: pointer;">
+                                </label>
+                                <label style="display: flex; flex-direction: column; gap: 4px;">
+                                    <div style="display: flex; justify-content: space-between;"><span>Geser Kiri / Kanan</span><strong id="ssmAvatarPosXVal" style="color: var(--text-dark);">Tengah</strong></div>
+                                    <input type="range" id="ssmAvatarPosXRange" min="-100" max="100" step="2" value="0" style="width: 100%; accent-color: #E8226C; cursor: pointer;">
+                                </label>
+                            </div>
+                        </div>
+
+                        <small style="font-size: 11px; color: var(--text-muted); text-align: center; line-height: 1.4;">Sesuaikan zoom &amp; posisi agar wajah tidak terpotong (otomatis disimpan 256&times;256 px).</small>
+                    </div>
                 </div>
 
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="ssmAvatarDeleteBtn" style="border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);color:#ef4444;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+                <div class="modal-footer" style="padding: 14px 22px; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="ssmAvatarDeleteBtn" style="border: 1px solid rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.1); color: #ef4444; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                         ${window.SsmIcons.trash(13)} <span>Hapus Foto</span>
                     </button>
-                    <div style="display:flex;gap:8px;margin-left:auto;">
+                    <div style="display: flex; gap: 8px; margin-left: auto;">
                         <button type="button" id="ssmAvatarCancelBtn" class="btn btn-outline btn-sm">Batal</button>
-                        <button type="button" id="ssmAvatarSaveBtn" class="btn btn-sm" style="background:#E8226C;color:#fff;" disabled>Simpan Foto</button>
+                        <button type="button" id="ssmAvatarSaveBtn" class="btn btn-sm" style="background: #E8226C; color: #fff;" disabled>Simpan Foto</button>
                     </div>
                 </div>
             </div>
@@ -1230,6 +1250,9 @@ const Auth = {
         modal.querySelector('#ssmAvatarCloseBtn').addEventListener('click', () => modal.classList.remove('active'));
         modal.querySelector('#ssmAvatarCancelBtn').addEventListener('click', () => modal.classList.remove('active'));
         modal.querySelector('#ssmAvatarFileInput').addEventListener('change', (e) => this.handleAvatarFilePick(e));
+        modal.querySelector('#ssmAvatarZoomRange').addEventListener('input', () => this.renderCroppedAvatarPreview());
+        modal.querySelector('#ssmAvatarPosYRange').addEventListener('input', () => this.renderCroppedAvatarPreview());
+        modal.querySelector('#ssmAvatarPosXRange').addEventListener('input', () => this.renderCroppedAvatarPreview());
         modal.querySelector('#ssmAvatarSaveBtn').addEventListener('click', () => this.savePickedAvatar());
         modal.querySelector('#ssmAvatarDeleteBtn').addEventListener('click', () => this.deleteCurrentAvatar());
         return modal;
@@ -1237,6 +1260,7 @@ const Auth = {
 
     _avatarModalTarget: null,
     _avatarPendingDataUrl: '',
+    _avatarSourceImage: null,
 
     openAdminAvatarModal(targetUserId = null, targetUserName = null, currentAvatarUrl = null) {
         const self = this.currentUser || {};
@@ -1246,6 +1270,7 @@ const Auth = {
 
         this._avatarModalTarget = { id: uid, nama: uname, avatar_url: curUrl };
         this._avatarPendingDataUrl = '';
+        this._avatarSourceImage = null;
 
         const modal = this.ensureAdminAvatarModal();
         const esc = window.escapeHtml || (s => String(s || ''));
@@ -1261,6 +1286,8 @@ const Auth = {
 
         const fileInput = modal.querySelector('#ssmAvatarFileInput');
         if (fileInput) fileInput.value = '';
+        const cropControls = modal.querySelector('#ssmAvatarCropControls');
+        if (cropControls) cropControls.style.display = 'none';
         modal.querySelector('#ssmAvatarSaveBtn').disabled = true;
         modal.querySelector('#ssmAvatarDeleteBtn').style.display = curUrl ? 'inline-flex' : 'none';
         modal.classList.add('active');
@@ -1273,27 +1300,64 @@ const Auth = {
         reader.onload = () => {
             const img = new Image();
             img.onload = () => {
-                const SIZE = 256;
-                const canvas = document.createElement('canvas');
-                canvas.width = SIZE;
-                canvas.height = SIZE;
-                const ctx = canvas.getContext('2d');
-                const minSide = Math.min(img.width, img.height);
-                const sx = (img.width - minSide) / 2;
-                const sy = (img.height - minSide) / 2;
-                ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, SIZE, SIZE);
-                const compressed = canvas.toDataURL('image/jpeg', 0.88);
-                this._avatarPendingDataUrl = compressed;
-
+                this._avatarSourceImage = img;
                 const modal = document.getElementById('ssmAdminAvatarModal');
                 if (modal) {
-                    modal.querySelector('#ssmAvatarPreviewCircle').innerHTML = `<img src="${compressed}" alt="Preview" style="width:100%;height:100%;object-fit:cover;display:block;">`;
-                    modal.querySelector('#ssmAvatarSaveBtn').disabled = false;
+                    const zoomInp = modal.querySelector('#ssmAvatarZoomRange');
+                    const yInp = modal.querySelector('#ssmAvatarPosYRange');
+                    const xInp = modal.querySelector('#ssmAvatarPosXRange');
+                    if (zoomInp) zoomInp.value = '1';
+                    // Bias ke atas (-40%) untuk foto portrait agar kepala tidak terpotong
+                    if (yInp) yInp.value = img.height > img.width ? '-45' : '0';
+                    if (xInp) xInp.value = '0';
+                    const cropControls = modal.querySelector('#ssmAvatarCropControls');
+                    if (cropControls) cropControls.style.display = 'block';
                 }
+                this.renderCroppedAvatarPreview();
             };
             img.src = reader.result;
         };
         reader.readAsDataURL(file);
+    },
+
+    renderCroppedAvatarPreview() {
+        const img = this._avatarSourceImage;
+        const modal = document.getElementById('ssmAdminAvatarModal');
+        if (!img || !modal) return;
+
+        const zoom = Math.max(1, parseFloat(modal.querySelector('#ssmAvatarZoomRange')?.value || '1'));
+        const posY = parseFloat(modal.querySelector('#ssmAvatarPosYRange')?.value || '0');
+        const posX = parseFloat(modal.querySelector('#ssmAvatarPosXRange')?.value || '0');
+
+        const zoomLabel = modal.querySelector('#ssmAvatarZoomVal');
+        const yLabel = modal.querySelector('#ssmAvatarPosYVal');
+        const xLabel = modal.querySelector('#ssmAvatarPosXVal');
+        if (zoomLabel) zoomLabel.textContent = `${zoom.toFixed(2).replace(/\.00$/, '.0')}x`;
+        if (yLabel) yLabel.textContent = posY < -10 ? 'Atas' : (posY > 10 ? 'Bawah' : 'Tengah');
+        if (xLabel) xLabel.textContent = posX < -10 ? 'Kiri' : (posX > 10 ? 'Kanan' : 'Tengah');
+
+        const SIZE = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = SIZE;
+        canvas.height = SIZE;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(0, 0, SIZE, SIZE);
+
+        const baseScale = Math.max(SIZE / img.width, SIZE / img.height);
+        const drawW = img.width * baseScale * zoom;
+        const drawH = img.height * baseScale * zoom;
+        const overflowX = Math.max(0, drawW - SIZE);
+        const overflowY = Math.max(0, drawH - SIZE);
+        const dx = (SIZE - drawW) / 2 - (posX / 100) * (overflowX / 2);
+        const dy = (SIZE - drawH) / 2 - (posY / 100) * (overflowY / 2);
+
+        ctx.drawImage(img, dx, dy, drawW, drawH);
+        const compressed = canvas.toDataURL('image/jpeg', 0.90);
+        this._avatarPendingDataUrl = compressed;
+
+        modal.querySelector('#ssmAvatarPreviewCircle').innerHTML = `<img src="${compressed}" alt="Preview" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+        modal.querySelector('#ssmAvatarSaveBtn').disabled = false;
     },
 
     async savePickedAvatar() {

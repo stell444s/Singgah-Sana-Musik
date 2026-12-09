@@ -8,6 +8,15 @@
 const { createClient } = require('@supabase/supabase-js');
 const bcrypt = require('bcryptjs');
 
+// Sanitasi input pencarian agar karakter operator PostgREST (, ( ) * \) tidak bisa dipakai injection filter
+function sanitizePostgrestSearch(val) {
+  return String(val || '')
+    .replace(/[,()*\\;'"]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100);
+}
+
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
 
@@ -617,11 +626,12 @@ const db = {
 
   // --- ITEMS (STUDIO & ALAT) ---
   async getItems({ tipe, status, search } = {}) {
+    const safeSearch = sanitizePostgrestSearch(search);
     if (isCloud) {
       let query = supabase.from('items').select('*').order('tipe', { ascending: true }).order('id', { ascending: true });
-      if (tipe && tipe !== 'all') query = query.eq('tipe', tipe);
-      if (status && status !== 'all') query = query.eq('status', status);
-      if (search) query = query.or(`nama.ilike.%${search}%,deskripsi.ilike.%${search}%`);
+      if (tipe && tipe !== 'all') query = query.eq('tipe', String(tipe));
+      if (status && status !== 'all') query = query.eq('status', String(status));
+      if (safeSearch) query = query.or(`nama.ilike.%${safeSearch}%,deskripsi.ilike.%${safeSearch}%`);
       const { data, error } = await query;
       if (error) throw error;
       return data || [];
@@ -629,8 +639,8 @@ const db = {
       return memoryDB.items.filter(item => {
         if (tipe && tipe !== 'all' && item.tipe !== tipe) return false;
         if (status && status !== 'all' && item.status !== status) return false;
-        if (search) {
-          const s = search.toLowerCase();
+        if (safeSearch) {
+          const s = safeSearch.toLowerCase();
           return item.nama.toLowerCase().includes(s) || (item.deskripsi && item.deskripsi.toLowerCase().includes(s));
         }
         return true;
@@ -741,14 +751,19 @@ const db = {
   },
 
   async getBookings({ status, search, date } = {}) {
+    const allowedStatuses = ['Menunggu', 'Aktif', 'Selesai', 'Dibatalkan', 'Batal', 'Lunas', 'DP', 'Belum Bayar'];
+    const safeStatus = allowedStatuses.includes(status) ? status : 'all';
+    const safeSearch = sanitizePostgrestSearch(search);
+    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '').trim()) ? String(date).trim() : '';
+
     if (isCloud) {
       let query = supabase.from('bookings').select('*, items:item_id(tipe)').order('id', { ascending: false });
-      if (status && status !== 'all') {
-        query = query.or(`booking_status.eq.${status},payment_status.eq.${status}`);
+      if (safeStatus !== 'all') {
+        query = query.or(`booking_status.eq.${safeStatus},payment_status.eq.${safeStatus}`);
       }
-      if (date) query = query.eq('booking_date', date);
-      if (search) {
-        query = query.or(`customer_name.ilike.%${search}%,invoice_code.ilike.%${search}%,customer_phone.ilike.%${search}%,item_name.ilike.%${search}%`);
+      if (safeDate) query = query.eq('booking_date', safeDate);
+      if (safeSearch) {
+        query = query.or(`customer_name.ilike.%${safeSearch}%,invoice_code.ilike.%${safeSearch}%,customer_phone.ilike.%${safeSearch}%,item_name.ilike.%${safeSearch}%`);
       }
       const { data, error } = await query;
       if (error) throw error;
@@ -758,10 +773,10 @@ const db = {
       }));
     } else {
       return memoryDB.bookings.filter(b => {
-        if (status && status !== 'all' && b.booking_status !== status && b.payment_status !== status) return false;
-        if (date && b.booking_date !== date) return false;
-        if (search) {
-          const s = search.toLowerCase();
+        if (safeStatus !== 'all' && b.booking_status !== safeStatus && b.payment_status !== safeStatus) return false;
+        if (safeDate && b.booking_date !== safeDate) return false;
+        if (safeSearch) {
+          const s = safeSearch.toLowerCase();
           return b.customer_name.toLowerCase().includes(s) ||
             b.invoice_code.toLowerCase().includes(s) ||
             b.customer_phone.includes(s) ||

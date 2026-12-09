@@ -168,6 +168,18 @@ async function handleCreate(req, res) {
         message: 'Nama lengkap, nomor WhatsApp, dan tanggal sewa wajib diisi!'
       });
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(booking_date).trim())) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Format tanggal sewa tidak valid (gunakan YYYY-MM-DD)!'
+      });
+    }
+    if (String(customer_name).trim().length > 120 || String(notes || '').length > 500) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Panjang nama atau catatan melebihi batas yang diperbolehkan!'
+      });
+    }
 
     // Ambil info studio / alat
     let itemName = 'Sewa Studio Musik';
@@ -287,6 +299,15 @@ async function handleUpdateStatus(req, res) {
     const { booking_status, payment_status } = req.body;
 
     if (!id) return res.status(400).json({ status: 'error', message: 'ID transaksi wajib disertakan!' });
+
+    const allowedBookingStatuses = ['Menunggu', 'Aktif', 'Selesai', 'Dibatalkan'];
+    const allowedPaymentStatuses = ['Lunas', 'DP', 'Belum Bayar'];
+    if (booking_status && !allowedBookingStatuses.includes(booking_status)) {
+      return res.status(400).json({ status: 'error', message: 'Status booking tidak valid!' });
+    }
+    if (payment_status && !allowedPaymentStatuses.includes(payment_status)) {
+      return res.status(400).json({ status: 'error', message: 'Status pembayaran tidak valid!' });
+    }
 
     const updated = await db.updateBookingStatus(id, { booking_status, payment_status });
     if (!updated) return res.status(404).json({ status: 'error', message: 'Transaksi tidak ditemukan' });

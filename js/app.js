@@ -149,16 +149,20 @@ const App = {
             if (studios.length === 0) {
                 studiosContainer.innerHTML = '<p style="color: var(--text-muted); text-align: center; grid-column: 1/-1;">Belum ada studio musik yang terdaftar.</p>';
             } else {
+                const esc = window.escapeHtml || (x => String(x || ''));
                 studiosContainer.innerHTML = studios.map(s => {
                     const priceDaily = this.formatRupiah(s.harga * 24);
+                    const safeName = esc(s.nama);
+                    const safeDesc = esc(s.deskripsi || 'Studio musik profesional dengan perlengkapan lengkap siap pakai.');
                     return `
                         <div class="item-card">
                             <div style="position: relative;">
                                 <img src="${this.resolvePhoto(s.gambar, 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80')}" 
                                      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80';"
-                                     alt="${s.nama}" 
+                                     alt="${safeName}" 
+                                     loading="lazy" decoding="async"
                                      class="item-card-image">
-                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); backdrop-filter: blur(8px); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
+                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
                                     <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
                                     READY / ON-AIR
                                 </span>
@@ -169,8 +173,8 @@ const App = {
                                         <span class="item-badge item-badge-studio">Ruang Studio</span>
                                         <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">55dB Soundproof</span>
                                     </div>
-                                    <h3 class="item-title">${s.nama}</h3>
-                                    <p class="item-desc">${s.deskripsi || 'Studio musik profesional dengan perlengkapan lengkap siap pakai.'}</p>
+                                    <h3 class="item-title">${safeName}</h3>
+                                    <p class="item-desc">${safeDesc}</p>
                                 </div>
                                 <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 10px;">
                                     <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
@@ -178,7 +182,7 @@ const App = {
                                             <div class="item-price">${this.formatRupiah(s.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
                                             <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
                                         </div>
-                                        <button onclick="App.selectForBooking(${s.id})" class="btn btn-sm" style="display:inline-flex;align-items:center;gap:6px;">
+                                        <button onclick="App.selectForBooking(${Number(s.id)})" class="btn btn-sm" style="display:inline-flex;align-items:center;gap:6px;">
                                             ${window.SsmIcons ? window.SsmIcons.zap(13) : ''} <span>Pesan Studio</span>
                                         </button>
                                     </div>
@@ -207,16 +211,20 @@ const App = {
             if (gears.length === 0) {
                 gearsContainer.innerHTML = '<p style="color: var(--text-muted); text-align: center; grid-column: 1/-1;">Tidak ada peralatan yang cocok dengan filter yang dipilih.</p>';
             } else {
+                const esc = window.escapeHtml || (x => String(x || ''));
                 gearsContainer.innerHTML = gears.map(g => {
                     const priceDaily = this.formatRupiah(g.harga * 24);
+                    const safeName = esc(g.nama);
+                    const safeDesc = esc(g.deskripsi || 'Instrumen berkualitas terawat untuk latihan maupun perform panggung.');
                     return `
                         <div class="item-card">
                             <div style="position: relative;">
                                 <img src="${this.resolvePhoto(g.gambar, 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80')}" 
                                      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80';"
-                                     alt="${g.nama}" 
+                                     alt="${safeName}" 
+                                     loading="lazy" decoding="async"
                                      class="item-card-image">
-                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); backdrop-filter: blur(8px); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800;">
+                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800;">
                                     INSTRUMEN
                                 </span>
                             </div>
@@ -226,8 +234,8 @@ const App = {
                                         <span class="item-badge item-badge-alat">Backline Gear</span>
                                         <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">Original Unit</span>
                                     </div>
-                                    <h3 class="item-title">${g.nama}</h3>
-                                    <p class="item-desc">${g.deskripsi || 'Instrumen berkualitas terawat untuk latihan maupun perform panggung.'}</p>
+                                    <h3 class="item-title">${safeName}</h3>
+                                    <p class="item-desc">${safeDesc}</p>
                                 </div>
                                 <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 10px;">
                                     <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
@@ -235,7 +243,7 @@ const App = {
                                             <div class="item-price">${this.formatRupiah(g.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
                                             <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
                                         </div>
-                                        <button onclick="App.selectForBooking(${g.id})" class="btn btn-sm btn-outline" style="display:inline-flex;align-items:center;gap:6px;">
+                                        <button onclick="App.selectForBooking(${Number(g.id)})" class="btn btn-sm btn-outline" style="display:inline-flex;align-items:center;gap:6px;">
                                             ${window.SsmIcons ? window.SsmIcons.music(13) : ''} <span>Sewa Alat</span>
                                         </button>
                                     </div>
@@ -661,10 +669,11 @@ const App = {
 
             if (result.status === 'success') {
                 if (result.conflict) {
+                    const esc = window.escapeHtml || (x => String(x || ''));
                     const prefix = result.reason === 'closed_hours' ? 'Di Luar Jam Operasional:' : 'Jadwal Bentrok:';
                     conflictStatusEl.innerHTML = `
                         <div style="padding: 10px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.16); border: 1.5px solid rgba(239, 68, 68, 0.4); color: #EF4444; font-size: 12px; margin-top: 10px; font-weight: 600;">
-                            <strong>${prefix}</strong> ${result.message}
+                            <strong>${prefix}</strong> ${esc(result.message)}
                         </div>
                     `;
                 } else {

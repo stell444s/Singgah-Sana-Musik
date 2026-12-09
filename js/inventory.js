@@ -105,16 +105,21 @@ const InventoryApp = {
             return;
         }
 
-        tbody.innerHTML = this.items.map((item) => `
+        const esc = window.escapeHtml || (x => String(x || ''));
+        tbody.innerHTML = this.items.map((item) => {
+            const safeNama = esc(item.nama);
+            const safeDesc = esc(item.deskripsi || '-');
+            return `
             <tr>
                 <td>
                     <img src="${this.resolvePhoto(item.gambar)}" 
                          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80';"
-                         alt="${item.nama}" 
+                         alt="${safeNama}" 
+                         loading="lazy" decoding="async"
                          style="width: 52px; height: 52px; object-fit: cover; border-radius: var(--radius-sm); border: 1.5px solid var(--border-color); background: var(--bg-subtle);">
                 </td>
                 <td>
-                    <strong style="color: var(--text-dark); font-size: 14px;">${item.nama}</strong>
+                    <strong style="color: var(--text-dark); font-size: 14px;">${safeNama}</strong>
                 </td>
                 <td>
                     <span class="item-badge ${item.tipe === 'studio' ? 'item-badge-studio' : 'item-badge-alat'}" style="display:inline-flex;align-items:center;gap:5px;">
@@ -125,25 +130,25 @@ const InventoryApp = {
                     <strong style="color: var(--primary); font-family: monospace; font-size: 14px;">${this.formatRupiah(item.harga)}</strong><small style="color: var(--text-muted);">/jam</small>
                 </td>
                 <td>
-                    <span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="cursor: pointer; display:inline-flex; align-items:center; gap:6px;" onclick="InventoryApp.toggleStatus(${item.id}, '${item.status === 'tersedia' ? 'disewa' : 'tersedia'}')" title="Klik untuk ubah status cepat">
+                    <span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="cursor: pointer; display:inline-flex; align-items:center; gap:6px;" onclick="InventoryApp.toggleStatus(${Number(item.id)}, '${item.status === 'tersedia' ? 'disewa' : 'tersedia'}')" title="Klik untuk ubah status cepat">
                         ${item.status === 'tersedia' ? `${window.SsmIcons.dot('#10B981', 7)} Siap Pakai` : (item.status === 'disewa' ? `${window.SsmIcons.dot('#F59E0B', 7)} Sedang Disewa` : `${window.SsmIcons.wrench(12)} Maintenance`)}
                     </span>
                 </td>
                 <td style="max-width: 260px;">
-                    <small style="color: var(--text-muted); line-height: 1.4; display: block;">${item.deskripsi || '-'}</small>
+                    <small style="color: var(--text-muted); line-height: 1.4; display: block;">${safeDesc}</small>
                 </td>
                 <td style="text-align: center;">
                     <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
-                        <button type="button" onclick="InventoryApp.openEditModal(${item.id})" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;" title="Ubah Data Item">
+                        <button type="button" onclick="InventoryApp.openEditModal(${Number(item.id)})" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;" title="Ubah Data Item">
                             ${window.SsmIcons.edit(12)} <span>Edit</span>
                         </button>
-                        <button type="button" onclick="InventoryApp.deleteItem(${item.id})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 6px 9px; font-size: 12px; display: inline-flex; align-items: center;" title="Hapus Item">
+                        <button type="button" onclick="InventoryApp.deleteItem(${Number(item.id)})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 6px 9px; font-size: 12px; display: inline-flex; align-items: center;" title="Hapus Item">
                             ${window.SsmIcons.trash(13)}
                         </button>
                     </div>
                 </td>
             </tr>
-        `).join('');
+        `; }).join('');
     },
 
     bindEvents() {
