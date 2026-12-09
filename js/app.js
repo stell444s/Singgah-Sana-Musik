@@ -164,14 +164,14 @@ const App = {
                                      class="item-card-image">
                                 <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
                                     <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
-                                    READY / ON-AIR
+                                    TERSEDIA
                                 </span>
                             </div>
                             <div class="item-card-body">
                                 <div>
                                     <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
                                         <span class="item-badge item-badge-studio">Ruang Studio</span>
-                                        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">55dB Soundproof</span>
+                                        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">Kedap Suara 55dB</span>
                                     </div>
                                     <h3 class="item-title">${safeName}</h3>
                                     <p class="item-desc">${safeDesc}</p>
@@ -231,8 +231,8 @@ const App = {
                             <div class="item-card-body">
                                 <div>
                                     <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
-                                        <span class="item-badge item-badge-alat">Backline Gear</span>
-                                        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">Original Unit</span>
+                                        <span class="item-badge item-badge-alat">Peralatan Panggung</span>
+                                        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">Unit Asli</span>
                                     </div>
                                     <h3 class="item-title">${safeName}</h3>
                                     <p class="item-desc">${safeDesc}</p>
@@ -265,7 +265,7 @@ const App = {
         const esc = window.escapeHtml || (s => String(s || ''));
         consoleList.innerHTML = studios.map((s, idx) => {
             const live = this.liveStatusMap ? this.liveStatusMap[String(s.id)] : null;
-            let statusHtml = `<span style="display: block; font-size: 10px; color: var(--success); font-weight: 700;">● READY</span>`;
+            let statusHtml = `<span style="display: block; font-size: 10px; color: var(--success); font-weight: 700;">● TERSEDIA</span>`;
             if (live && live.state === 'occupied') {
                 statusHtml = `<span style="display: block; font-size: 10px; color: var(--accent-orange); font-weight: 800;">● TERPAKAI s/d ${esc(live.end_time || '-')}</span>`;
             } else if (live && live.state === 'overtime') {

@@ -1454,7 +1454,7 @@ const Auth = {
         } else {
             userBadge.innerHTML = `
                 <div style="display: flex; gap: 10px;">
-                    <a href="login.html" class="btn btn-outline btn-sm">Masuk / Login</a>
+                    <a href="login.html" class="btn btn-outline btn-sm">Masuk</a>
                     <a href="register.html" class="btn btn-sm">Daftar</a>
                 </div>
             `;

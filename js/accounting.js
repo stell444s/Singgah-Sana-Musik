@@ -428,7 +428,7 @@ const AccountingApp = {
                 badgeRow.innerHTML = `
                     <td colspan="4" style="padding: 12px 14px; text-align: center; background: ${isBalanced ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; color: ${isBalanced ? 'var(--palette-green)' : '#ef4444'}; font-weight: 800; border: 1.5px solid ${isBalanced ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'};">
                         <span style="display:inline-flex;align-items:center;gap:6px;">
-                            ${isBalanced ? `${window.SsmIcons.checkCircle(14)} NERACA SALDO SEIMBANG (BALANCE EQUILIBRIUM OK)` : `${window.SsmIcons.alertTriangle(14)} NERACA SALDO BELUM SEIMBANG`}
+                            ${isBalanced ? `${window.SsmIcons.checkCircle(14)} NERACA SALDO SEIMBANG` : `${window.SsmIcons.alertTriangle(14)} NERACA SALDO BELUM SEIMBANG`}
                         </span>
                     </td>
                 `;
