@@ -8,55 +8,61 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="js/theme.js?v=20261210"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261210">
+    <script src="js/theme.js?v=20261211"></script>
+    <link rel="stylesheet" href="css/style.css?v=20261211">
 </head>
-<body style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg-main); color: var(--text-dark);">
+<body class="login-split-body">
 
-    <div style="width: 100%; max-width: 440px;">
-        <!-- Brand Logo Header Singgah Sana Musik (1 Warna Solid Tanpa Gradasi) -->
-        <div style="text-align: center; margin-bottom: 24px;">
-            <a href="index.html" class="brand-logo" style="justify-content: center; margin-bottom: 8px; text-decoration: none; gap: 12px;">
-                <div class="brand-badge-icon" style="width: 44px; height: 44px; background: #E8226C; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; box-shadow: 0 4px 14px rgba(232, 34, 108, 0.35); flex-shrink: 0;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <div class="login-split-shell">
+        <!-- Kolom Kiri: Editorial Hero Indigo -->
+        <div class="login-hero-col">
+            <a href="index.html" class="login-hero-brand">
+                <div class="login-hero-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 18V5l12-2v13"></path>
                         <circle cx="6" cy="18" r="3"></circle>
                         <circle cx="18" cy="16" r="3"></circle>
                     </svg>
                 </div>
-                <div style="text-align: left; line-height: 1.15;">
-                    <div style="font-family: var(--font-heading); font-size: 20px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark);">SINGGAH SANA</div>
-                    <span style="font-size: 11px; font-weight: 700; color: #E8226C; display: block; letter-spacing: 0.5px;">STUDIO MUSIK & RENTAL</span>
-                </div>
+                <span class="login-hero-brand-name">Singgah Sana Musik</span>
             </a>
-            <p style="color: var(--text-muted); font-size: 13px; margin: 6px 0 0 0;">Portal Reservasi Studio & Panel Kontrol Administrator</p>
-        </div>
 
-        <div class="card liquid-glass-card auth-card" style="padding: 32px; border-radius: 24px; border: 1.5px solid var(--border-color); box-shadow: var(--shadow-lg);">
-            <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; text-align: center; margin-bottom: 6px;">Masuk ke Akun Anda</h2>
-            <p style="text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 22px;">
-                Silakan masukkan email dan password terdaftar
+            <h1 class="login-hero-title">Hey, Hello!</h1>
+            <p class="login-hero-subtitle">Portal Reservasi Studio &amp; Sistem Kas Terpadu.</p>
+            <p class="login-hero-desc">
+                Kelola jadwal latihan band, sewa instrumen musik, pantau masa sewa real-time, serta cetak invoice resmi langsung dari cloud dalam satu dasbor terintegrasi.
             </p>
 
-            <!-- Notifikasi Akses Admin (jika diarahkan dari panel admin) -->
-            <div id="adminNoticeBox" style="display: none; background: rgba(232, 34, 108, 0.12); border: 1.5px solid #E8226C; border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 20px; font-size: 13px; color: var(--text-dark); align-items: center; gap: 10px;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8226C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <a href="index.html" class="login-hero-back">
+                &larr; Kembali ke Halaman Utama
+            </a>
+        </div>
+
+        <!-- Kolom Kanan: Floating White Card -->
+        <div class="login-white-card">
+            <h2 class="login-card-title">Welcome Back</h2>
+            <p class="login-card-sub">Masuk dengan email dan kata sandi akun Anda.</p>
+
+            <!-- Notifikasi Akses Admin / Sesi Dicabut -->
+            <div id="adminNoticeBox" class="login-notice-pill">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
                 <div>
-                    <strong style="color: #E8226C;">Akses Khusus Administrator</strong><br>
-                    <span style="color: var(--text-muted); font-size: 12px;">Halaman yang dituju memerlukan otorisasi administrator. Silakan login terlebih dahulu.</span>
+                    <strong id="adminNoticeTitle" style="color: #4338CA;">Akses Khusus Administrator</strong><br>
+                    <span id="adminNoticeText" style="color: #4B5563;">Halaman yang dituju memerlukan otorisasi administrator. Silakan login terlebih dahulu.</span>
                 </div>
             </div>
 
             <form id="loginForm">
-                <div class="form-group">
-                    <label class="form-label" style="font-weight: 700;">Alamat Email</label>
-                    <input type="email" name="email" id="loginEmail" class="form-control" placeholder="nama@email.com" style="border-radius: 12px;" required autocomplete="username">
+                <div class="login-pill-field">
+                    <input type="email" name="email" id="loginEmail" class="login-pill-input" placeholder="Alamat Email" required autocomplete="username" aria-label="Alamat Email">
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" style="font-weight: 700;">Kata Sandi (Password)</label>
+                <div class="login-pill-field">
                     <div class="password-input-group">
-                        <input type="password" name="password" id="loginPassword" class="form-control" placeholder="••••••••" style="border-radius: 12px;" required autocomplete="current-password">
+                        <input type="password" name="password" id="loginPassword" class="login-pill-input" placeholder="Password" required autocomplete="current-password" aria-label="Password">
                         <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPassword', this)" title="Lihat kata sandi" aria-label="Lihat kata sandi">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -66,33 +72,55 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 15px; font-weight: 800; margin-top: 10px; border-radius: 12px; font-family: var(--font-heading); background: #E8226C; color: #FFFFFF; border: none; box-shadow: 0 4px 14px rgba(232, 34, 108, 0.35);">
-                    Masuk ke Sistem
+                <div class="login-forgot-wrap">
+                    <a href="https://wa.me/6281226759891?text=Halo%20Admin%20Singgah%20Sana%20Musik%2C%20saya%20lupa%20password%20akun%20saya." target="_blank" rel="noopener noreferrer" class="login-forgot-link">
+                        Forgot Password?
+                    </a>
+                </div>
+
+                <button type="submit" class="login-submit-pill">
+                    Login
                 </button>
             </form>
 
-            <div style="margin-top: 24px; text-align: center; font-size: 13px; color: var(--text-muted);">
-                Belum memiliki akun? <a href="register.html" style="font-weight: 800; color: #E8226C;">Daftar Akun Baru</a>
-            </div>
-        </div>
+            <div class="login-divider">ATAU</div>
 
-        <div style="text-align: center; margin-top: 20px; display: flex; justify-content: center; align-items: center; gap: 16px;">
-            <a href="index.html" style="font-size: 13px; color: var(--text-muted); font-weight: 600;">
-                &larr; Kembali ke Halaman Utama
-            </a>
-            <button class="theme-toggle-btn liquid-glass-pill" type="button" style="padding: 4px 14px; font-size: 11.5px;">
-                ☀️ Mode Terang
-            </button>
+            <div class="login-secondary-pills">
+                <a href="index.html" class="login-soft-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                    <span>Beranda Studio</span>
+                </a>
+                <a href="https://wa.me/6281226759891?text=Halo%20Admin%20Singgah%20Sana%20Musik" target="_blank" rel="noopener noreferrer" class="login-soft-pill">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="#16A34A">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.335-1.662a11.835 11.835 0 005.709 1.454h.005c6.554 0 11.89-5.336 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                    </svg>
+                    <span>WhatsApp Admin</span>
+                </a>
+            </div>
+
+            <div class="login-signup-footer">
+                Belum punya akun? <a href="register.html">Daftar Sekarang</a>
+            </div>
         </div>
     </div>
 
-    <script src="js/auth.js?v=20261210"></script>
+    <script src="js/auth.js?v=20261211"></script>
     <script>
         (function() {
             var params = new URLSearchParams(window.location.search);
-            if (params.get('notice') === 'admin_required') {
-                var box = document.getElementById('adminNoticeBox');
-                if (box) box.style.display = 'flex';
+            var notice = params.get('notice');
+            var box = document.getElementById('adminNoticeBox');
+            if (!box) return;
+            if (notice === 'admin_required') {
+                box.style.display = 'flex';
+            } else if (notice === 'session_revoked') {
+                document.getElementById('adminNoticeTitle').textContent = 'Sesi Login Diakhiri';
+                document.getElementById('adminNoticeText').textContent = 'Sesi Anda telah diakhiri dari pusat oleh Super Admin. Silakan masuk kembali.';
+                box.style.display = 'flex';
             }
         })();
     </script>
