@@ -1439,13 +1439,13 @@ const Auth = {
         const esc = window.escapeHtml || (s => String(s || ''));
         if (this.currentUser) {
             const avatarThumb = this.currentUser.avatar_url
-                ? `<img src="${esc(this.currentUser.avatar_url)}" alt="${esc(this.currentUser.nama)}" style="width:24px;height:24px;border-radius:50%;object-fit:cover;border:1.5px solid var(--primary);flex-shrink:0;">`
-                : `<span style="width:24px;height:24px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${window.SsmIcons.user(13)}</span>`;
+                ? `<img src="${esc(this.currentUser.avatar_url)}" alt="${esc(this.currentUser.nama)}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;border:1.5px solid var(--primary);flex-shrink:0;">`
+                : `<span style="width:26px;height:26px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${window.SsmIcons.user(13)}</span>`;
             userBadge.innerHTML = `
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;">
-                    <span class="nav-greeting-text" style="font-size: 13px; font-weight: 600; color: var(--text-dark); white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;">
+                <div class="nav-user-actions">
+                    <span class="nav-greeting-text" title="${esc(this.currentUser.nama)}">
                         ${avatarThumb}
-                        <span>Halo, <strong>${esc(this.currentUser.nama)}</strong></span>
+                        <span class="nav-greeting-label">Halo, <strong>${esc(this.currentUser.nama)}</strong></span>
                     </span>
                     ${this.currentUser.role === 'admin' ? '<a href="admin/index.html" class="btn btn-sm btn-primary" style="white-space: nowrap; background: #E8226C; color: #FFFFFF; flex-shrink: 0;"><span class="hide-xs">Dashboard </span>Admin</a>' : ''}
                     <button onclick="Auth.logout()" class="btn btn-sm btn-outline" style="color: #ef4444; border-color: #fca5a5; white-space: nowrap; flex-shrink: 0;">Keluar</button>

@@ -1772,11 +1772,27 @@ section[id] {
     scroll-margin-top: 86px;
 }
 
+.nav-user-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+.nav-greeting-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dark);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
 /* ========================================================
    TABLET & MOBILE RESPONSIVE BREAKPOINTS
    ======================================================== */
 @media (max-width: 1420px) {
-    .nav-greeting-text {
+    .nav-greeting-label {
         display: none;
     }
     .public-nav {
@@ -1969,6 +1985,12 @@ section[id] {
     .header-actions {
         gap: 6px;
         margin-left: auto;
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    .nav-user-actions {
+        gap: 6px;
     }
     .theme-toggle-btn {
         padding: 6px 10px;
