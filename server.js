@@ -201,10 +201,12 @@ app.use(express.static(path.join(__dirname), {
   setHeaders: (res, filePath) => {
     const normalized = filePath.replace(/\\/g, '/').toLowerCase();
     if (normalized.endsWith('.html')) {
-      // HTML selalu divalidasi ulang (ETag/304) agar versi aset ?v= terbaru langsung aktif tanpa Ctrl+F5
-      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     } else if (normalized.endsWith('/js/xlsx.full.min.js')) {
       res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    } else if (!process.env.VERCEL && /\.(css|js)$/i.test(normalized)) {
+      // Di localhost, nonaktifkan cache agresif agar update CSS/JS langsung terbaca
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     } else if (/\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?)$/i.test(normalized)) {
       res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
     }
@@ -213,7 +215,7 @@ app.use(express.static(path.join(__dirname), {
 
 // Route root mengarah ke index.html
 app.get('/', (req, res) => {
-  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 

@@ -404,9 +404,14 @@ const App = {
             timeInput.addEventListener('input', () => this.checkConflict());
         }
 
-        // Binding submit booking
+        // Binding submit booking & cegah tidak sengaja tekan Enter di input teks/angka/tanggal/jam
         const bookingForm = document.getElementById('bookingForm');
         if (bookingForm) {
+            bookingForm.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && e.target && e.target.tagName !== 'TEXTAREA' && e.target.type !== 'submit' && e.target.type !== 'button') {
+                    e.preventDefault();
+                }
+            });
             bookingForm.addEventListener('submit', (e) => {
                 e.preventDefault();
                 this.submitBooking();
@@ -675,14 +680,14 @@ const App = {
         }
     },
 
-    // 8. SUBMIT BOOKING KE DATABASE & REDIRECT KE WA
+    // 8. KONFIRMASI DATA SEBELUM SIMPAN & SUBMIT BOOKING KE DATABASE
     async submitBooking() {
         const form = document.getElementById('bookingForm');
         if (!form) return;
 
         const timeInput = document.getElementById('bookingTime');
-        const effPre = this.getEffectiveDuration();
-        const hoursError = this.validateOperatingHours(timeInput ? timeInput.value : '', effPre.hours);
+        const eff = this.getEffectiveDuration();
+        const hoursError = this.validateOperatingHours(timeInput ? timeInput.value : '', eff.hours);
         if (hoursError) {
             this.checkConflict();
             if (timeInput) timeInput.focus();
@@ -690,8 +695,124 @@ const App = {
             return;
         }
 
+        const formData = new FormData(form);
+        const customerName = String(formData.get('customer_name') || '').trim();
+        const customerPhone = String(formData.get('customer_phone') || '').trim();
+        const bookingDate = String(formData.get('booking_date') || '').trim();
+        const startTime = String(formData.get('start_time') || '').trim();
+
+        if (!customerName || !customerPhone || !bookingDate || !startTime) {
+            alert('Mohon lengkapi nama band/penyewa, nomor WhatsApp, tanggal sewa, dan jam mulai terlebih dahulu.');
+            return;
+        }
+
+        const addonNames = [];
+        let extraTotal = 0;
+        document.querySelectorAll('input[name="bookingAddons"]:checked').forEach(cb => {
+            addonNames.push(cb.value);
+            extraTotal += parseFloat(cb.getAttribute('data-harga') || 25000);
+        });
+
+        const itemSelect = document.getElementById('bookingItemSelect');
+        const selectedOption = itemSelect && itemSelect.selectedIndex >= 0 ? itemSelect.options[itemSelect.selectedIndex] : null;
+        const itemLabel = selectedOption ? selectedOption.text.split(' - ')[0] : 'Sewa Studio Musik';
+        const ratePerHour = selectedOption ? parseFloat(selectedOption.getAttribute('data-harga') || 0) : 60000;
+        const grandTotal = (ratePerHour * eff.hours) + extraTotal;
+
+        const startParts = startTime.split(':');
+        const startH = parseInt(startParts[0], 10) || 9;
+        const startM = parseInt(startParts[1] || '0', 10);
+        const endH = eff.hours >= 24 ? (startH + (eff.hours % 24)) % 24 : (startH + eff.hours) % 24;
+        const endTime = `${String(endH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
+
+        // Cek bentrok terbaru sebelum menampilkan modal konfirmasi
+        let conflictNotice = '';
+        try {
+            const itemId = itemSelect ? itemSelect.value : 0;
+            const cUrl = window.resolveApi
+                ? window.resolveApi(`api/bookings.php?action=check_conflict&item_id=${itemId}&date=${bookingDate}&start_time=${startTime}&duration=${eff.hours}`)
+                : `api/bookings.php?action=check_conflict&item_id=${itemId}&date=${bookingDate}&start_time=${startTime}&duration=${eff.hours}`;
+            const cRes = await fetch(cUrl);
+            const cJson = await cRes.json();
+            if (cJson.status === 'success' && cJson.conflict) {
+                conflictNotice = cJson.message || 'Jadwal bentrok dengan sesi lain.';
+            }
+        } catch (e) {}
+
+        this.openBookingConfirmModal({
+            customerName,
+            customerPhone,
+            itemLabel,
+            bookingDate,
+            startTime,
+            endTime,
+            durLabel: eff.label,
+            addons: addonNames.join(', '),
+            paymentMethod: String(formData.get('payment_method') || 'QRIS'),
+            paymentStatus: String(formData.get('payment_status') || 'Lunas'),
+            notes: String(formData.get('notes') || '').trim(),
+            grandTotal,
+            conflictNotice
+        });
+    },
+
+    openBookingConfirmModal(preview) {
+        const modal = document.getElementById('bookingConfirmModal');
+        const summaryEl = document.getElementById('bookingConfirmSummary');
+        if (!modal || !summaryEl) {
+            this.executeBookingSubmit();
+            return;
+        }
+        const esc = window.escapeHtml ? window.escapeHtml : (s) => String(s || '');
+        const rows = [
+            ['Nama / Band', preview.customerName],
+            ['WhatsApp', preview.customerPhone],
+            ['Layanan', preview.itemLabel],
+            ['Tanggal Sewa', preview.bookingDate],
+            ['Jam Sesi', `${preview.startTime} - ${preview.endTime} WIB (${preview.durLabel})`],
+            ...(preview.addons ? [['Tambahan', preview.addons]] : []),
+            ['Pembayaran', `${preview.paymentMethod} (${preview.paymentStatus})`],
+            ...(preview.notes ? [['Catatan', preview.notes]] : [])
+        ];
+
+        summaryEl.innerHTML = `
+            ${rows.map(([k, v]) => `
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px;">
+                    <span style="color: var(--text-muted); flex-shrink: 0;">${esc(k)}</span>
+                    <strong style="color: var(--text-dark); text-align: right; word-break: break-word;">${esc(v)}</strong>
+                </div>
+            `).join('')}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 4px; font-size: 14.5px;">
+                <span style="font-weight: 700; color: var(--text-dark);">Total Biaya</span>
+                <strong style="color: var(--accent-orange); font-size: 17px;">${this.formatRupiah(preview.grandTotal)}</strong>
+            </div>
+            ${preview.conflictNotice ? `
+                <div style="margin-top: 6px; padding: 9px 11px; border-radius: 8px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #EF4444; font-size: 12px; font-weight: 600;">
+                    Perhatian Jadwal: ${esc(preview.conflictNotice)}
+                </div>
+            ` : ''}
+        `;
+        modal.classList.add('active');
+    },
+
+    closeBookingConfirmModal() {
+        const modal = document.getElementById('bookingConfirmModal');
+        if (modal) modal.classList.remove('active');
+    },
+
+    async executeBookingSubmit() {
+        const form = document.getElementById('bookingForm');
+        if (!form) return;
+
+        const btnConfirm = document.getElementById('btnConfirmBookingSave');
+        const origConfirmText = btnConfirm ? btnConfirm.innerHTML : 'Ya, Sudah Sesuai & Simpan';
+        if (btnConfirm) {
+            btnConfirm.innerHTML = 'Menyimpan Pesanan...';
+            btnConfirm.disabled = true;
+        }
+
         const btnSubmit = document.getElementById('btnSubmitBooking');
-        const origText = btnSubmit ? btnSubmit.innerHTML : 'Kirim';
+        const origText = btnSubmit ? btnSubmit.innerHTML : 'Tinjau & Konfirmasi Pemesanan';
         if (btnSubmit) {
             btnSubmit.innerHTML = 'Menyimpan ke Database...';
             btnSubmit.disabled = true;
@@ -726,6 +847,7 @@ const App = {
             const result = await res.json();
 
             if (result.status === 'success') {
+                this.closeBookingConfirmModal();
                 if (window.SsmCache) {
                     SsmCache.clearPrefix('admin_');
                     SsmCache.clearPrefix('acc_');
@@ -747,6 +869,7 @@ const App = {
                     notes: formData.get('notes')
                 };
                 const waUrl = result.wa_url || this.buildBookingWaUrl(bookingObj);
+                // Tampilkan Struk Pembayaran terlebih dahulu tanpa melempar langsung ke tab WhatsApp
                 this.openBookingInvoiceModal(bookingObj, waUrl, true);
 
                 form.reset();
@@ -755,12 +878,18 @@ const App = {
                 this.setDefaultDateTime();
                 this.calculateTotal();
             } else {
+                this.closeBookingConfirmModal();
                 alert(result.message || 'Gagal menyimpan pesanan.');
             }
         } catch (e) {
             console.error(e);
+            this.closeBookingConfirmModal();
             alert('Terjadi kesalahan koneksi saat menyimpan data ke database.');
         } finally {
+            if (btnConfirm) {
+                btnConfirm.innerHTML = origConfirmText;
+                btnConfirm.disabled = false;
+            }
             if (btnSubmit) {
                 btnSubmit.innerHTML = origText;
                 btnSubmit.disabled = false;
@@ -833,21 +962,15 @@ const App = {
                     : 'Struk_Booking.pdf';
                 const safeFile = window.escapeHtml ? window.escapeHtml(fileName) : fileName;
                 noticeEl.style.display = 'block';
-                noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> File PDF nota (<code>${safeFile}</code>) otomatis diunduh &amp; chat WhatsApp akan terbuka. Di chat WA, cukup tekan <strong>Ctrl+V</strong> (gambar struk disiapkan) atau seret file PDF dari daftar unduhan.`;
+                noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> Silakan periksa struk pemesanan Anda di bawah ini. File PDF nota (<code>${safeFile}</code>) sudah otomatis diunduh — klik tombol <strong>Kirim PDF ke WA</strong> atau <strong>Buka Chat WA</strong> jika siap mengirim konfirmasi ke Admin.`;
 
                 if (typeof window.copyBookingReceiptImage === 'function') {
                     window.copyBookingReceiptImage(this._currentReceiptBooking).then((copied) => {
                         if (copied && noticeEl) {
-                            noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> File PDF nota (<code>${safeFile}</code>) otomatis diunduh dan <strong>gambar struk sudah disalin ke Clipboard</strong> — di chat WA tinggal tekan <strong>Ctrl+V</strong> untuk mengirim gambar nota, atau lampirkan PDF-nya.`;
+                            noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> Silakan periksa struk Anda di bawah ini. PDF nota (<code>${safeFile}</code>) telah diunduh &amp; <strong>gambar struk siap di Clipboard</strong> (tinggal <code>Ctrl+V</code> saat membuka chat). Klik <strong>Kirim PDF ke WA</strong> atau <strong>Buka Chat WA</strong> untuk lanjut ke WhatsApp.`;
                         }
                     });
                 }
-
-                setTimeout(() => {
-                    try {
-                        window.open(finalWaUrl, '_blank', 'noopener,noreferrer');
-                    } catch (e) {}
-                }, 850);
             } else {
                 noticeEl.style.display = 'none';
             }
