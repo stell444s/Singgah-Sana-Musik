@@ -280,16 +280,15 @@ const ReportsApp = {
 
         if (textEl) {
             if (!s.total_sessions) {
-                textEl.textContent = 'Belum ada transaksi sewa pada rentang tanggal yang dipilih.';
+                textEl.textContent = 'Belum ada transaksi pada periode ini.';
                 return;
             }
             const esc = window.escapeHtml || (x => String(x || ''));
-            const itemTxt = topItem ? ` Layanan terlaris: <strong>${esc(topItem.item_name)}</strong> (${topItem.share_pct}% omzet).` : '';
-            const methodTxt = topMethod ? ` Kanal kas terbesar: <strong>${esc(topMethod.method)}</strong> (${this.formatRupiah(topMethod.cash_in)}).` : '';
+            const itemTxt = topItem ? ` &bull; Terlaris: <strong>${esc(topItem.item_name)}</strong> (${topItem.share_pct}%)` : '';
             const piutangTxt = (s.receivables || 0) > 0
-                ? ` Terdapat <strong>${(s.partial_sessions || 0) + (s.unpaid_sessions || 0)} tagihan</strong> belum lunas senilai <strong style="color: #EF4444;">${this.formatRupiah(s.receivables)}</strong>.`
-                : ' Seluruh tagihan periode ini sudah lunas 100%.';
-            textEl.innerHTML = `Dari <strong>${s.total_sessions} sesi</strong> (${this.formatRupiah(s.total_omzet)} total omzet), tingkat kas tertagih mencapai <strong>${s.collection_rate_pct}%</strong>.${itemTxt}${methodTxt}${piutangTxt}`;
+                ? ` &bull; Belum lunas: <strong style="color: #EF4444;">${this.formatRupiah(s.receivables)}</strong>`
+                : ' &bull; Semua lunas';
+            textEl.innerHTML = `<strong>${s.total_sessions} sesi</strong> (${this.formatRupiah(s.total_omzet)}) &bull; Pelunasan <strong>${s.collection_rate_pct}%</strong>${itemTxt}${piutangTxt}`;
         }
     },
 

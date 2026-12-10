@@ -121,16 +121,16 @@ const AccountingApp = {
             }
 
             if (debMini) {
-                debMini.textContent = `Total Mutasi Debit: ${this.formatRupiah(d.total_debit)}`;
+                debMini.textContent = `Total Debit: ${this.formatRupiah(d.total_debit)}`;
             }
             if (expRatio) {
-                expRatio.textContent = `Rasio biaya terhadap omzet: ${expPct}%`;
+                expRatio.textContent = `${expPct}% dari omzet`;
             }
 
             if (elBal) {
                 if (d.is_balanced) {
                     elBal.className = 'badge badge-lunas';
-                    elBal.textContent = 'Jurnal Seimbang (Balance)';
+                    elBal.textContent = 'Seimbang';
                 } else {
                     elBal.className = 'badge badge-belum';
                     elBal.textContent = `Selisih ${this.formatRupiah(Math.abs(d.total_debit - d.total_kredit))}`;
@@ -139,12 +139,9 @@ const AccountingApp = {
 
             if (elGuide) {
                 const piutangNote = (d.piutang || 0) > 0
-                    ? ` Masih ada piutang <strong>${this.formatRupiah(d.piutang)}</strong> yang menunggu pelunasan pelanggan.`
-                    : ' Seluruh piutang di buku besar sudah tertagih lunas.';
-                const profitNote = profit >= 0
-                    ? `Margin laba bersih studio berada di angka <strong>${margin}%</strong> (sangat sehat).`
-                    : `Beban melebihi pendapatan sebesar <strong>${this.formatRupiah(Math.abs(profit))}</strong>.`;
-                elGuide.innerHTML = `${d.is_balanced ? 'Audit pembukuan <strong>seimbang 100% (Debit = Kredit)</strong>.' : '<strong>Perhatian:</strong> ada selisih pembukuan.'} ${profitNote}${piutangNote}`;
+                    ? ` &bull; Piutang belum lunas: <strong>${this.formatRupiah(d.piutang)}</strong>.`
+                    : ' &bull; Semua tagihan lunas.';
+                elGuide.innerHTML = `${d.is_balanced ? 'Pembukuan seimbang' : '<strong>Ada selisih jurnal</strong>'} &bull; Margin laba <strong>${margin}%</strong>${piutangNote}`;
             }
 
             this.renderMixDonut(d);

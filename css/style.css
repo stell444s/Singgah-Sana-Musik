@@ -561,17 +561,17 @@ a:hover {
    EDITORIAL HERO & LIVE CONSOLE DECK
    ======================================================== */
 .hero-box {
-    background: radial-gradient(circle at 85% 20%, rgba(232, 34, 108, 0.12) 0%, transparent 65%), var(--bg-card);
+    background: var(--bg-card);
     color: var(--text-dark);
-    padding: 38px 36px;
+    padding: 36px 34px;
     border-radius: var(--radius-lg);
-    border: 1.5px solid var(--border-color);
-    border-top: 3.5px solid var(--primary);
-    margin-bottom: 36px;
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--primary);
+    margin-bottom: 34px;
     position: relative;
     overflow: hidden;
-    box-shadow: var(--shadow-md);
-    transition: all 0.3s ease;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 .hero-split-grid {
     display: grid;
@@ -2234,25 +2234,23 @@ section[id] {
    MODERN DASHBOARD & COA EXCEL STYLES (MIDNIGHT STUDIO)
    ======================================================== */
 .admin-top-banner {
-    background: radial-gradient(circle at 90% 10%, rgba(232, 34, 108, 0.08) 0%, transparent 60%), var(--bg-card);
-    border: 1.5px solid var(--border-color);
-    border-top: 3.5px solid var(--primary);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 24px 28px;
-    margin-bottom: 24px;
+    padding: 18px 22px;
+    margin-bottom: 20px;
     box-shadow: var(--shadow-sm);
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 16px;
 }
 
 [data-theme="light"] .admin-top-banner {
-    background: radial-gradient(circle at 85% 20%, rgba(232, 34, 108, 0.06) 0%, transparent 60%), #FFFFFF !important;
-    border: 1.5px solid #CBD5E1 !important;
-    border-top: 3.5px solid #E8226C !important;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
 }
 
 .admin-banner-info h2 {
@@ -4414,8 +4412,8 @@ body.login-split-body::after {
 }
 
 .acc-pulse-highlight {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(232, 34, 108, 0.08) 100%);
-    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.08);
+    border-color: rgba(16, 185, 129, 0.35);
 }
 
 .acc-pulse-label {

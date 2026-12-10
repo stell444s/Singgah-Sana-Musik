@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261226"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261226">
+    <script src="../js/theme.js?v=20261227"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261227">
 </head>
 <body>
 
@@ -116,23 +116,19 @@
             <!-- Top Banner Header with Actions -->
             <div class="admin-top-banner">
                 <div>
-                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
-                        Inventaris Studio & Peralatan Musik
+                    <h1 style="font-family: var(--font-heading); font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Inventaris Studio &amp; Alat
                     </h1>
-                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
-                        Kelola katalog studio kedap suara, drum set, amplifier gitar/bass, keyboard, dan upload foto perangkat.
-                    </p>
                 </div>
 
-                <!-- Liquid Glass Actions -->
                 <div class="pill-bar-glass">
                     <button onclick="InventoryApp.openAddModal()" class="liquid-glass-pill active" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                        <span>Tambah Item Baru</span>
+                        <span>Tambah Unit</span>
                     </button>
-                    <button onclick="InventoryApp.loadItems()" class="liquid-glass-pill" title="Segarkan Data" type="button">
+                    <button onclick="InventoryApp.loadItems()" class="liquid-glass-pill" title="Segarkan data" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
-                        <span>Refresh</span>
+                        <span>Segarkan</span>
                     </button>
                     <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg> <span class="theme-label">Mode Terang</span>
@@ -140,30 +136,29 @@
                 </div>
             </div>
 
-            <!-- 4 Metric Cards -->
             <div class="grid-cards">
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="InventoryApp.setFilter('all', document.querySelector('[data-filter=\'all\']'))" title="Klik untuk menampilkan semua unit">
-                    <div class="card-title">Total Unit Alat & Studio</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="InventoryApp.setFilter('all', document.querySelector('[data-filter=\'all\']'))">
+                    <div class="card-title">Total Unit</div>
                     <div class="card-value" id="metricTotalItems" style="color: var(--palette-ruby);">0 Unit</div>
-                    <div class="card-desc">Semua instrumen & room studio terdaftar</div>
+                    <div class="card-desc">Studio &amp; instrumen</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="InventoryApp.setFilter('studio', document.querySelector('[data-filter=\'studio\']'))" title="Klik untuk memfilter Ruang Studio">
-                    <div class="card-title">Ruangan Studio Room</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="InventoryApp.setFilter('studio', document.querySelector('[data-filter=\'studio\']'))">
+                    <div class="card-title">Ruang Studio</div>
                     <div class="card-value" id="metricTotalStudios" style="color: var(--palette-orange);">0 Studio</div>
-                    <div class="card-desc">Studio 1, Studio 2, Studio 3 podcast</div>
+                    <div class="card-desc">Rekaman &amp; latihan</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="InventoryApp.setFilter('alat', document.querySelector('[data-filter=\'alat\']'))" title="Klik untuk memfilter Peralatan & Instrumen">
-                    <div class="card-title">Peralatan / Instrumen Musik</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="InventoryApp.setFilter('alat', document.querySelector('[data-filter=\'alat\']'))">
+                    <div class="card-title">Alat Musik</div>
                     <div class="card-value" id="metricTotalGears" style="color: var(--palette-green);">0 Unit</div>
-                    <div class="card-desc">Drum kit, ampli gitar, keyboard, mic</div>
+                    <div class="card-desc">Drum, ampli, keyboard, mic</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="InventoryApp.setFilter('all', document.querySelector('[data-filter=\'all\']'))" title="Klik untuk melihat unit siap sewa">
-                    <div class="card-title">Unit Siap Sewa (Ready)</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="InventoryApp.setFilter('all', document.querySelector('[data-filter=\'all\']'))">
+                    <div class="card-title">Siap Sewa</div>
                     <div class="card-value" id="metricTotalReady" style="color: var(--palette-blue);">0 Unit</div>
-                    <div class="card-desc">Status operasional normal & terawat</div>
+                    <div class="card-desc">Kondisi normal</div>
                 </div>
             </div>
 
@@ -302,8 +297,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261226"></script>
-    <script src="../js/inventory.js?v=20261226"></script>
+    <script src="../js/auth.js?v=20261227"></script>
+    <script src="../js/inventory.js?v=20261227"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             InventoryApp.init();

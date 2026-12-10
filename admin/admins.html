@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261226"></script>
+    <script src="../js/theme.js?v=20261227"></script>
     <script>
         (function() {
             try {
@@ -23,7 +23,7 @@
             } catch(e) {}
         })();
     </script>
-    <link rel="stylesheet" href="../css/style.css?v=20261226">
+    <link rel="stylesheet" href="../css/style.css?v=20261227">
 </head>
 <body>
 
@@ -130,23 +130,19 @@
             <!-- Top Banner Header with Controls -->
             <div class="admin-top-banner">
                 <div>
-                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
-                        Manajemen Admin & Sesi Aktif
+                    <h1 style="font-family: var(--font-heading); font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Kelola Admin &amp; Sesi
                     </h1>
-                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
-                        Pemantauan real-time kehadiran admin studio (online / offline heartbeat), kelola hak akses, dan cabut sesi (force logout).
-                    </p>
                 </div>
 
-                <!-- Liquid Glass Actions -->
                 <div class="pill-bar-glass">
                     <button onclick="AdminsApp.openCreateModal()" class="liquid-glass-pill active" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                        <span>Tambah Akun Admin</span>
+                        <span>Tambah Admin</span>
                     </button>
-                    <button onclick="AdminsApp.loadAdmins(false)" class="liquid-glass-pill" title="Segarkan Data Real-time" type="button">
+                    <button onclick="AdminsApp.loadAdmins(false)" class="liquid-glass-pill" title="Segarkan sesi" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
-                        <span>Refresh Sesi</span>
+                        <span>Segarkan</span>
                     </button>
                     <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg> <span class="theme-label">Mode Terang</span>
@@ -154,52 +150,44 @@
                 </div>
             </div>
 
-            <!-- 4 Metric Cards -->
             <div class="grid-cards">
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="AdminsApp.filterSessions('all'); document.getElementById('adminCardsGrid').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat semua sesi admin">
-                    <div class="card-title">Total Administrator Terdaftar</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="AdminsApp.filterSessions('all'); document.getElementById('adminCardsGrid').scrollIntoView({ behavior: 'smooth', block: 'center' })">
+                    <div class="card-title">Total Admin</div>
                     <div class="card-value" id="metricTotalAdmins" style="color: var(--palette-blue);">0 Akun</div>
-                    <div class="card-desc">Super Admin & Admin Operasional</div>
+                    <div class="card-desc">Super &amp; Operasional</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="AdminsApp.filterSessions('online')" title="Klik untuk memfilter admin yang sedang online">
-                    <div class="card-title">Admin Sedang Online (Live)</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="AdminsApp.filterSessions('online')">
+                    <div class="card-title">Sedang Online</div>
                     <div class="card-value" id="metricOnlineAdmins" style="color: var(--palette-green);">0 Online</div>
-                    <div class="card-desc">Heartbeat aktif dalam 40 detik terakhir</div>
+                    <div class="card-desc">Aktif saat ini</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="AdminsApp.filterSessions('all')" title="Klik untuk melihat semua admin">
-                    <div class="card-title">Admin Sedang Offline</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="AdminsApp.filterSessions('all')">
+                    <div class="card-title">Offline</div>
                     <div class="card-value" id="metricOfflineAdmins" style="color: var(--palette-orange);">0 Offline</div>
-                    <div class="card-desc">Tab ditutup atau sesi dicabut</div>
+                    <div class="card-desc">Tidak aktif</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="window.location.href='customers.html'" title="Klik untuk membuka halaman Akun Pelanggan">
-                    <div class="card-title">Total Pelanggan / Musisi</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="window.location.href='customers.html'">
+                    <div class="card-title">Akun Pelanggan</div>
                     <div class="card-value" id="metricTotalCustomers" style="color: var(--palette-ruby);">0 Akun</div>
-                    <div class="card-desc">Klik untuk buka menu Akun Pelanggan</div>
+                    <div class="card-desc">Lihat pelanggan &rarr;</div>
                 </div>
             </div>
 
-            <!-- Live Session Monitor Cards Section -->
-            <div class="card" style="margin-bottom: 28px; padding: 24px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-                    <div>
-                        <h3 style="font-family: var(--font-heading); font-size: 18px; font-weight: 800; margin: 0; color: var(--text-dark);">
-                            Live Presence Monitor: Sesi Aktif Administrator
-                        </h3>
-                        <p style="font-size: 12.5px; color: var(--text-muted); margin: 3px 0 0 0;">
-                            Kartu sesi mendeteksi keberadaan admin secara live via WebSocket/Heartbeat beacon. Anda dapat mengakhiri sesi (force logout) atau menghapus akun admin di sini.
-                        </p>
-                    </div>
+            <div class="card" style="margin-bottom: 24px; padding: 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                    <h3 style="font-family: var(--font-heading); font-size: 16.5px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                        Daftar &amp; Sesi Admin
+                    </h3>
 
-                    <!-- Liquid Glass Filter Buttons -->
                     <div class="pill-bar-glass">
                         <button id="filterBtnAll" class="liquid-glass-pill active" onclick="AdminsApp.filterSessions('all')" type="button">
-                            Semua Sesi
+                            Semua
                         </button>
                         <button id="filterBtnOnline" class="liquid-glass-pill" onclick="AdminsApp.filterSessions('online')" type="button">
-                            Online Saja
+                            Online
                         </button>
                     </div>
                 </div>
@@ -275,8 +263,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261226"></script>
-    <script src="../js/admins.js?v=20261226"></script>
+    <script src="../js/auth.js?v=20261227"></script>
+    <script src="../js/admins.js?v=20261227"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminsApp.init();

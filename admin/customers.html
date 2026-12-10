@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261226"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261226">
+    <script src="../js/theme.js?v=20261227"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261227">
 </head>
 <body>
 
@@ -116,18 +116,15 @@
             <!-- Top Banner Header -->
             <div class="admin-top-banner">
                 <div>
-                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
-                        Data Akun Pelanggan & Musisi
+                    <h1 style="font-family: var(--font-heading); font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Akun Pelanggan
                     </h1>
-                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
-                        Daftar member musisi & band terdaftar di Singgah Sana Musik beserta kontak WhatsApp langsung.
-                    </p>
                 </div>
 
                 <div class="pill-bar-glass">
-                    <button onclick="AdminsApp.loadUsers(true)" class="liquid-glass-pill" title="Segarkan Data Pelanggan" type="button">
+                    <button onclick="AdminsApp.loadUsers(true)" class="liquid-glass-pill" title="Segarkan data" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
-                        <span>Segarkan Data</span>
+                        <span>Segarkan</span>
                     </button>
                     <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg> <span class="theme-label">Mode Terang</span>
@@ -135,38 +132,26 @@
                 </div>
             </div>
 
-            <!-- Metric Cards -->
             <div class="grid-cards">
                 <div class="card kpi-card-lux" style="border-left: 4px solid var(--palette-ruby);">
-                    <div class="card-title">Total Pelanggan / Musisi</div>
+                    <div class="card-title">Total Pelanggan</div>
                     <div class="card-value" id="metricTotalCustomers" style="color: var(--palette-ruby);">0 Akun</div>
-                    <div class="card-desc">Pengguna terdaftar di database</div>
+                    <div class="card-desc">Akun terdaftar</div>
                 </div>
 
                 <div class="card kpi-card-lux" style="border-left: 4px solid var(--palette-green);">
-                    <div class="card-title">Memiliki Nomor WhatsApp</div>
+                    <div class="card-title">Nomor WhatsApp</div>
                     <div class="card-value" id="metricCustomersWithWa" style="color: var(--palette-green);">0 Akun</div>
-                    <div class="card-desc">Siap dihubungi langsung via WA</div>
+                    <div class="card-desc">Terhubung ke WA</div>
                 </div>
             </div>
 
-            <!-- Table: Daftar Pelanggan / Musisi Terdaftar -->
-            <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);">
+            <div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
                 <div class="table-filter-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                    <div>
-                        <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
-                            Daftar Akun Pelanggan Studio (Musisi & Band)
-                        </strong>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-                            Data member musisi terdaftar terpisah dari akun pengelola admin studio.
-                        </div>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <input type="text" id="customerSearchInput" class="form-control" placeholder="Cari nama, email, atau nomor WA..." oninput="AdminsApp.renderUsersTable()" style="min-width: 240px; padding: 7px 12px; font-size: 12.5px; border-radius: 999px;">
-                        <span class="badge" style="background: rgba(232, 34, 108, 0.12); color: #E8226C; border: 1px solid rgba(232, 34, 108, 0.3); font-size: 11px; padding: 4px 10px; font-weight: 700;">
-                            Akun Musisi
-                        </span>
-                    </div>
+                    <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
+                        Daftar Pelanggan Studio
+                    </strong>
+                    <input type="text" id="customerSearchInput" class="form-control" placeholder="Cari nama, email, atau WA..." oninput="AdminsApp.renderUsersTable()" style="min-width: 240px; padding: 7px 12px; font-size: 12.5px; border-radius: 999px;">
                 </div>
                 <div style="overflow-x: auto;">
                     <table class="table" style="margin: 0;">
@@ -196,8 +181,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261226"></script>
-    <script src="../js/admins.js?v=20261226"></script>
+    <script src="../js/auth.js?v=20261227"></script>
+    <script src="../js/admins.js?v=20261227"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminsApp.initCustomers();

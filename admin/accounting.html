@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261226"></script>
-    <script src="../js/xlsx.full.min.js?v=20261226"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261226">
+    <script src="../js/theme.js?v=20261227"></script>
+    <script src="../js/xlsx.full.min.js?v=20261227"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261227">
 </head>
 <body>
 
@@ -117,27 +117,23 @@
             <!-- Top Banner Header -->
             <div class="admin-top-banner">
                 <div>
-                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
-                        Keuangan & Akuntansi ERP (Double-Entry)
+                    <h1 style="font-family: var(--font-heading); font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Keuangan &amp; Akuntansi
                     </h1>
-                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
-                        Sistem pembukuan berpasangan otomatis: Jurnal Umum, Daftar Akun (COA), dan Neraca Saldo.
-                    </p>
                 </div>
 
-                <!-- Liquid Glass Action Bar -->
                 <div class="pill-bar-glass">
                     <button onclick="AccountingApp.openAddJournalModal()" class="liquid-glass-pill active" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                        <span>+ Buat Jurnal / Catat Beban</span>
+                        <span>Catat Jurnal / Beban</span>
                     </button>
-                    <button onclick="AccountingApp.printStatementReport()" class="liquid-glass-pill" title="Cetak Laporan Laba Rugi / Neraca (PDF)" type="button">
+                    <button onclick="AccountingApp.printStatementReport()" class="liquid-glass-pill" title="Cetak Laporan" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                        <span>Cetak Laporan</span>
+                        <span>Cetak</span>
                     </button>
-                    <button onclick="AccountingApp.init()" class="liquid-glass-pill" title="Segarkan Data" type="button">
+                    <button onclick="AccountingApp.init()" class="liquid-glass-pill" title="Segarkan data" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
-                        <span>Refresh</span>
+                        <span>Segarkan</span>
                     </button>
                     <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg> <span class="theme-label">Mode Terang</span>
@@ -178,52 +174,46 @@
                 </div>
 
                 <div class="acc-cockpit-cards">
-                    <div class="acc-pulse-box" onclick="AccountingApp.openAccountLedger('111')" title="Klik untuk melihat Buku Besar Kas Studio">
-                        <div class="acc-pulse-label">Kas Tunai &amp; Bank (111)</div>
+                    <div class="acc-pulse-box" onclick="AccountingApp.openAccountLedger('111')">
+                        <div class="acc-pulse-label">Kas &amp; Bank (111)</div>
                         <div class="acc-pulse-val" id="statKasBank" style="color: var(--palette-green);">Rp 0</div>
-                        <div class="acc-pulse-hint">Saldo kas riil tercatat di buku besar &rarr;</div>
+                        <div class="acc-pulse-hint">Buku besar kas &rarr;</div>
                     </div>
-                    <div class="acc-pulse-box" onclick="AccountingApp.openAccountLedger('112')" title="Klik untuk melihat Buku Besar Piutang Usaha">
-                        <div class="acc-pulse-label">Piutang Belum Lunas (112)</div>
+                    <div class="acc-pulse-box" onclick="AccountingApp.openAccountLedger('112')">
+                        <div class="acc-pulse-label">Piutang Sewa (112)</div>
                         <div class="acc-pulse-val" id="statPiutang" style="color: var(--palette-orange);">Rp 0</div>
-                        <div class="acc-pulse-hint">Tagihan sewa yang perlu ditagih &rarr;</div>
+                        <div class="acc-pulse-hint">Belum lunas &rarr;</div>
                     </div>
-                    <div class="acc-pulse-box" onclick="AccountingApp.switchTab('income_statement')" title="Klik untuk melihat Laba Rugi">
-                        <div class="acc-pulse-label">Total Pendapatan (4xx)</div>
+                    <div class="acc-pulse-box" onclick="AccountingApp.switchTab('income_statement')">
+                        <div class="acc-pulse-label">Pendapatan (4xx)</div>
                         <div class="acc-pulse-val" id="statRevenue" style="color: var(--accent-cyan);">Rp 0</div>
-                        <div class="acc-pulse-hint" id="statDebitMiniHint">Mutasi Debit = Kredit seimbang</div>
+                        <div class="acc-pulse-hint" id="statDebitMiniHint">Total debit</div>
                     </div>
-                    <div class="acc-pulse-box" onclick="AccountingApp.openAddJournalModal()" title="Klik untuk catat biaya operasional baru">
-                        <div class="acc-pulse-label">Beban Operasional (5xx)</div>
+                    <div class="acc-pulse-box" onclick="AccountingApp.openAddJournalModal()">
+                        <div class="acc-pulse-label">Beban (5xx)</div>
                         <div class="acc-pulse-val" id="statExpense" style="color: var(--palette-ruby);">Rp 0</div>
-                        <div class="acc-pulse-hint" id="accExpenseRatioHint">Rasio beban: 0% dari omzet</div>
+                        <div class="acc-pulse-hint" id="accExpenseRatioHint">0% dari omzet</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Visual Analytics Strip (SVG Donut + SVG Daily Mutasi) -->
+            <!-- Grafik Ringkas -->
             <div class="rep-analytics-grid" style="margin-bottom: 20px;">
-                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
-                        <div>
-                            <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0;">Komposisi Arus Keuangan</h3>
-                            <p style="font-size: 11.5px; color: var(--text-muted); margin: 2px 0 0 0;">Proporsi Kas Bersih vs Piutang vs Beban Operasional</p>
-                        </div>
+                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+                    <div style="margin-bottom: 12px;">
+                        <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0;">Komposisi Kas, Piutang &amp; Beban</h3>
                     </div>
                     <div id="accMixDonutWrap">
-                        <p style="font-size: 12px; color: var(--text-muted);">Memuat grafik komposisi...</p>
+                        <p style="font-size: 12px; color: var(--text-muted);">Memuat grafik...</p>
                     </div>
                 </div>
 
-                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
-                        <div>
-                            <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0;">Aktivitas Mutasi Jurnal Harian</h3>
-                            <p style="font-size: 11.5px; color: var(--text-muted); margin: 2px 0 0 0;">Total perputaran pembukuan &amp; arus kas bersih per tanggal aktif</p>
-                        </div>
+                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+                    <div style="margin-bottom: 12px;">
+                        <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0;">Mutasi Jurnal Harian</h3>
                     </div>
                     <div id="accDailyFlowWrap">
-                        <p style="font-size: 12px; color: var(--text-muted);">Memuat grafik mutasi harian...</p>
+                        <p style="font-size: 12px; color: var(--text-muted);">Memuat grafik...</p>
                     </div>
                 </div>
             </div>
@@ -259,9 +249,6 @@
                         <strong style="font-family: var(--font-heading); font-size: 16px; font-weight: 800; color: var(--text-dark);">
                             Laporan Laba Rugi
                         </strong>
-                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-                            Rincian pendapatan sewa studio/alat dikurangi seluruh biaya operasional untuk melihat profit bersih riil.
-                        </div>
                     </div>
                     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                         <input type="date" id="stmtStartDate" class="form-control" style="border-radius: 9999px; padding: 6px 12px; font-size: 12px; width: auto;">
@@ -727,8 +714,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261226"></script>
-    <script src="../js/accounting.js?v=20261226"></script>
+    <script src="../js/auth.js?v=20261227"></script>
+    <script src="../js/accounting.js?v=20261227"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AccountingApp.init();

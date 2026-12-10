@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261226"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261226">
+    <script src="../js/theme.js?v=20261227"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261227">
 </head>
 <body>
 
@@ -116,23 +116,19 @@
             <!-- Top Banner Header with Export / Print Actions -->
             <div class="admin-top-banner">
                 <div>
-                    <h1 style="font-family: var(--font-heading); font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
-                        Laporan Keuangan & Arus Kas Masuk
+                    <h1 style="font-family: var(--font-heading); font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-dark); margin: 0;">
+                        Laporan Kas &amp; Piutang
                     </h1>
-                    <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0 0;">
-                        Rekapitulasi penerimaan kas masuk, piutang sewa studio, akumulasi jam latihan, dan ekspor data CSV / PDF cetak.
-                    </p>
                 </div>
 
-                <!-- Liquid Glass Actions -->
                 <div class="pill-bar-glass">
-                    <button onclick="ReportsApp.exportCSV()" class="liquid-glass-pill" title="Ekspor data ke file CSV Spreadsheet" type="button">
+                    <button onclick="ReportsApp.exportCSV()" class="liquid-glass-pill" title="Ekspor CSV" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                         <span>Ekspor CSV</span>
                     </button>
-                    <button onclick="ReportsApp.printReport()" class="liquid-glass-pill" title="Cetak Laporan Resmi" type="button">
+                    <button onclick="ReportsApp.printReport()" class="liquid-glass-pill" title="Cetak Laporan" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                        <span>Cetak Laporan</span>
+                        <span>Cetak</span>
                     </button>
                     <button class="theme-toggle-btn liquid-glass-pill" type="button" aria-label="Ganti Mode Tampilan">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg> <span class="theme-label">Mode Terang</span>
@@ -140,46 +136,44 @@
                 </div>
             </div>
 
-            <!-- 4 Metric Cards -->
             <div class="grid-cards">
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="document.getElementById('ledgerTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat tabel buku kas">
-                    <div class="card-title">Total Kas Masuk Terverifikasi</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-green); cursor: pointer;" onclick="document.getElementById('ledgerTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })">
+                    <div class="card-title">Kas Masuk</div>
                     <div class="card-value" id="repTotalKas" style="color: var(--palette-green);">Rp 0</div>
-                    <div class="card-desc">Penerimaan dari pembayaran lunas & DP</div>
+                    <div class="card-desc">Lunas &amp; DP diterima</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="document.getElementById('repReceivablesCard').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat daftar tagihan belum lunas">
-                    <div class="card-title">Total Piutang Belum Lunas</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-ruby); cursor: pointer;" onclick="document.getElementById('repReceivablesCard').scrollIntoView({ behavior: 'smooth', block: 'center' })">
+                    <div class="card-title">Piutang Belum Lunas</div>
                     <div class="card-value" id="repTotalPiutang" style="color: var(--palette-ruby);">Rp 0</div>
-                    <div class="card-desc">Sisa tagihan yang harus dibayar di studio</div>
+                    <div class="card-desc">Sisa tagihan kasir</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="document.getElementById('ledgerTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat seluruh sesi transaksi sewa">
-                    <div class="card-title">Total Sesi Transaksi Sewa</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-orange); cursor: pointer;" onclick="document.getElementById('ledgerTableBody').scrollIntoView({ behavior: 'smooth', block: 'center' })">
+                    <div class="card-title">Total Transaksi</div>
                     <div class="card-value" id="repTotalTransaksi" style="color: var(--palette-orange);">0 Sesi</div>
-                    <div class="card-desc">Total invoice yang diterbitkan studio</div>
+                    <div class="card-desc">Invoice diterbitkan</div>
                 </div>
 
-                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="document.getElementById('repByItemWrap').scrollIntoView({ behavior: 'smooth', block: 'center' })" title="Klik untuk melihat kontribusi jam per studio & alat">
-                    <div class="card-title">Akumulasi Jam Studio Terpakai</div>
+                <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="document.getElementById('repByItemWrap').scrollIntoView({ behavior: 'smooth', block: 'center' })">
+                    <div class="card-title">Total Jam Terpakai</div>
                     <div class="card-value" id="repTotalHours" style="color: var(--palette-blue);">0 Jam</div>
-                    <div class="card-desc">Waktu produktif latihan band & rekaman</div>
+                    <div class="card-desc">Akumulasi sewa</div>
                 </div>
             </div>
 
-            <!-- Insight Otomatis + Ringkasan Shift Kasir untuk Admin -->
             <div id="repInsightBanner" class="fin-insight-banner">
                 <div style="flex: 1; min-width: 240px;">
                     <strong style="font-family: var(--font-heading); font-size: 14px; color: var(--text-dark);">
-                        Kesimpulan &amp; Rekonsiliasi Shift Kasir
+                        Ringkasan Shift Kasir
                     </strong>
                     <p id="repInsightText" style="margin: 4px 0 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.55;">
-                        Menganalisis tingkat pelunasan, isi laci kasir tunai vs QRIS/Bank, dan layanan terlaris...
+                        Memuat ringkasan...
                     </p>
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <div class="rep-mini-stat">
-                        <span>Collection Rate</span>
+                        <span>Pelunasan</span>
                         <strong id="repCollectionRate">0%</strong>
                     </div>
                     <div class="rep-mini-stat">
@@ -197,75 +191,55 @@
                 </div>
             </div>
 
-            <!-- Baris 1: Grafik SVG Tren Bulanan + Grafik Donut Rekonsiliasi Metode Bayar -->
             <div class="rep-analytics-grid">
-                <div class="card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
-                    <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark);">
-                        Grafik Omzet vs Kas Masuk vs Piutang Bulanan
+                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+                    <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0 0 12px 0; color: var(--text-dark);">
+                        Tren Omzet vs Kas Masuk Bulanan
                     </h3>
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
-                        Pantau pertumbuhan kas masuk riil dibanding nilai transaksi &amp; piutang tiap bulan.
-                    </p>
                     <div id="repTrendWrap">
-                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat grafik tren bulanan...</p>
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat grafik...</p>
                     </div>
                 </div>
 
-                <div class="card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
-                    <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark);">
-                        Rekonsiliasi Shift &amp; Porsi Metode Bayar
+                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+                    <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0 0 12px 0; color: var(--text-dark);">
+                        Rekonsiliasi Metode Pembayaran
                     </h3>
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
-                        Cocokkan uang fisik laci kasir &amp; mutasi QRIS/Transfer BNI dari sini sebelum tutup shift.
-                    </p>
                     <div id="repByMethodWrap">
-                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat rekonsiliasi metode bayar...</p>
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat data...</p>
                     </div>
                 </div>
             </div>
 
-            <!-- Baris 2: Performa & Efisiensi ROI Layanan + Top Pelanggan / Band Loyal -->
             <div class="rep-analytics-grid">
-                <div class="card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
-                    <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark);">
-                        Performa &amp; Efisiensi ROI Layanan
+                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+                    <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0 0 12px 0; color: var(--text-dark);">
+                        Kontribusi per Studio &amp; Alat
                     </h3>
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
-                        Kontribusi omzet, total jam terpakai, serta pendapatan rata-rata per jam tiap studio &amp; alat.
-                    </p>
                     <div id="repByItemWrap">
-                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat rincian layanan...</p>
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat data...</p>
                     </div>
                 </div>
 
-                <div class="card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color);">
-                    <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark);">
-                        Peringkat Pelanggan &amp; Band Teratas
+                <div class="card" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+                    <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0 0 12px 0; color: var(--text-dark);">
+                        Pelanggan Teratas
                     </h3>
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 14px 0;">
-                        Musisi / pelanggan dengan frekuensi sesi &amp; total belanja tertinggi pada periode ini.
-                    </p>
                     <div id="repTopCustomersWrap">
-                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat peringkat pelanggan...</p>
+                        <p style="color: var(--text-muted); font-size: 12.5px;">Memuat data...</p>
                     </div>
                 </div>
             </div>
 
-            <!-- Baris 3: Meja Penagihan Piutang Aktif (Dengan Aksi 1-Klik Lunasi & Tagih WA) -->
-            <div class="card" id="repReceivablesCard" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-color); margin-bottom: 20px;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
-                    <div>
-                        <h3 style="font-family: var(--font-heading); font-size: 15.5px; font-weight: 800; margin: 0 0 4px 0; color: var(--text-dark);">
-                            Meja Penagihan Piutang (DP &amp; Belum Bayar)
-                        </h3>
-                        <p style="font-size: 12px; color: var(--text-muted); margin: 0;">
-                            Ingatkan pelanggan via WhatsApp atau klik <strong>Lunasi</strong> langsung saat pembayaran selesai diterima di kasir.
-                        </p>
-                    </div>
-                    <span id="repUnpaidBadgeCount" class="badge badge-belum" style="font-size: 11px;">0 Tagihan Aktif</span>
+            <div class="card" id="repReceivablesCard" style="padding: 18px 20px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+                    <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 800; margin: 0; color: var(--text-dark);">
+                        Tagihan Belum Lunas (DP / Belum Bayar)
+                    </h3>
+                    <span id="repUnpaidBadgeCount" class="badge badge-belum" style="font-size: 11px;">0 Tagihan</span>
                 </div>
                 <div id="repReceivablesWrap">
-                    <p style="color: var(--text-muted); font-size: 12.5px;">Memuat daftar piutang...</p>
+                    <p style="color: var(--text-muted); font-size: 12.5px;">Memuat tagihan...</p>
                 </div>
             </div>
 
@@ -376,8 +350,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261226"></script>
-    <script src="../js/reports.js?v=20261226"></script>
+    <script src="../js/auth.js?v=20261227"></script>
+    <script src="../js/reports.js?v=20261227"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             ReportsApp.init();
