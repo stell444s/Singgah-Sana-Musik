@@ -1321,7 +1321,8 @@ select.form-control option {
 }
 
 .corp-inv-banner {
-    background: #0D4C8B;
+    background: #141B26;
+    border-top: 4px solid #E8226C;
     color: #FFFFFF;
     padding: 26px 36px 34px;
     display: flex;
@@ -1355,12 +1356,15 @@ select.form-control option {
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    border: 2px solid rgba(255, 255, 255, 0.85);
+    background: #E8226C;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;
     color: #FFFFFF;
     flex-shrink: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
 }
 
 .corp-inv-brand-name {
@@ -1471,14 +1475,14 @@ select.form-control option {
 
 .corp-inv-table thead th {
     background: transparent;
-    color: #0F172A;
+    color: #141B26;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.6px;
     text-transform: uppercase;
     padding: 6px 14px 10px;
     text-align: left;
-    border-bottom: 1.5px solid #E2E8F0;
+    border-bottom: 1.5px solid #F3D0DF;
 }
 
 .corp-inv-table tbody td {
@@ -1488,7 +1492,7 @@ select.form-control option {
 }
 
 .corp-inv-table tbody tr:nth-child(odd) td {
-    background: #EAF1F8;
+    background: #FDF2F7;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
 }
@@ -1501,7 +1505,7 @@ select.form-control option {
     border-top-left-radius: 9999px;
     border-bottom-left-radius: 9999px;
     font-weight: 700;
-    color: #0D4C8B;
+    color: #E8226C;
     width: 44px;
     text-align: center;
 }
@@ -1587,7 +1591,7 @@ select.form-control option {
 }
 
 .corp-inv-total-pill {
-    background: #0D4C8B;
+    background: #E8226C;
     color: #FFFFFF;
     border-radius: 9999px;
     padding: 10px 20px;

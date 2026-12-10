@@ -660,7 +660,7 @@ const ReportsApp = {
                 `<div style="font-weight: 700; color: #0F172A;">${esc(r.item_name || '-')}</div><div style="font-size: 11px; color: #64748B;">${esc(r.invoice_code)} &bull; ${esc(r.customer_name || '-')} (${esc(r.booking_date)})</div>`,
                 fmtRp(r.total_price),
                 `${esc(durLabel)}`,
-                `<span style="color: #0D4C8B;">${fmtRp(r.uang_masuk)}</span>`
+                `<span style="color: #00A86B;">${fmtRp(r.uang_masuk)}</span>`
             ];
         });
 
