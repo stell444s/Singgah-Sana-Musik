@@ -4919,22 +4919,28 @@ body.login-split-body::after {
 
 .thermal-receipt-backdrop {
     background: #DCE7F2;
-    padding: 28px 18px;
+    padding: 28px 16px;
+    box-sizing: border-box;
 }
 
 .thermal-receipt-wrap {
+    width: 100%;
     max-width: 390px;
     margin: 0 auto;
+    box-sizing: border-box;
 }
 
 .thermal-receipt-paper {
     position: relative;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     background: #F8FAFC;
     color: #1E293B;
     font-family: 'Courier New', ui-monospace, SFMono-Regular, Menlo, monospace;
-    padding: 26px 24px 28px;
+    padding: 26px 22px 28px;
     box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
-    margin: 10px 0;
+    margin: 10px auto;
 }
 
 .thermal-receipt-paper::before,
@@ -5035,6 +5041,29 @@ body.login-split-body::after {
     font-size: 12px;
     color: #475569;
     line-height: 1.5;
+}
+
+@media (max-width: 440px) {
+    .thermal-receipt-backdrop {
+        padding: 20px 12px;
+    }
+    .thermal-receipt-paper {
+        padding: 22px 14px 24px;
+    }
+    .receipt-kv-row,
+    .receipt-item-row {
+        font-size: 11.5px;
+        gap: 8px;
+    }
+    .receipt-kv-row > span:first-child {
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .receipt-kv-row strong,
+    .receipt-kv-row span:last-child {
+        white-space: normal;
+        word-break: break-word;
+    }
 }
 
 @media print {
