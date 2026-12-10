@@ -10,9 +10,7 @@
           "js/**",
           "admin/*.html",
           "uploads/**",
-          "index.html",
-          "login.html",
-          "register.html"
+          "*.html"
         ]
       }
     }

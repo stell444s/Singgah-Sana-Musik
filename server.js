@@ -225,6 +225,11 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
+app.get('/struk.html', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.sendFile(path.join(__dirname, 'struk.html'));
+});
+
 // 6. GLOBAL ERROR HANDLER (Jangan membocorkan stack trace internal ke client)
 app.use((err, req, res, next) => {
   console.error('[SERVER ERROR]', err);

@@ -896,41 +896,34 @@ const AccountingApp = {
 
         if (targetMode === 'cash_flow') {
             const cf = st.cash_flow || {};
-            sheet.innerHTML = `
-                <div class="inv-header-row">
-                    <div>
-                        <h2 class="inv-brand-title">Singgah Sana Musik</h2>
-                        <div class="inv-brand-meta">Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>Laporan Arus Kas Resmi (Direct Cash Flow Statement)</div>
-                    </div>
-                    <div class="inv-badge-col">
-                        <div class="inv-badge-pill">ARUS KAS</div>
-                        <div class="inv-doc-number">CF/SSM/${nowStr.replace(/-/g, '')}</div>
-                    </div>
-                </div>
-                <div class="inv-meta-grid">
-                    <div><div class="inv-meta-label">Tanggal Cetak</div><div class="inv-meta-val">${esc(fmtDate(nowStr))}</div></div>
-                    <div><div class="inv-meta-label">Metode</div><div class="inv-meta-val">Metode Langsung</div></div>
-                    <div><div class="inv-meta-label">Arus Bersih</div><div class="inv-meta-val ${(cf.net_cash_change || 0) >= 0 ? 'inv-status-lunas' : 'inv-status-pending'}">${fmtRp(cf.net_cash_change || 0)}</div></div>
-                </div>
-                <div class="inv-table-wrap">
-                    <table class="inv-editorial-table">
-                        <thead><tr><th>Aktivitas Arus Kas</th><th style="text-align: right;">Nominal</th></tr></thead>
-                        <tbody>
-                            <tr><td>Penerimaan Kas dari Pelanggan (Operasional)</td><td style="text-align: right; font-family: monospace; color: #059669; font-weight: 700;">+ ${fmtRp(cf.operating_inflows || 0)}</td></tr>
-                            <tr><td>Pengeluaran Kas Operasional &amp; Perawatan</td><td style="text-align: right; font-family: monospace; color: #B91C1C; font-weight: 700;">- ${fmtRp(cf.operating_outflows || 0)}</td></tr>
-                            <tr><td>Penerimaan Kas Pendanaan / Setoran Modal</td><td style="text-align: right; font-family: monospace; color: #059669;">+ ${fmtRp(cf.financing_inflows || 0)}</td></tr>
-                            <tr><td>Pengeluaran Pendanaan / Utang</td><td style="text-align: right; font-family: monospace; color: #B91C1C;">- ${fmtRp(cf.financing_outflows || 0)}</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="inv-totals-block">
-                    <div class="inv-total-row"><span>Saldo Kas Awal Periode</span><span style="font-family: monospace; font-weight: 600;">${fmtRp(cf.opening_cash || 0)}</span></div>
-                    <div class="inv-total-row"><span>Perubahan Kas Bersih Periode Ini</span><span style="font-family: monospace; font-weight: 600;">${fmtRp(cf.net_cash_change || 0)}</span></div>
-                    <div class="inv-grand-divider"></div>
-                    <div class="inv-grand-row"><div class="inv-grand-label">SALDO KAS AKHIR STUDIO (AKUN 111)</div><div class="inv-grand-amount">${fmtRp(cf.closing_cash || 0)}</div></div>
-                </div>
-                <div class="inv-footer-note"><strong>Disusun otomatis oleh Sistem ERP Singgah Sana Musik</strong><br>Dicetak oleh: ${esc(adminName)}.</div>
-            `;
+            sheet.innerHTML = window.renderCorporateReportHtml({
+                docTitle: 'ARUS KAS',
+                toLabel: 'LAPORAN:',
+                toName: 'ARUS KAS METODE LANGSUNG',
+                toLines: ['Ringkasan arus kas operasional & pendanaan studio'],
+                metaRight: [
+                    ['No. Dokumen', `CF/SSM/${nowStr.replace(/-/g, '')}`],
+                    ['Tanggal Cetak', fmtDate(nowStr)],
+                    ['Arus Bersih', fmtRp(cf.net_cash_change || 0), (cf.net_cash_change || 0) >= 0 ? 'inv-status-lunas' : 'inv-status-pending']
+                ],
+                headers: [
+                    { label: 'AKTIVITAS ARUS KAS', align: 'left' },
+                    { label: 'NOMINAL', align: 'right' }
+                ],
+                rows: [
+                    ['Penerimaan Kas Pelanggan (Operasional)', `<span style="color:#059669;">+ ${fmtRp(cf.operating_inflows || 0)}</span>`],
+                    ['Pengeluaran Kas Operasional &amp; Perawatan', `<span style="color:#B91C1C;">- ${fmtRp(cf.operating_outflows || 0)}</span>`],
+                    ['Penerimaan Pendanaan / Setoran Modal', `<span style="color:#059669;">+ ${fmtRp(cf.financing_inflows || 0)}</span>`],
+                    ['Pengeluaran Pendanaan / Utang', `<span style="color:#B91C1C;">- ${fmtRp(cf.financing_outflows || 0)}</span>`]
+                ],
+                subTotals: [
+                    ['Saldo Kas Awal', fmtRp(cf.opening_cash || 0)],
+                    ['Perubahan Kas', fmtRp(cf.net_cash_change || 0)]
+                ],
+                grandLabel: 'Kas Akhir:',
+                grandValue: fmtRp(cf.closing_cash || 0),
+                signerName: adminName
+            });
             if (titleEl) titleEl.textContent = 'Pratinjau Cetak Laporan Arus Kas (PDF)';
             modal.classList.add('active');
             return;
@@ -944,37 +937,30 @@ const AccountingApp = {
                 ...(bs.equity_items || []).map(r => ({ group: 'Ekuitas', ...r })),
                 { group: 'Laba Berjalan', kode_akun: '-', nama_akun: 'Laba Tahun Berjalan', saldo: bs.current_year_earnings }
             ];
-            sheet.innerHTML = `
-                <div class="inv-header-row">
-                    <div>
-                        <h2 class="inv-brand-title">Singgah Sana Musik</h2>
-                        <div class="inv-brand-meta">Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>Laporan Neraca Keuangan Resmi (Balance Sheet)</div>
-                    </div>
-                    <div class="inv-badge-col">
-                        <div class="inv-badge-pill">NERACA KEUANGAN</div>
-                        <div class="inv-doc-number">BS/SSM/${nowStr.replace(/-/g, '')}</div>
-                    </div>
-                </div>
-                <div class="inv-meta-grid">
-                    <div><div class="inv-meta-label">Tanggal Cetak</div><div class="inv-meta-val">${esc(fmtDate(nowStr))}</div></div>
-                    <div><div class="inv-meta-label">Posisi Per Tanggal</div><div class="inv-meta-val">${esc(fmtDate(bs.as_of_date))}</div></div>
-                    <div><div class="inv-meta-label">Status Neraca</div><div class="inv-meta-val ${bs.is_balanced ? 'inv-status-lunas' : 'inv-status-pending'}">${bs.is_balanced ? 'Seimbang' : 'Ada Selisih'}</div></div>
-                </div>
-                <div class="inv-table-wrap">
-                    <table class="inv-editorial-table">
-                        <thead><tr><th>Kelompok</th><th>Kode</th><th>Nama Akun</th><th style="text-align: right;">Saldo Akhir</th></tr></thead>
-                        <tbody>
-                            ${rows.map(r => `<tr><td>${esc(r.group)}</td><td style="font-family: monospace;">${esc(r.kode_akun)}</td><td>${esc(r.nama_akun)}</td><td style="text-align: right; font-family: monospace; font-weight: 700;">${fmtRp(r.saldo)}</td></tr>`).join('')}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="inv-totals-block">
-                    <div class="inv-total-row"><span>Total Kewajiban &amp; Ekuitas (+ Laba Berjalan)</span><span style="font-family: monospace; font-weight: 700;">${fmtRp(bs.total_liabilities_equity)}</span></div>
-                    <div class="inv-grand-divider"></div>
-                    <div class="inv-grand-row"><div class="inv-grand-label">TOTAL HARTA / ASET STUDIO</div><div class="inv-grand-amount">${fmtRp(bs.total_assets)}</div></div>
-                </div>
-                <div class="inv-footer-note"><strong>Disusun otomatis oleh Sistem ERP Singgah Sana Musik</strong><br>Dicetak oleh: ${esc(adminName)}.</div>
-            `;
+            sheet.innerHTML = window.renderCorporateReportHtml({
+                docTitle: 'NERACA KEUANGAN',
+                toLabel: 'POSISI PER TANGGAL:',
+                toName: fmtDate(bs.as_of_date),
+                toLines: [`Status Neraca: ${bs.is_balanced ? 'Seimbang' : 'Ada Selisih'}`],
+                metaRight: [
+                    ['No. Dokumen', `BS/SSM/${nowStr.replace(/-/g, '')}`],
+                    ['Tanggal Cetak', fmtDate(nowStr)],
+                    ['Status', bs.is_balanced ? 'Seimbang' : 'Selisih', bs.is_balanced ? 'inv-status-lunas' : 'inv-status-pending']
+                ],
+                headers: [
+                    { label: 'KELOMPOK', align: 'left' },
+                    { label: 'KODE', align: 'left' },
+                    { label: 'NAMA AKUN', align: 'left' },
+                    { label: 'SALDO AKHIR', align: 'right' }
+                ],
+                rows: rows.map(r => [esc(r.group), esc(r.kode_akun), esc(r.nama_akun), fmtRp(r.saldo)]),
+                subTotals: [
+                    ['Kewajiban & Ekuitas', fmtRp(bs.total_liabilities_equity)]
+                ],
+                grandLabel: 'Total Aset:',
+                grandValue: fmtRp(bs.total_assets),
+                signerName: adminName
+            });
             if (titleEl) titleEl.textContent = 'Pratinjau Cetak Neraca Keuangan (PDF)';
         } else {
             const inc = st.income_statement;
@@ -983,38 +969,32 @@ const AccountingApp = {
                 ...(inc.revenue_items || []).map(r => ({ group: 'Pendapatan', ...r })),
                 ...(inc.expense_items || []).map(r => ({ group: 'Beban', ...r }))
             ];
-            sheet.innerHTML = `
-                <div class="inv-header-row">
-                    <div>
-                        <h2 class="inv-brand-title">Singgah Sana Musik</h2>
-                        <div class="inv-brand-meta">Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>Laporan Laba Rugi Resmi (Profit &amp; Loss)</div>
-                    </div>
-                    <div class="inv-badge-col">
-                        <div class="inv-badge-pill">LABA RUGI</div>
-                        <div class="inv-doc-number">PL/SSM/${nowStr.replace(/-/g, '')}</div>
-                    </div>
-                </div>
-                <div class="inv-meta-grid">
-                    <div><div class="inv-meta-label">Tanggal Cetak</div><div class="inv-meta-val">${esc(fmtDate(nowStr))}</div></div>
-                    <div><div class="inv-meta-label">Periode</div><div class="inv-meta-val">${esc(periode)}</div></div>
-                    <div><div class="inv-meta-label">Margin Laba</div><div class="inv-meta-val ${inc.net_profit >= 0 ? 'inv-status-lunas' : 'inv-status-pending'}">${inc.profit_margin_pct || 0}%</div></div>
-                </div>
-                <div class="inv-table-wrap">
-                    <table class="inv-editorial-table">
-                        <thead><tr><th>Kategori</th><th>Kode</th><th>Nama Akun</th><th style="text-align: right;">Nominal</th></tr></thead>
-                        <tbody>
-                            ${rows.length ? rows.map(r => `<tr><td>${esc(r.group)}</td><td style="font-family: monospace;">${esc(r.kode_akun)}</td><td>${esc(r.nama_akun)}</td><td style="text-align: right; font-family: monospace; font-weight: 700;">${fmtRp(r.saldo)}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;">Belum ada transaksi pendapatan/beban pada periode ini.</td></tr>'}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="inv-totals-block">
-                    <div class="inv-total-row"><span>Total Pendapatan Usaha</span><span style="font-family: monospace; font-weight: 600;">${fmtRp(inc.total_revenue)}</span></div>
-                    <div class="inv-total-row" style="color: #B91C1C;"><span>Total Beban Operasional</span><span style="font-family: monospace; font-weight: 600;">- ${fmtRp(inc.total_expense)}</span></div>
-                    <div class="inv-grand-divider"></div>
-                    <div class="inv-grand-row"><div class="inv-grand-label">LABA / RUGI BERSIH</div><div class="inv-grand-amount">${fmtRp(inc.net_profit)}</div></div>
-                </div>
-                <div class="inv-footer-note"><strong>Disusun otomatis oleh Sistem ERP Singgah Sana Musik</strong><br>Dicetak oleh: ${esc(adminName)}.</div>
-            `;
+            sheet.innerHTML = window.renderCorporateReportHtml({
+                docTitle: 'LABA RUGI',
+                toLabel: 'PERIODE LAPORAN:',
+                toName: periode,
+                toLines: [`Margin Laba Bersih: ${inc.profit_margin_pct || 0}%`],
+                metaRight: [
+                    ['No. Dokumen', `PL/SSM/${nowStr.replace(/-/g, '')}`],
+                    ['Tanggal Cetak', fmtDate(nowStr)],
+                    ['Margin Laba', `${inc.profit_margin_pct || 0}%`, inc.net_profit >= 0 ? 'inv-status-lunas' : 'inv-status-pending']
+                ],
+                headers: [
+                    { label: 'KATEGORI', align: 'left' },
+                    { label: 'KODE', align: 'left' },
+                    { label: 'NAMA AKUN', align: 'left' },
+                    { label: 'NOMINAL', align: 'right' }
+                ],
+                rows: rows.map(r => [esc(r.group), esc(r.kode_akun), esc(r.nama_akun), fmtRp(r.saldo)]),
+                emptyMessage: 'Belum ada transaksi pendapatan/beban pada periode ini.',
+                subTotals: [
+                    ['Total Pendapatan', fmtRp(inc.total_revenue)],
+                    ['Total Beban', `- ${fmtRp(inc.total_expense)}`, '#B91C1C']
+                ],
+                grandLabel: 'Laba Bersih:',
+                grandValue: fmtRp(inc.net_profit),
+                signerName: adminName
+            });
             if (titleEl) titleEl.textContent = 'Pratinjau Cetak Laporan Laba Rugi (PDF)';
         }
         modal.classList.add('active');

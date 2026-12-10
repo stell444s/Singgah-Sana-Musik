@@ -336,107 +336,180 @@ window.buildBookingReceiptData = function(b) {
     };
 };
 
+// Template Cetak A4 Biru Korporat (Digunakan seragam untuk Invoice, Laporan Kas, Laba Rugi, Arus Kas, & Neraca)
+window.renderCorporateReportHtml = function(opts) {
+    const esc = window.escapeHtml;
+    const o = opts || {};
+    const headers = Array.isArray(o.headers) ? o.headers : [];
+    const rows = Array.isArray(o.rows) ? o.rows : [];
+    const metaRight = Array.isArray(o.metaRight) ? o.metaRight : [];
+    const subTotals = Array.isArray(o.subTotals) ? o.subTotals : [];
+    const signerName = o.signerName || ((window.Auth && Auth.currentUser && Auth.currentUser.nama) ? Auth.currentUser.nama : 'Admin Studio');
+
+    return `
+        <div class="corp-inv-banner">
+            <div class="corp-inv-brand">
+                <div class="corp-inv-logo">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <div class="corp-inv-brand-name">SINGGAH SANA MUSIK</div>
+                    <div class="corp-inv-brand-tag">STUDIO MUSIK &amp; RENTAL ALAT</div>
+                </div>
+            </div>
+            <div class="corp-inv-doc-title">${esc(o.docTitle || 'INVOICE')}</div>
+            <div class="corp-inv-notch"></div>
+        </div>
+
+        <div class="corp-inv-body">
+            <div class="corp-inv-meta-split">
+                <div>
+                    <div class="corp-inv-to-label">${esc(o.toLabel || 'DITERBITKAN UNTUK:')}</div>
+                    <div class="corp-inv-to-name">${esc(o.toName || 'SINGGAH SANA MUSIK')}</div>
+                    <div class="corp-inv-to-meta">
+                        ${(o.toLines || []).map(line => `<div>${line}</div>`).join('')}
+                    </div>
+                </div>
+
+                <table class="corp-inv-kv-table">
+                    <tbody>
+                        ${metaRight.map(([k, v, cls]) => `
+                            <tr>
+                                <td>${esc(k)}</td>
+                                <td class="${cls ? esc(cls) : ''}">${esc(v)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="inv-table-wrap">
+                <table class="corp-inv-table">
+                    <thead>
+                        <tr>
+                            <th>NO.</th>
+                            ${headers.map(h => `<th style="text-align: ${h.align || 'left'};">${esc(h.label)}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.length > 0 ? rows.map((cells, idx) => `
+                            <tr>
+                                <td>${String(idx + 1).padStart(2, '0')}</td>
+                                ${cells.map((cell, ci) => {
+                                    const align = (headers[ci] && headers[ci].align) || 'left';
+                                    const isMono = align === 'right';
+                                    return `<td style="text-align: ${align}; ${isMono ? 'font-family: monospace; font-weight: 700;' : ''}">${cell}</td>`;
+                                }).join('')}
+                            </tr>
+                        `).join('') : `
+                            <tr>
+                                <td colspan="${headers.length + 1}" style="text-align: center; border-radius: 9999px; color: #64748B;">
+                                    ${esc(o.emptyMessage || 'Belum ada data transaksi pada periode ini.')}
+                                </td>
+                            </tr>
+                        `}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="corp-inv-bottom">
+                <div class="corp-inv-pay-col">
+                    <div class="corp-inv-pay-title">${esc(o.payTitle || 'Informasi Pembayaran')}</div>
+                    <div class="corp-inv-pay-meta">
+                        ${(o.payLines || [
+                            'Metode: QRIS / Transfer BNI / Tunai Kasir',
+                            'Atas Nama: Singgah Sana Musik',
+                            'Alamat: Jl. Kumudasmoro Tengah Raya No.400A, Semarang'
+                        ]).map(l => `<div>${l}</div>`).join('')}
+                    </div>
+
+                    <div class="corp-inv-thanks">Terima Kasih Atas Kepercayaan Anda</div>
+                    <div class="corp-inv-terms-title">Syarat &amp; Ketentuan:</div>
+                    <div class="corp-inv-terms-text">
+                        ${esc(o.termsText || 'Dokumen resmi diterbitkan oleh sistem Singgah Sana Musik. Simpan nomor referensi sebagai bukti verifikasi transaksi.')}
+                    </div>
+                </div>
+
+                <div class="corp-inv-sum-col">
+                    <div class="corp-inv-sum-rows">
+                        ${subTotals.map(([label, val, color]) => `
+                            <div class="corp-inv-sum-line" style="${color ? `color: ${color};` : ''}">
+                                <span>${esc(label)}</span>
+                                <strong style="${color ? `color: ${color};` : ''}">${esc(val)}</strong>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="corp-inv-total-pill">
+                        <span>${esc(o.grandLabel || 'Total:')}</span>
+                        <span style="font-family: 'IBM Plex Sans', monospace;">${esc(o.grandValue || 'Rp 0')}</span>
+                    </div>
+
+                    <div class="corp-inv-sign-box">
+                        <svg width="110" height="38" viewBox="0 0 120 42" fill="none" style="display: block; margin: 0 auto 4px;">
+                            <path d="M12 31 C22 10, 32 34, 42 18 C48 9, 54 29, 63 22 C73 14, 80 28, 92 20 C99 16, 106 23, 112 19" stroke="#334155" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                        <div class="corp-inv-sign-line">${esc(signerName)}</div>
+                        <div class="corp-inv-sign-role">Penanggung Jawab Studio</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+};
+
 window.renderBookingInvoiceHtml = function(b) {
     const esc = window.escapeHtml;
     const fmtRp = window.formatInvoiceRupiah;
     const rData = window.buildBookingReceiptData(b);
     const raw = rData.raw;
 
-    return `
-        <div class="inv-header-row">
-            <div>
-                <h2 class="inv-brand-title">Singgah Sana Musik</h2>
-                <div class="inv-brand-meta">
-                    Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>
-                    admin@singgahsana.com &bull; +62 812-2675-9891<br>
-                    Operasional Studio: 09:00 - 21:00 WIB
-                </div>
-            </div>
-            <div class="inv-badge-col">
-                <div class="inv-badge-pill">INVOICE</div>
-                <div class="inv-doc-number">${esc(rData.invCode)}</div>
-            </div>
-        </div>
-
-        <div class="inv-meta-grid">
-            <div>
-                <div class="inv-meta-label">Tanggal Terbit</div>
-                <div class="inv-meta-val">${esc(rData.issueDate)}</div>
-            </div>
-            <div>
-                <div class="inv-meta-label">Jadwal Sesi</div>
-                <div class="inv-meta-val">${esc(rData.sessionDate)}</div>
-            </div>
-            <div>
-                <div class="inv-meta-label">Status</div>
-                <div class="inv-meta-val ${rData.statusClass}">${esc(rData.statusLabel)}</div>
-            </div>
-        </div>
-
-        <div class="inv-recipient-box">
-            <div class="inv-meta-label">Ditagihkan Kepada</div>
-            <div class="inv-recipient-name">${esc(raw.customer_name || 'Pelanggan Studio')}</div>
-            <div class="inv-recipient-sub">
-                WhatsApp: ${esc(raw.customer_phone || '-')}
-                ${raw.notes ? ` &bull; Catatan: ${esc(raw.notes)}` : ''}
-            </div>
-        </div>
-
-        <div class="inv-table-wrap">
-            <table class="inv-editorial-table">
-                <thead>
-                    <tr>
-                        <th>Deskripsi</th>
-                        <th style="text-align: center;">Qty</th>
-                        <th style="text-align: center;">Satuan</th>
-                        <th style="text-align: right;">Harga Satuan</th>
-                        <th style="text-align: right;">Subtotal</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${rData.lineRows.map(r => `
-                        <tr>
-                            <td style="font-weight: 600;">${esc(r.fullDesc)}</td>
-                            <td style="text-align: center;">${r.qty}</td>
-                            <td style="text-align: center;">${esc(r.unit)}</td>
-                            <td style="text-align: right; font-family: monospace;">${fmtRp(r.price)}</td>
-                            <td style="text-align: right; font-weight: 700; font-family: monospace;">${fmtRp(r.subtotal)}</td>
-                        </tr>
-                    `).join('')}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="inv-totals-block">
-            <div class="inv-total-row">
-                <span>Subtotal Layanan & Tambahan</span>
-                <span style="font-family: monospace; font-weight: 600;">${fmtRp(rData.total)}</span>
-            </div>
-            ${rData.paidAmount > 0 ? `
-                <div class="inv-total-row" style="color: #059669;">
-                    <span>Pembayaran Diterima (${esc(rData.statusLabel)})</span>
-                    <span style="font-family: monospace; font-weight: 700;">- ${fmtRp(rData.paidAmount)}</span>
-                </div>
-            ` : ''}
-            <div class="inv-total-row" style="color: ${rData.remaining > 0 ? '#B91C1C' : '#6E634D'};">
-                <span>Sisa Tagihan di Kasir Studio</span>
-                <span style="font-family: monospace; font-weight: 700;">${fmtRp(rData.remaining)}</span>
-            </div>
-
-            <div class="inv-grand-divider"></div>
-
-            <div class="inv-grand-row">
-                <div class="inv-grand-label">${rData.remaining > 0 ? 'Sisa Yang Harus Dibayar' : 'Total Tagihan'}</div>
-                <div class="inv-grand-amount">${fmtRp(rData.remaining > 0 ? rData.remaining : rData.total)}</div>
-            </div>
-        </div>
-
-        <div class="inv-footer-note">
-            <strong>Informasi Pembayaran</strong><br>
-            Metode Dipilih: ${esc(raw.payment_method || 'QRIS')} &bull; QRIS / Transfer Bank Studio &bull; a.n. Singgah Sana Musik<br>
-            Mohon cantumkan nomor invoice <strong>${esc(rData.invCode)}</strong> sebagai keterangan transfer atau konfirmasi WhatsApp.
-        </div>
-    `;
+    return window.renderCorporateReportHtml({
+        docTitle: 'INVOICE',
+        toLabel: 'INVOICE UNTUK:',
+        toName: raw.customer_name || 'Pelanggan Studio',
+        toLines: [
+            `WhatsApp: ${esc(raw.customer_phone || '-')}`,
+            `Jadwal: ${esc(rData.sessionDate)} (${esc(rData.scheduleShort)})`,
+            ...(raw.notes ? [`Catatan: ${esc(raw.notes)}`] : [])
+        ],
+        metaRight: [
+            ['No. Invoice', rData.invCode],
+            ['Pembayaran', raw.payment_method || 'QRIS'],
+            ['Tanggal Terbit', rData.issueDate],
+            ['Status Bayar', rData.statusLabel, rData.statusClass]
+        ],
+        headers: [
+            { label: 'DESKRIPSI LAYANAN', align: 'left' },
+            { label: 'HARGA', align: 'right' },
+            { label: 'JUMLAH', align: 'center' },
+            { label: 'TOTAL', align: 'right' }
+        ],
+        rows: rData.lineRows.map(r => [
+            `<strong>${esc(r.fullDesc)}</strong>`,
+            fmtRp(r.price),
+            `${r.qty} ${esc(r.unit)}`,
+            fmtRp(r.subtotal)
+        ]),
+        payTitle: 'Metode Pembayaran',
+        payLines: [
+            `Metode Dipilih: ${esc(raw.payment_method || 'QRIS')}`,
+            'QRIS / Transfer Bank a.n. Singgah Sana Musik',
+            'Jl. Kumudasmoro Tengah Raya No.400A, Semarang'
+        ],
+        termsText: `Cantumkan nomor invoice ${rData.invCode} saat konfirmasi pembayaran atau kedatangan di studio.`,
+        subTotals: [
+            ['Subtotal', fmtRp(rData.total)],
+            ...(rData.paidAmount > 0 ? [[`Dibayar (${rData.statusLabel})`, `- ${fmtRp(rData.paidAmount)}`, '#059669']] : []),
+            ['Sisa Tagihan', fmtRp(rData.remaining), rData.remaining > 0 ? '#B91C1C' : '']
+        ],
+        grandLabel: rData.remaining > 0 ? 'Sisa:' : 'Total:',
+        grandValue: fmtRp(rData.remaining > 0 ? rData.remaining : rData.total)
+    });
 };
 
 window.renderThermalReceiptHtml = function(b) {

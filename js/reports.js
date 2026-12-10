@@ -651,120 +651,55 @@ const ReportsApp = {
         const statusRekon = sumPiutang > 0 ? 'Sebagian Piutang' : (rows.length > 0 ? 'Terekonsiliasi' : 'Belum Ada Data');
         const statusClass = sumPiutang > 0 ? 'inv-status-pending' : 'inv-status-lunas';
 
-        const tableRowsHtml = rows.length > 0
-            ? rows.map((r) => {
-                const durLabel = (parseFloat(r.duration_hours) || 0) >= 24
-                    ? `${Math.max(1, Math.round((parseFloat(r.duration_hours) || 24) / 24))} Hari`
-                    : `${parseFloat(r.duration_hours) || 1} Jam`;
+        const bodyRows = rows.map((r) => {
+            const durLabel = (parseFloat(r.duration_hours) || 0) >= 24
+                ? `${Math.max(1, Math.round((parseFloat(r.duration_hours) || 24) / 24))} Hari`
+                : `${parseFloat(r.duration_hours) || 1} Jam`;
 
-                return `
-                    <tr>
-                        <td>
-                            <div style="font-weight: 700; color: #171614;">${esc(r.invoice_code)}</div>
-                            <div style="font-size: 11px; color: #6E634D;">${esc(r.booking_date)} &bull; ${esc(r.start_time || '-')} WIB</div>
-                        </td>
-                        <td>
-                            <div style="font-weight: 600;">${esc(r.customer_name || '-')}</div>
-                            <div style="font-size: 11px; color: #6E634D;">${esc(r.customer_phone || '-')}</div>
-                        </td>
-                        <td>
-                            <div>${esc(r.item_name || '-')}</div>
-                            <div style="font-size: 11px; color: #6E634D;">${esc(durLabel)} &bull; ${esc(r.payment_status || 'Belum Bayar')}</div>
-                        </td>
-                        <td style="text-align: right; font-family: monospace;">${fmtRp(r.total_price)}</td>
-                        <td style="text-align: right; font-weight: 700; font-family: monospace; color: #059669;">${fmtRp(r.uang_masuk)}</td>
-                    </tr>
-                `;
-            }).join('')
-            : `
-                <tr>
-                    <td colspan="5" style="text-align: center; padding: 24px; color: #7C7058;">
-                        Tidak ada transaksi kas pada periode filter yang dipilih.
-                    </td>
-                </tr>
-            `;
+            return [
+                `<div style="font-weight: 700; color: #0F172A;">${esc(r.item_name || '-')}</div><div style="font-size: 11px; color: #64748B;">${esc(r.invoice_code)} &bull; ${esc(r.customer_name || '-')} (${esc(r.booking_date)})</div>`,
+                fmtRp(r.total_price),
+                `${esc(durLabel)}`,
+                `<span style="color: #0D4C8B;">${fmtRp(r.uang_masuk)}</span>`
+            ];
+        });
 
-        sheet.innerHTML = `
-            <div class="inv-header-row">
-                <div>
-                    <h2 class="inv-brand-title">Singgah Sana Musik</h2>
-                    <div class="inv-brand-meta">
-                        Jl. Kumudasmoro Tengah Raya No.400A, Semarang<br>
-                        admin@singgahsana.com &bull; +62 812-2675-9891<br>
-                        Laporan Resmi Keuangan &amp; Buku Kas Studio
-                    </div>
-                </div>
-                <div class="inv-badge-col">
-                    <div class="inv-badge-pill">LAPORAN KAS</div>
-                    <div class="inv-doc-number">${esc(docCode)}</div>
-                </div>
-            </div>
-
-            <div class="inv-meta-grid">
-                <div>
-                    <div class="inv-meta-label">Tanggal Cetak</div>
-                    <div class="inv-meta-val">${esc(printDateLabel)}</div>
-                </div>
-                <div>
-                    <div class="inv-meta-label">Periode Data</div>
-                    <div class="inv-meta-val">${esc(periodeText)}</div>
-                </div>
-                <div>
-                    <div class="inv-meta-label">Status Rekonsiliasi</div>
-                    <div class="inv-meta-val ${statusClass}">${esc(statusRekon)}</div>
-                </div>
-            </div>
-
-            <div class="inv-recipient-box">
-                <div class="inv-meta-label">Ringkasan Arus Kas &amp; Rekonsiliasi Metode Bayar</div>
-                <div class="inv-recipient-name">${rows.length} Sesi Transaksi Sewa (${lunasCount} Lunas)</div>
-                <div class="inv-recipient-sub">
-                    Akumulasi Pemakaian: ${esc(totalJamDisplay)} &bull; Dicetak oleh: ${esc(adminName)}<br>
-                    Kas per Kanal: ${methodSummaryText}
-                </div>
-            </div>
-
-            <div class="inv-table-wrap">
-                <table class="inv-editorial-table">
-                    <thead>
-                        <tr>
-                            <th>Invoice &amp; Jadwal</th>
-                            <th>Pelanggan / Band</th>
-                            <th>Layanan Studio / Alat</th>
-                            <th style="text-align: right;">Tagihan</th>
-                            <th style="text-align: right;">Kas Masuk</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${tableRowsHtml}
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="inv-totals-block">
-                <div class="inv-total-row">
-                    <span>Total Nilai Tagihan Sewa</span>
-                    <span style="font-family: monospace; font-weight: 600;">${fmtRp(sumTagihan)}</span>
-                </div>
-                <div class="inv-total-row" style="color: ${sumPiutang > 0 ? '#B91C1C' : '#6E634D'};">
-                    <span>Total Piutang Belum Lunas</span>
-                    <span style="font-family: monospace; font-weight: 700;">- ${fmtRp(sumPiutang)}</span>
-                </div>
-
-                <div class="inv-grand-divider"></div>
-
-                <div class="inv-grand-row">
-                    <div class="inv-grand-label">TOTAL KAS MASUK TERVERIFIKASI</div>
-                    <div class="inv-grand-amount">${fmtRp(sumKasMasuk)}</div>
-                </div>
-            </div>
-
-            <div class="inv-footer-note">
-                <strong>Catatan Administrasi Keuangan</strong><br>
-                Dokumen rekapitulasi buku kas ini dibuat secara otomatis oleh sistem kasir Singgah Sana Musik.<br>
-                Kode referensi dokumen <strong>${esc(docCode)}</strong> &bull; Penanggung jawab cetak: <strong>${esc(adminName)}</strong>.
-            </div>
-        `;
+        sheet.innerHTML = window.renderCorporateReportHtml({
+            docTitle: 'LAPORAN KAS',
+            toLabel: 'RINGKASAN PERIODE:',
+            toName: periodeText,
+            toLines: [
+                `${rows.length} Sesi Transaksi (${lunasCount} Lunas) &bull; Total ${esc(totalJamDisplay)}`,
+                `Kas per Kanal: ${methodSummaryText}`
+            ],
+            metaRight: [
+                ['No. Dokumen', docCode],
+                ['Tanggal Cetak', printDateLabel],
+                ['Status', statusRekon, statusClass]
+            ],
+            headers: [
+                { label: 'DESKRIPSI TRANSAKSI', align: 'left' },
+                { label: 'TAGIHAN', align: 'right' },
+                { label: 'DURASI', align: 'center' },
+                { label: 'KAS MASUK', align: 'right' }
+            ],
+            rows: bodyRows,
+            emptyMessage: 'Tidak ada transaksi kas pada periode filter ini.',
+            payTitle: 'Rekonsiliasi Metode Pembayaran',
+            payLines: [
+                methodSummaryText,
+                'Rekening: QRIS / Transfer BNI a.n. Singgah Sana Musik',
+                'Alamat: Jl. Kumudasmoro Tengah Raya No.400A, Semarang'
+            ],
+            termsText: `Laporan kas resmi Singgah Sana Musik (${docCode}) dicetak oleh ${adminName}.`,
+            subTotals: [
+                ['Total Tagihan', fmtRp(sumTagihan)],
+                ['Sisa Piutang', `- ${fmtRp(sumPiutang)}`, sumPiutang > 0 ? '#B91C1C' : '']
+            ],
+            grandLabel: 'Kas Masuk:',
+            grandValue: fmtRp(sumKasMasuk),
+            signerName: adminName
+        });
 
         if (titleEl) {
             titleEl.textContent = `Pratinjau Cetak Laporan Kas (${docCode})`;

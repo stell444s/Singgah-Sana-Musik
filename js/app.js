@@ -971,15 +971,7 @@ const App = {
                     : 'Struk_Booking.pdf';
                 const safeFile = window.escapeHtml ? window.escapeHtml(fileName) : fileName;
                 noticeEl.style.display = 'block';
-                noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> Silakan periksa struk pemesanan Anda di bawah ini. File PDF nota (<code>${safeFile}</code>) sudah otomatis diunduh — klik tombol <strong>Kirim PDF ke WA</strong> atau <strong>Buka Chat WA</strong> jika siap mengirim konfirmasi ke Admin.`;
-
-                if (typeof window.copyBookingReceiptImage === 'function') {
-                    window.copyBookingReceiptImage(this._currentReceiptBooking).then((copied) => {
-                        if (copied && noticeEl) {
-                            noticeEl.innerHTML = `<strong>Pesanan berhasil disimpan!</strong> Silakan periksa struk Anda di bawah ini. PDF nota (<code>${safeFile}</code>) telah diunduh &amp; <strong>gambar struk siap di Clipboard</strong> (tinggal <code>Ctrl+V</code> saat membuka chat). Klik <strong>Kirim PDF ke WA</strong> atau <strong>Buka Chat WA</strong> untuk lanjut ke WhatsApp.`;
-                        }
-                    });
-                }
+                noticeEl.innerHTML = `<strong>Pesanan disimpan!</strong> Struk PDF (<code>${safeFile}</code>) otomatis diunduh. Klik <strong>Kirim ke WA Admin</strong> untuk mengirim konfirmasi.`;
             } else {
                 noticeEl.style.display = 'none';
             }
