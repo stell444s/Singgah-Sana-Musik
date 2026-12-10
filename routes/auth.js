@@ -412,6 +412,56 @@ async function handleUpdateAdminRole(req, res) {
   }
 }
 
+// Handler: Ubah Kata Sandi Pengguna / Admin (Khusus Super Admin)
+async function handleUpdateUserPassword(req, res) {
+  try {
+    const verified = await verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin' || !isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang berhak mengubah kata sandi akun.' });
+    }
+
+    const rawId = (req.body && (req.body.id ?? req.body.user_id)) || req.params.id || req.query.id;
+    const newPassword = String((req.body && (req.body.password || req.body.new_password)) || '').trim();
+    const uid = Number(rawId);
+
+    if (!Number.isInteger(uid) || uid <= 0) {
+      return res.status(400).json({ status: 'error', message: 'ID akun tidak valid.' });
+    }
+    if (!newPassword) {
+      return res.status(400).json({ status: 'error', message: 'Kata sandi baru wajib diisi!' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ status: 'error', message: 'Kata sandi baru minimal harus 6 karakter!' });
+    }
+    if (newPassword.length > 128) {
+      return res.status(400).json({ status: 'error', message: 'Panjang kata sandi maksimal 128 karakter!' });
+    }
+
+    const hash = bcrypt.hashSync(newPassword, 10);
+    const updated = await db.updateUserPassword(uid, {
+      password_hash: hash,
+      password_plain: newPassword
+    }, decoded.id);
+
+    return res.json({
+      status: 'success',
+      message: `Kata sandi untuk "${updated.nama}" berhasil diubah.`,
+      data: {
+        id: updated.id,
+        nama: updated.nama,
+        email: updated.email,
+        role: updated.role
+      }
+    });
+  } catch (err) {
+    const msg = String(err.message || 'Gagal mengubah kata sandi akun.');
+    const code = /tidak ditemukan/i.test(msg) ? 404 : 400;
+    return res.status(code).json({ status: 'error', message: msg });
+  }
+}
+
 // Handler: Cabut Sesi Login Admin (Force Logout)
 async function handleRevokeSession(req, res) {
   try {
@@ -617,6 +667,7 @@ router.all('/', (req, res) => {
   if (action === 'delete_avatar') return handleDeleteAvatar(req, res);
   if (action === 'users') return handleListUsers(req, res);
   if (action === 'delete_user') return handleDeleteUser(req, res);
+  if (action === 'update_password' || action === 'reset_password') return handleUpdateUserPassword(req, res);
   return handleCheck(req, res);
 });
 
@@ -644,6 +695,9 @@ router.post('/admins/revoke', handleRevokeSession);
 router.post('/avatar', handleUploadAvatar);
 router.post('/avatar/delete', handleDeleteAvatar);
 router.get('/users', handleListUsers);
+router.post('/users/password', handleUpdateUserPassword);
+router.put('/users/:id/password', handleUpdateUserPassword);
+router.post('/admins/password', handleUpdateUserPassword);
 router.post('/users/delete', handleDeleteUser);
 router.delete('/users/:id', handleDeleteUser);
 

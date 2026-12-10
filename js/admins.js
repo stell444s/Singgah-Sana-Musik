@@ -249,8 +249,13 @@ const AdminsApp = {
 
     // 5. TOAST NOTIFIKASI REAL-TIME
     showToast(title, message, type = 'warning') {
-        const container = document.getElementById('toastContainer');
-        if (!container) return;
+        let container = document.getElementById('toastContainer');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'toastContainer';
+            container.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; max-width: 360px; pointer-events: none;';
+            document.body.appendChild(container);
+        }
 
         const toast = document.createElement('div');
         toast.className = 'session-toast';
@@ -454,6 +459,8 @@ const AdminsApp = {
             const cleanPhone = this.normalizeWhatsAppNumber(u.no_hp);
             const dateFormatted = u.created_at ? u.created_at.slice(0, 10) : '-';
             const userPass = this.escapeAttr(u.password_plain || 'MusisiStudio2026!');
+            const jsNamaUser = window.escapeJsAttr ? window.escapeJsAttr(u.nama) : this.escapeAttr(u.nama);
+            const jsEmailUser = window.escapeJsAttr ? window.escapeJsAttr(u.email) : this.escapeAttr(u.email);
 
             const avatarStyles = [
                 'background: rgba(82, 69, 189, 0.15); color: #5245BD; border-color: rgba(82, 69, 189, 0.4);',
@@ -493,6 +500,9 @@ const AdminsApp = {
                             </button>
                             <button type="button" onclick="AdminsApp.copyPasswordCell('pass_user_${Number(u.id)}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 3px; color: var(--text-muted); display:inline-flex; align-items:center;">
                                 ${window.SsmIcons.copy(13)}
+                            </button>
+                            <button type="button" onclick="AdminsApp.openChangePasswordModal(${Number(u.id)}, '${jsNamaUser}', '${jsEmailUser}', 'user')" title="Ubah kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 3px; color: var(--primary); display:inline-flex; align-items:center;">
+                                ${window.SsmIcons.key ? window.SsmIcons.key(13) : window.SsmIcons.edit(13)}
                             </button>
                         </div>
                     </td>` : ''}
@@ -590,6 +600,7 @@ const AdminsApp = {
             const safeAvatar = a.avatar_url ? (window.sanitizeSafeImgUrl ? window.sanitizeSafeImgUrl(a.avatar_url) : this.escapeAttr(a.avatar_url)) : '';
             const safeNama = this.escapeAttr(a.nama);
             const jsNama = window.escapeJsAttr ? window.escapeJsAttr(a.nama) : safeNama;
+            const jsEmail = window.escapeJsAttr ? window.escapeJsAttr(a.email) : this.escapeAttr(a.email);
             const jsAvatar = window.escapeJsAttr ? window.escapeJsAttr(safeAvatar) : safeAvatar;
             const jsSessionId = window.escapeJsAttr ? window.escapeJsAttr(a.session_id || '') : '';
 
@@ -654,6 +665,7 @@ const AdminsApp = {
                                 <span id="pass_card_${Number(a.id)}" data-real-pass="${adminPass}" data-masked="true" style="letter-spacing: 1.5px; font-size: 12px;">••••••••</span>
                                 <button type="button" onclick="AdminsApp.togglePasswordCell('pass_card_${Number(a.id)}', this)" title="Lihat kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; color: var(--text-muted); display:inline-flex; align-items:center;">${window.SsmIcons.eye(12)}</button>
                                 <button type="button" onclick="AdminsApp.copyPasswordCell('pass_card_${Number(a.id)}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; color: var(--text-muted); display:inline-flex; align-items:center;">${window.SsmIcons.copy(12)}</button>
+                                ${this.isSuperAdminViewer ? `<button type="button" onclick="AdminsApp.openChangePasswordModal(${Number(a.id)}, '${jsNama}', '${jsEmail}', 'admin')" title="Ubah kata sandi" style="background: none; border: none; cursor: pointer; padding: 0 2px; color: var(--primary); display:inline-flex; align-items:center;">${window.SsmIcons.key ? window.SsmIcons.key(12) : window.SsmIcons.edit(12)}</button>` : ''}
                             </span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
@@ -718,6 +730,7 @@ const AdminsApp = {
             const safeAvatarTbl = a.avatar_url ? (window.sanitizeSafeImgUrl ? window.sanitizeSafeImgUrl(a.avatar_url) : this.escapeAttr(a.avatar_url)) : '';
             const safeNamaTbl = this.escapeAttr(a.nama);
             const jsNamaTbl = window.escapeJsAttr ? window.escapeJsAttr(a.nama) : safeNamaTbl;
+            const jsEmailTbl = window.escapeJsAttr ? window.escapeJsAttr(a.email) : this.escapeAttr(a.email);
             const jsAvatarTbl = window.escapeJsAttr ? window.escapeJsAttr(safeAvatarTbl) : safeAvatarTbl;
 
             return `
@@ -751,6 +764,10 @@ const AdminsApp = {
                             <button type="button" onclick="AdminsApp.copyPasswordCell('pass_admin_${Number(a.id)}', this)" title="Salin kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--text-muted); display:inline-flex; align-items:center;">
                                 ${window.SsmIcons.copy(13)}
                             </button>
+                            ${this.isSuperAdminViewer ? `
+                            <button type="button" onclick="AdminsApp.openChangePasswordModal(${Number(a.id)}, '${jsNamaTbl}', '${jsEmailTbl}', 'admin')" title="Ubah kata sandi" style="background: none; border: none; cursor: pointer; padding: 2px 4px; color: var(--primary); display:inline-flex; align-items:center;">
+                                ${window.SsmIcons.key ? window.SsmIcons.key(13) : window.SsmIcons.edit(13)}
+                            </button>` : ''}
                         </div>
                     </td>
                     <td>
@@ -1028,6 +1045,214 @@ const AdminsApp = {
             alert('Kesalahan koneksi ke server.');
         } finally {
             if (selectEl) selectEl.disabled = false;
+        }
+    },
+
+    // 16. UBAH KATA SANDI PELANGGAN / ADMIN (KHUSUS SUPER ADMIN)
+    _passwordModalTarget: null,
+    _isUpdatingPassword: false,
+
+    ensurePasswordModal() {
+        let modal = document.getElementById('ssmChangePasswordModal');
+        if (modal) return modal;
+
+        modal = document.createElement('div');
+        modal.id = 'ssmChangePasswordModal';
+        modal.className = 'modal-overlay';
+        const keyIcon = window.SsmIcons && window.SsmIcons.key ? window.SsmIcons.key(16) : (window.SsmIcons ? window.SsmIcons.shield(16) : '');
+        const closeIcon = window.SsmIcons ? window.SsmIcons.x(15) : '&times;';
+        const eyeIcon = window.SsmIcons ? window.SsmIcons.eye(16) : '';
+
+        modal.innerHTML = `
+            <div class="modal-card" style="max-width: 440px;">
+                <div class="modal-header" style="padding: 18px 22px;">
+                    <div style="min-width: 0;">
+                        <h3 style="margin: 0; font-size: 16.5px; color: var(--text-dark); display: flex; align-items: center; gap: 8px;">
+                            ${keyIcon} <span>Ubah Kata Sandi</span>
+                        </h3>
+                        <p id="ssmPassModalSubtitle" style="margin: 3px 0 0 0; font-size: 12px; color: var(--text-muted); word-break: break-word;">Atur kata sandi baru untuk akun</p>
+                    </div>
+                    <button type="button" id="ssmPassCloseBtn" aria-label="Tutup modal ubah kata sandi" style="border: 1px solid var(--border-color); background: var(--bg-subtle); color: var(--text-dark); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${closeIcon}</button>
+                </div>
+
+                <form id="ssmChangePasswordForm">
+                    <div class="modal-body" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" style="font-weight: 700;">Kata Sandi Baru <span style="color: #ef4444;">*</span></label>
+                            <div class="password-input-group">
+                                <input type="password" id="ssmNewPassInput" class="form-control" placeholder="Minimal 6 karakter" minlength="6" maxlength="128" required autocomplete="new-password" style="border-radius: 10px;">
+                                <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('ssmNewPassInput', this)" title="Lihat kata sandi" aria-label="Lihat kata sandi">${eyeIcon}</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" style="font-weight: 700;">Konfirmasi Kata Sandi Baru <span style="color: #ef4444;">*</span></label>
+                            <div class="password-input-group">
+                                <input type="password" id="ssmConfirmPassInput" class="form-control" placeholder="Ulangi kata sandi baru" minlength="6" maxlength="128" required autocomplete="new-password" style="border-radius: 10px;">
+                                <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('ssmConfirmPassInput', this)" title="Lihat kata sandi" aria-label="Lihat kata sandi">${eyeIcon}</button>
+                            </div>
+                        </div>
+
+                        <div id="ssmPassErrorMsg" style="display: none; font-size: 12px; font-weight: 600; color: #ef4444; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 8px 11px;"></div>
+
+                        <small style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">Minimal 6 karakter. Jika mengubah sandi akun lain, sesi login lama akun tersebut otomatis direset.</small>
+                    </div>
+
+                    <div class="modal-footer" style="padding: 14px 22px; justify-content: flex-end; gap: 8px;">
+                        <button type="button" id="ssmPassCancelBtn" class="btn btn-outline btn-sm">Batal</button>
+                        <button type="submit" id="ssmPassSubmitBtn" class="btn btn-sm" style="background: #E8226C; color: #fff;">Simpan Kata Sandi</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) this.closeChangePasswordModal();
+        });
+        modal.querySelector('#ssmPassCloseBtn').addEventListener('click', () => this.closeChangePasswordModal());
+        modal.querySelector('#ssmPassCancelBtn').addEventListener('click', () => this.closeChangePasswordModal());
+        modal.querySelector('#ssmChangePasswordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.submitChangePassword();
+        });
+        return modal;
+    },
+
+    openChangePasswordModal(userId, userName = '', userEmail = '', accountType = 'user') {
+        if (!this.isSuperAdminViewer) {
+            alert('Akses Ditolak: Hanya Super Admin yang berhak mengubah kata sandi akun.');
+            return;
+        }
+        const modal = this.ensurePasswordModal();
+        this._passwordModalTarget = {
+            id: Number(userId),
+            nama: userName || 'Pengguna',
+            email: userEmail || '',
+            type: accountType === 'admin' ? 'admin' : 'user'
+        };
+
+        const subtitleEl = document.getElementById('ssmPassModalSubtitle');
+        if (subtitleEl) {
+            const label = this._passwordModalTarget.type === 'admin' ? 'Administrator' : 'Pelanggan';
+            subtitleEl.textContent = `${label}: ${this._passwordModalTarget.nama}${this._passwordModalTarget.email ? ` (${this._passwordModalTarget.email})` : ''}`;
+        }
+
+        const newPassEl = document.getElementById('ssmNewPassInput');
+        const confirmPassEl = document.getElementById('ssmConfirmPassInput');
+        const errEl = document.getElementById('ssmPassErrorMsg');
+        if (newPassEl) {
+            newPassEl.value = '';
+            newPassEl.type = 'password';
+        }
+        if (confirmPassEl) {
+            confirmPassEl.value = '';
+            confirmPassEl.type = 'password';
+        }
+        if (errEl) {
+            errEl.style.display = 'none';
+            errEl.textContent = '';
+        }
+
+        modal.classList.add('active');
+        setTimeout(() => { if (newPassEl) newPassEl.focus(); }, 60);
+    },
+
+    closeChangePasswordModal() {
+        const modal = document.getElementById('ssmChangePasswordModal');
+        if (modal) modal.classList.remove('active');
+        this._passwordModalTarget = null;
+    },
+
+    async submitChangePassword() {
+        if (this._isUpdatingPassword || !this._passwordModalTarget) return;
+
+        const target = this._passwordModalTarget;
+        const newPass = String(document.getElementById('ssmNewPassInput')?.value || '').trim();
+        const confirmPass = String(document.getElementById('ssmConfirmPassInput')?.value || '').trim();
+        const errEl = document.getElementById('ssmPassErrorMsg');
+        const showInlineErr = (msg) => {
+            if (errEl) {
+                errEl.textContent = msg;
+                errEl.style.display = 'block';
+            } else {
+                alert(msg);
+            }
+        };
+
+        if (!newPass || newPass.length < 6) {
+            showInlineErr('Kata sandi baru minimal harus 6 karakter!');
+            return;
+        }
+        if (newPass.length > 128) {
+            showInlineErr('Panjang kata sandi maksimal 128 karakter!');
+            return;
+        }
+        if (newPass !== confirmPass) {
+            showInlineErr('Konfirmasi kata sandi tidak cocok!');
+            return;
+        }
+        if (errEl) {
+            errEl.style.display = 'none';
+            errEl.textContent = '';
+        }
+
+        this._isUpdatingPassword = true;
+        const submitBtn = document.getElementById('ssmPassSubmitBtn');
+        const origText = submitBtn ? submitBtn.textContent : 'Simpan Kata Sandi';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Menyimpan...';
+        }
+
+        try {
+            const url = window.resolveApi
+                ? window.resolveApi('api/auth.php?action=update_password')
+                : '../api/auth.php?action=update_password';
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(window.Auth ? Auth.getAuthHeaders() : {})
+                },
+                body: JSON.stringify({ id: target.id, password: newPass })
+            });
+
+            const result = await res.json();
+            if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.remove('admins_list');
+                    SsmCache.remove('users_list_payload');
+                }
+                const targetAdmin = this.adminsList.find(a => Number(a.id) === target.id);
+                if (targetAdmin) {
+                    targetAdmin.password_plain = newPass;
+                    if (Number(target.id) !== Number(this.currentUserId)) targetAdmin.is_online = false;
+                }
+                const targetUser = this.usersList.find(u => Number(u.id) === target.id);
+                if (targetUser) targetUser.password_plain = newPass;
+
+                this.closeChangePasswordModal();
+                this.showToast('Kata Sandi Diperbarui', result.message || `Kata sandi "${target.nama}" berhasil diubah.`, 'online');
+
+                this.renderUsersTable();
+                if (this.adminsList.length > 0) {
+                    this.renderActiveSessions();
+                    this.renderAdminsTable();
+                }
+            } else {
+                showInlineErr(result.message || 'Gagal mengubah kata sandi akun.');
+            }
+        } catch (e) {
+            console.error('Update password error:', e);
+            showInlineErr('Kesalahan koneksi ke server.');
+        } finally {
+            this._isUpdatingPassword = false;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = origText;
+            }
         }
     }
 };

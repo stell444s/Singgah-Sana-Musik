@@ -646,6 +646,60 @@ const db = {
     };
   },
 
+  async updateUserPassword(id, { password_hash, password_plain }, currentUserId) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      throw new Error('ID akun tidak valid.');
+    }
+
+    const target = await this.findUserById(uid);
+    if (!target) {
+      throw new Error('Akun pengguna tidak ditemukan.');
+    }
+
+    const updatePayload = {
+      password_hash,
+      password_plain
+    };
+
+    if (isCloud && supabase) {
+      let { error } = await supabase
+        .from('users')
+        .update(updatePayload)
+        .eq('id', uid);
+      if (error && /(column .* does not exist|could not find the .* column)/i.test(error.message)) {
+        const fallback = await supabase
+          .from('users')
+          .update({ password_hash })
+          .eq('id', uid);
+        error = fallback.error;
+      }
+      if (error) throw error;
+    }
+
+    const targetMem = memoryDB.users.find(u => Number(u.id) === uid);
+    if (targetMem) {
+      targetMem.password_hash = password_hash;
+      targetMem.password_plain = password_plain;
+    }
+
+    // Jika Super Admin mengubah kata sandi akun lain, putus sesi lama akun tersebut agar wajib login ulang
+    if (Number(uid) !== Number(currentUserId)) {
+      if (target.role === 'admin') {
+        await this.revokeAdminUserSession(uid);
+      } else {
+        await this.revokeUserTokensBefore(uid);
+      }
+    }
+
+    return {
+      id: uid,
+      nama: target.nama,
+      email: target.email,
+      role: target.role
+    };
+  },
+
   async deleteAdminUser(id, currentUserId) {
     if (Number(id) === Number(currentUserId)) {
       throw new Error('Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif digunakan!');
