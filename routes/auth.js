@@ -381,6 +381,37 @@ async function handleDeleteAdmin(req, res) {
   }
 }
 
+// Handler: Ubah Jabatan Admin Lain (Khusus Super Admin)
+async function handleUpdateAdminRole(req, res) {
+  try {
+    const verified = await verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin' || !isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang berhak mengubah jabatan administrator.' });
+    }
+
+    const rawId = (req.body && req.body.id) || req.params.id || req.query.id;
+    const newRole = String((req.body && req.body.admin_role) || req.query.admin_role || '').trim();
+    const uid = Number(rawId);
+
+    if (!Number.isInteger(uid) || uid <= 0) {
+      return res.status(400).json({ status: 'error', message: 'ID administrator tidak valid.' });
+    }
+
+    const updated = await db.updateAdminRole(uid, newRole, decoded.id);
+    return res.json({
+      status: 'success',
+      message: `Jabatan "${updated.nama}" berhasil diubah menjadi ${updated.admin_role}.`,
+      data: updated
+    });
+  } catch (err) {
+    const msg = String(err.message || 'Gagal mengubah jabatan administrator.');
+    const code = /tidak ditemukan/i.test(msg) ? 404 : 400;
+    return res.status(code).json({ status: 'error', message: msg });
+  }
+}
+
 // Handler: Cabut Sesi Login Admin (Force Logout)
 async function handleRevokeSession(req, res) {
   try {
@@ -579,6 +610,7 @@ router.all('/', (req, res) => {
   if (action === 'leave' || action === 'offline') return handleLeave(req, res);
   if (action === 'admins' || action === 'list_admins') return handleListAdmins(req, res);
   if (action === 'create_admin') return handleCreateAdmin(req, res);
+  if (action === 'update_admin_role') return handleUpdateAdminRole(req, res);
   if (action === 'delete_admin') return handleDeleteAdmin(req, res);
   if (action === 'revoke_session') return handleRevokeSession(req, res);
   if (action === 'upload_avatar') return handleUploadAvatar(req, res);
@@ -605,6 +637,8 @@ router.post('/leave', handleLeave);
 router.get('/admins', handleListAdmins);
 router.post('/admins', handleCreateAdmin);
 router.post('/admins/create', handleCreateAdmin);
+router.post('/admins/role', handleUpdateAdminRole);
+router.put('/admins/:id/role', handleUpdateAdminRole);
 router.post('/admins/delete', handleDeleteAdmin);
 router.post('/admins/revoke', handleRevokeSession);
 router.post('/avatar', handleUploadAvatar);

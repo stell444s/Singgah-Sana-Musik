@@ -623,7 +623,22 @@ const AdminsApp = {
                     <div style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 12px 14px; font-size: 12px; margin-bottom: 14px; border: 1px solid var(--border-color);">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                             <span style="color: var(--text-muted);">Peran Hak Akses:</span>
-                            <strong style="color: var(--primary);">${this.escapeAttr(a.admin_role || 'Super Admin')}</strong>
+                            ${(() => {
+                                const currentRole = a.admin_role === 'Super Admin' ? 'Super Admin' : 'Admin Operasional';
+                                const isRootAdmin = Number(a.id) === 1 || String(a.email || '').toLowerCase() === 'admin@singgahsana.com';
+                                if (isSelf || isRootAdmin) {
+                                    return `<strong style="color: var(--primary);">${this.escapeAttr(a.admin_role || 'Super Admin')}${isRootAdmin ? ' (Utama)' : ''}</strong>`;
+                                }
+                                return `
+                                    <select data-prev="${this.escapeAttr(currentRole)}"
+                                            onchange="AdminsApp.changeAdminRole(${Number(a.id)}, this.value, '${jsNama}', this)"
+                                            aria-label="Ubah jabatan ${safeNama}"
+                                            style="padding: 4px 10px; font-size: 11.5px; font-weight: 700; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--primary); cursor: pointer;">
+                                        <option value="Admin Operasional" ${currentRole === 'Admin Operasional' ? 'selected' : ''}>Admin Operasional</option>
+                                        <option value="Super Admin" ${currentRole === 'Super Admin' ? 'selected' : ''}>Super Admin</option>
+                                    </select>
+                                `;
+                            })()}
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
                             <span style="color: var(--text-muted);">Alamat IP:</span>
@@ -961,6 +976,55 @@ const AdminsApp = {
         } catch (e) {
             console.error('Delete customer error:', e);
             alert('Kesalahan koneksi ke server.');
+        }
+    },
+
+    // 15. UBAH JABATAN ADMIN LAIN (KHUSUS SUPER ADMIN)
+    async changeAdminRole(adminId, newRole, adminName, selectEl) {
+        const prevRole = selectEl ? (selectEl.getAttribute('data-prev') || 'Admin Operasional') : '';
+        if (prevRole === newRole) return;
+
+        if (!confirm(`Ubah jabatan "${adminName}" dari "${prevRole}" menjadi "${newRole}"?\nSesi login admin ini akan disegarkan sehingga perlu masuk ulang.`)) {
+            if (selectEl) selectEl.value = prevRole;
+            return;
+        }
+
+        if (selectEl) selectEl.disabled = true;
+        try {
+            const url = window.resolveApi
+                ? window.resolveApi('api/auth.php?action=update_admin_role')
+                : '../api/auth.php?action=update_admin_role';
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(window.Auth ? Auth.getAuthHeaders() : {})
+                },
+                body: JSON.stringify({ id: Number(adminId), admin_role: newRole })
+            });
+
+            const result = await res.json();
+            if (result.status === 'success') {
+                if (selectEl) selectEl.setAttribute('data-prev', newRole);
+                if (window.SsmCache) SsmCache.remove('admins_list');
+                const target = this.adminsList.find(a => Number(a.id) === Number(adminId));
+                if (target) {
+                    target.admin_role = newRole;
+                    target.is_online = false;
+                }
+                this.showToast('Jabatan Diperbarui', result.message || `Jabatan ${adminName} diubah menjadi ${newRole}.`, 'online');
+                await this.loadAdmins(true);
+            } else {
+                if (selectEl) selectEl.value = prevRole;
+                alert(result.message || 'Gagal mengubah jabatan administrator.');
+            }
+        } catch (e) {
+            if (selectEl) selectEl.value = prevRole;
+            console.error('Change admin role error:', e);
+            alert('Kesalahan koneksi ke server.');
+        } finally {
+            if (selectEl) selectEl.disabled = false;
         }
     }
 };

@@ -604,6 +604,48 @@ const db = {
     return await this.createUser(newAdmin);
   },
 
+  async updateAdminRole(id, newRole, currentUserId) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      throw new Error('ID administrator tidak valid.');
+    }
+    if (uid === Number(currentUserId)) {
+      throw new Error('Anda tidak dapat mengubah jabatan akun Anda sendiri.');
+    }
+    const allowedRoles = ['Super Admin', 'Admin Operasional'];
+    if (!allowedRoles.includes(newRole)) {
+      throw new Error('Jabatan admin tidak valid! Pilih Super Admin atau Admin Operasional.');
+    }
+
+    const target = await this.findUserById(uid);
+    if (!target || target.role !== 'admin') {
+      throw new Error('Akun administrator tidak ditemukan.');
+    }
+    if (Number(target.id) === 1 || String(target.email || '').toLowerCase() === 'admin@singgahsana.com') {
+      throw new Error('Jabatan Super Admin Utama tidak dapat diubah.');
+    }
+
+    if (isCloud && supabase) {
+      const { error } = await supabase
+        .from('users')
+        .update({ admin_role: newRole })
+        .eq('id', uid)
+        .eq('role', 'admin');
+      if (error) throw error;
+    } else {
+      const targetMem = memoryDB.users.find(u => Number(u.id) === uid && u.role === 'admin');
+      if (targetMem) targetMem.admin_role = newRole;
+    }
+
+    await this.revokeAdminUserSession(uid);
+    return {
+      id: uid,
+      nama: target.nama,
+      email: target.email,
+      admin_role: newRole
+    };
+  },
+
   async deleteAdminUser(id, currentUserId) {
     if (Number(id) === Number(currentUserId)) {
       throw new Error('Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif digunakan!');
