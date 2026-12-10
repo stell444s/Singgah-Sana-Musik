@@ -353,7 +353,7 @@ const ReportsApp = {
         wrap.innerHTML = `
             <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
                 ${donutSvg}
-                <div style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+                <div class="svg-donut-legend" style="display: flex; flex-direction: column; gap: 8px;">
                     ${methods.map((m, idx) => `
                         <div class="rep-method-card" style="padding: 9px 12px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
