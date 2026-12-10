@@ -332,6 +332,49 @@ async function handleUpdateStatus(req, res) {
   }
 }
 
+// Update Status Banyak Booking Sekaligus (Admin)
+async function handleBatchUpdateStatus(req, res) {
+  try {
+    let { ids, booking_status, payment_status } = req.body || {};
+    if (typeof ids === 'string') {
+      try { ids = JSON.parse(ids); } catch (e) { ids = ids.split(',').map(s => s.trim()); }
+    }
+    const cleanIds = [...new Set((Array.isArray(ids) ? ids : []).map(x => Number(x)).filter(n => Number.isInteger(n) && n > 0))];
+    if (cleanIds.length === 0) {
+      return res.status(400).json({ status: 'error', message: 'Pilih minimal satu transaksi terlebih dahulu.' });
+    }
+
+    const allowedBookingStatuses = ['Menunggu', 'Aktif', 'Selesai', 'Dibatalkan'];
+    const allowedPaymentStatuses = ['Lunas', 'DP', 'Belum Bayar'];
+    const cleanPay = payment_status ? String(payment_status).trim() : '';
+    const cleanBook = booking_status ? String(booking_status).trim() : '';
+
+    if (!cleanPay && !cleanBook) {
+      return res.status(400).json({ status: 'error', message: 'Pilih status pembayaran atau status reservasi yang ingin diterapkan.' });
+    }
+    if (cleanBook && !allowedBookingStatuses.includes(cleanBook)) {
+      return res.status(400).json({ status: 'error', message: 'Status reservasi tidak valid!' });
+    }
+    if (cleanPay && !allowedPaymentStatuses.includes(cleanPay)) {
+      return res.status(400).json({ status: 'error', message: 'Status pembayaran tidak valid!' });
+    }
+
+    const updated = await db.batchUpdateBookingStatus(cleanIds, {
+      booking_status: cleanBook || undefined,
+      payment_status: cleanPay || undefined
+    });
+
+    return res.json({
+      status: 'success',
+      updated_count: updated.length,
+      message: `${updated.length} transaksi berhasil diperbarui!`,
+      data: updated
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+}
+
 // Delete Booking (Admin)
 async function handleDelete(req, res) {
   try {
@@ -434,6 +477,7 @@ router.all('/', optionalAuth, (req, res) => {
   if (action === 'check_conflict') return handleCheckConflict(req, res);
   if (action === 'create') return handleCreate(req, res);
   if (action === 'update_status') return requireAdmin(req, res, () => handleUpdateStatus(req, res));
+  if (action === 'batch_update_status') return requireAdmin(req, res, () => handleBatchUpdateStatus(req, res));
   if (action === 'complete_expired') return requireAdmin(req, res, () => handleCompleteExpired(req, res));
   if (action === 'delete') return requireAdmin(req, res, () => handleDelete(req, res));
   return handleList(req, res);
@@ -445,6 +489,7 @@ router.get('/live_status', handleLiveStatus);
 router.get('/check_conflict', handleCheckConflict);
 router.post('/create', optionalAuth, handleCreate);
 router.post('/update_status', requireAdmin, handleUpdateStatus);
+router.post('/batch_update_status', requireAdmin, handleBatchUpdateStatus);
 router.post('/complete_expired', requireAdmin, handleCompleteExpired);
 router.post('/delete', requireAdmin, handleDelete);
 router.post('/', optionalAuth, handleCreate);

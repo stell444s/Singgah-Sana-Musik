@@ -9,6 +9,8 @@ const AdminApp = {
     rawBookings: [],
     activeFilter: 'all',
     searchQuery: '',
+    selectedBookingIds: new Set(),
+    visibleBookingIds: [],
     _monitorStarted: false,
     _monitorTickCount: 0,
     _lastBannerSignature: '',
@@ -174,7 +176,7 @@ const AdminApp = {
             this.renderFilteredBookings();
             this.updateRentalMonitors(true);
         } else {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">Memuat data transaksi dari database...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">Memuat data transaksi dari database...</td></tr>';
         }
 
         try {
@@ -189,17 +191,18 @@ const AdminApp = {
                 this.renderFilteredBookings();
                 this.updateRentalMonitors(true);
             } else if (!cached) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Gagal memuat data transaksi.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 20px;">Gagal memuat data transaksi.</td></tr>';
             }
         } catch (e) {
             if (!cached) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Kesalahan jaringan saat memuat data.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #ef4444; padding: 20px;">Kesalahan jaringan saat memuat data.</td></tr>';
             }
         }
     },
 
     setFilter(filterName, btnEl) {
         this.activeFilter = filterName;
+        this.selectedBookingIds.clear();
         document.querySelectorAll('.filter-pill-btn').forEach(b => b.classList.remove('active'));
         if (btnEl) btnEl.classList.add('active');
         this.renderFilteredBookings();
@@ -227,6 +230,13 @@ const AdminApp = {
         const todayStr = new Date(nowMs + 7 * 3600 * 1000).toISOString().slice(0, 10);
         const getTiming = window.getRentalTimingInfo || (() => ({ phase: 'unknown', badgeText: '-', endDate: '', endTime: '', isMultiDay: false }));
 
+        const dpBadge = document.getElementById('filterDpBadge');
+        if (dpBadge) {
+            const dpCount = this.rawBookings.filter(b => b.payment_status === 'DP' && b.booking_status !== 'Batal' && b.booking_status !== 'Dibatalkan').length;
+            dpBadge.textContent = dpCount;
+            dpBadge.style.display = dpCount > 0 ? 'inline-flex' : 'none';
+        }
+
         let filtered = this.rawBookings.filter(b => {
             const timing = getTiming(b, nowMs);
 
@@ -242,6 +252,8 @@ const AdminApp = {
                 if (b.booking_status !== 'Menunggu') return false;
             } else if (this.activeFilter === 'lunas') {
                 if (b.payment_status !== 'Lunas') return false;
+            } else if (this.activeFilter === 'dp') {
+                if (b.payment_status !== 'DP') return false;
             } else if (this.activeFilter === 'belum_bayar') {
                 if (b.payment_status !== 'Belum Bayar' && b.payment_status !== 'DP') return false;
             } else if (this.activeFilter === 'selesai') {
@@ -257,19 +269,28 @@ const AdminApp = {
             return true;
         });
 
+        this.visibleBookingIds = filtered.map(b => Number(b.id));
+        const visibleSet = new Set(this.visibleBookingIds);
+        for (const sid of Array.from(this.selectedBookingIds)) {
+            if (!visibleSet.has(sid)) this.selectedBookingIds.delete(sid);
+        }
+
         if (filtered.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 36px;">
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 36px;">
                         <div style="font-size: 14px; font-weight: 600;">Tidak ada transaksi yang cocok</div>
                         <small style="color: var(--text-light);">Coba ubah kata kunci pencarian atau tab filter di atas.</small>
                     </td>
                 </tr>
             `;
+            this.syncBulkControlsState();
             return;
         }
 
         tbody.innerHTML = filtered.map(b => {
+            const bid = Number(b.id);
+            const isChecked = this.selectedBookingIds.has(bid);
             const durText = b.duration_hours >= 24
                 ? `${Math.floor(b.duration_hours / 24)} Hari` + (b.duration_hours % 24 > 0 ? ` ${b.duration_hours % 24} Jam` : '')
                 : `${b.duration_hours || 2} Jam`;
@@ -293,7 +314,10 @@ const AdminApp = {
             const isExpired = timing.phase === 'expired';
 
             return `
-            <tr class="table-row-hover ${isExpired ? 'rental-row-expired' : ''}" data-booking-row="${Number(b.id)}">
+            <tr class="table-row-hover ${isExpired ? 'rental-row-expired' : ''}" data-booking-row="${bid}">
+                <td data-label="Pilih" style="text-align: center;">
+                    <input type="checkbox" class="booking-row-cb" ${isChecked ? 'checked' : ''} onchange="AdminApp.toggleBookingSelection(${bid}, this.checked)" aria-label="Pilih ${esc(b.invoice_code)}" style="width: 15px; height: 15px; accent-color: #E8226C; cursor: pointer;">
+                </td>
                 <td data-label="No. Invoice">
                     <strong style="color: var(--primary); font-family: monospace; font-size: 12.5px; white-space: nowrap;">${esc(b.invoice_code)}</strong><br>
                     <small style="color: var(--text-muted);">${b.created_at ? esc(b.created_at.slice(0, 10)) : '-'}</small>
@@ -353,6 +377,121 @@ const AdminApp = {
             </tr>
         `;
         }).join('');
+        this.syncBulkControlsState();
+    },
+
+    toggleBookingSelection(id, checked) {
+        const bid = Number(id);
+        if (checked) {
+            this.selectedBookingIds.add(bid);
+        } else {
+            this.selectedBookingIds.delete(bid);
+        }
+        this.syncBulkControlsState();
+    },
+
+    toggleSelectAllBookings(checked) {
+        if (checked) {
+            (this.visibleBookingIds || []).forEach(id => this.selectedBookingIds.add(Number(id)));
+        } else {
+            this.selectedBookingIds.clear();
+        }
+        document.querySelectorAll('.booking-row-cb').forEach(cb => {
+            cb.checked = Boolean(checked);
+        });
+        this.syncBulkControlsState();
+    },
+
+    syncBulkControlsState() {
+        const totalVis = (this.visibleBookingIds || []).length;
+        const selectedCount = this.selectedBookingIds.size;
+        const allChecked = totalVis > 0 && selectedCount >= totalVis;
+
+        const cbHead = document.getElementById('selectAllBookingsCb');
+        const cbBar = document.getElementById('bulkSelectAllCb');
+        if (cbHead) cbHead.checked = allChecked;
+        if (cbBar) cbBar.checked = allChecked;
+
+        const countEl = document.getElementById('selectedBookingCount');
+        if (countEl) countEl.textContent = String(selectedCount);
+
+        const paySel = document.getElementById('bulkPaymentStatusSelect');
+        const bookSel = document.getElementById('bulkBookingStatusSelect');
+        const btnApply = document.getElementById('btnApplyBulkStatus');
+        const hasAction = Boolean((paySel && paySel.value) || (bookSel && bookSel.value));
+        if (btnApply) {
+            btnApply.disabled = selectedCount === 0 || !hasAction;
+        }
+    },
+
+    async applyBulkStatus() {
+        if (this._isApplyingBulk) return;
+        const ids = Array.from(this.selectedBookingIds);
+        const payVal = document.getElementById('bulkPaymentStatusSelect')?.value || '';
+        const bookVal = document.getElementById('bulkBookingStatusSelect')?.value || '';
+
+        if (ids.length === 0) {
+            alert('Pilih minimal satu pesanan terlebih dahulu.');
+            return;
+        }
+        if (!payVal && !bookVal) {
+            alert('Pilih status pembayaran atau status reservasi yang ingin diterapkan.');
+            return;
+        }
+
+        const changes = [];
+        if (payVal) changes.push(`Pembayaran -> ${payVal}`);
+        if (bookVal) changes.push(`Reservasi -> ${bookVal}`);
+        if (!confirm(`Terapkan perubahan (${changes.join(' & ')}) pada ${ids.length} pesanan terpilih?`)) {
+            return;
+        }
+
+        this._isApplyingBulk = true;
+        const btnApply = document.getElementById('btnApplyBulkStatus');
+        const origText = btnApply ? btnApply.textContent : 'Terapkan Status';
+        if (btnApply) {
+            btnApply.disabled = true;
+            btnApply.textContent = 'Menyimpan...';
+        }
+
+        try {
+            const apiUrl = window.resolveApi ? window.resolveApi('api/bookings.php?action=batch_update_status') : '../api/bookings.php?action=batch_update_status';
+            const res = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(window.Auth ? Auth.getAuthHeaders() : {})
+                },
+                body: JSON.stringify({
+                    ids,
+                    payment_status: payVal || undefined,
+                    booking_status: bookVal || undefined
+                })
+            });
+            const result = await res.json();
+            if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('admin_');
+                    SsmCache.clearPrefix('acc_');
+                    SsmCache.clearPrefix('rep_');
+                }
+                this.selectedBookingIds.clear();
+                const paySel = document.getElementById('bulkPaymentStatusSelect');
+                const bookSel = document.getElementById('bulkBookingStatusSelect');
+                if (paySel) paySel.value = '';
+                if (bookSel) bookSel.value = '';
+                alert(result.message || `${ids.length} pesanan berhasil diperbarui!`);
+                await Promise.all([this.loadKPI(), this.loadRecentBookings()]);
+            } else {
+                alert(result.message || 'Gagal menerapkan perubahan massal.');
+            }
+        } catch (e) {
+            alert('Kesalahan koneksi database saat memperbarui massal.');
+        } finally {
+            this._isApplyingBulk = false;
+            if (btnApply) btnApply.textContent = origText;
+            this.syncBulkControlsState();
+        }
     },
 
     // 3. MODAL UBAH STATUS

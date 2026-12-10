@@ -1007,27 +1007,116 @@ const db = {
   },
 
   async updateBookingStatus(id, { booking_status, payment_status }) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) return null;
+
+    let prev = null;
+    if (isCloud && supabase) {
+      const { data: existing, error: fetchErr } = await supabase
+        .from('bookings')
+        .select('*')
+        .eq('id', uid)
+        .single();
+      if (fetchErr || !existing) return null;
+      prev = existing;
+    } else {
+      prev = memoryDB.bookings.find(b => Number(b.id) === uid) || null;
+      if (!prev) return null;
+    }
+
+    const nextBooking = booking_status || prev.booking_status;
+    const nextPayment = payment_status || prev.payment_status;
     const updatePayload = {};
     if (booking_status) updatePayload.booking_status = booking_status;
     if (payment_status) updatePayload.payment_status = payment_status;
 
-    if (isCloud) {
-      const { data, error } = await supabase
-        .from('bookings')
-        .update(updatePayload)
-        .eq('id', id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    } else {
-      const idx = memoryDB.bookings.findIndex(b => b.id === Number(id));
-      if (idx !== -1) {
-        memoryDB.bookings[idx] = { ...memoryDB.bookings[idx], ...updatePayload };
-        return memoryDB.bookings[idx];
+    let updated = prev;
+    if (Object.keys(updatePayload).length > 0) {
+      if (isCloud && supabase) {
+        const { data, error } = await supabase
+          .from('bookings')
+          .update(updatePayload)
+          .eq('id', uid)
+          .select()
+          .single();
+        if (error) throw error;
+        updated = data;
+      } else {
+        const idx = memoryDB.bookings.findIndex(b => Number(b.id) === uid);
+        if (idx !== -1) {
+          memoryDB.bookings[idx] = { ...memoryDB.bookings[idx], ...updatePayload };
+          updated = memoryDB.bookings[idx];
+        }
       }
-      return null;
     }
+
+    // Sinkronisasi Jurnal Akuntansi Otomatis (Kas 111, Piutang 112, Pendapatan 411)
+    try {
+      const totalPrice = parseFloat(prev.total_price || 0);
+      if (totalPrice > 0) {
+        const paidShare = (st) => (st === 'Lunas' ? totalPrice : (st === 'DP' ? Math.round(totalPrice * 0.5) : 0));
+        const wasCancelled = prev.booking_status === 'Batal' || prev.booking_status === 'Dibatalkan';
+        const nowCancelled = nextBooking === 'Batal' || nextBooking === 'Dibatalkan';
+        const prevPaid = paidShare(prev.payment_status);
+        const nextPaid = paidShare(nextPayment);
+        const wibDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+
+        let lines = [];
+        let keterangan = '';
+
+        if (!wasCancelled && nowCancelled) {
+          lines.push({ kode_akun: '411', debit: totalPrice, kredit: 0 });
+          if (prevPaid > 0) lines.push({ kode_akun: '111', debit: 0, kredit: prevPaid });
+          const rem = totalPrice - prevPaid;
+          if (rem > 0) lines.push({ kode_akun: '112', debit: 0, kredit: rem });
+          keterangan = `Pembatalan sewa ${prev.item_name} (${prev.invoice_code}) - ${prev.customer_name}`;
+        } else if (wasCancelled && !nowCancelled) {
+          if (nextPaid > 0) lines.push({ kode_akun: '111', debit: nextPaid, kredit: 0 });
+          const rem = totalPrice - nextPaid;
+          if (rem > 0) lines.push({ kode_akun: '112', debit: rem, kredit: 0 });
+          lines.push({ kode_akun: '411', debit: 0, kredit: totalPrice });
+          keterangan = `Aktivasi ulang sewa ${prev.item_name} (${prev.invoice_code}) - ${prev.customer_name}`;
+        } else if (!wasCancelled && !nowCancelled && prev.payment_status !== nextPayment) {
+          const delta = nextPaid - prevPaid;
+          if (delta > 0) {
+            lines = [
+              { kode_akun: '111', debit: delta, kredit: 0 },
+              { kode_akun: '112', debit: 0, kredit: delta }
+            ];
+            keterangan = `Pelunasan (${prev.payment_status} -> ${nextPayment}) ${prev.item_name} (${prev.invoice_code}) - ${prev.customer_name}`;
+          } else if (delta < 0) {
+            const absDelta = Math.abs(delta);
+            lines = [
+              { kode_akun: '112', debit: absDelta, kredit: 0 },
+              { kode_akun: '111', debit: 0, kredit: absDelta }
+            ];
+            keterangan = `Penyesuaian bayar (${prev.payment_status} -> ${nextPayment}) ${prev.item_name} (${prev.invoice_code}) - ${prev.customer_name}`;
+          }
+        }
+
+        if (lines.length >= 2) {
+          await this.createJournal({
+            booking_id: uid,
+            tanggal: wibDate,
+            keterangan
+          }, lines);
+        }
+      }
+    } catch (jErr) {
+      console.warn('Auto settlement journal error:', jErr.message);
+    }
+
+    return updated;
+  },
+
+  async batchUpdateBookingStatus(ids, { booking_status, payment_status }) {
+    const cleanIds = [...new Set((ids || []).map(x => Number(x)).filter(n => Number.isInteger(n) && n > 0))].slice(0, 100);
+    const updatedList = [];
+    for (const id of cleanIds) {
+      const res = await this.updateBookingStatus(id, { booking_status, payment_status });
+      if (res) updatedList.push(res);
+    }
+    return updatedList;
   },
 
   async deleteBooking(id) {
