@@ -922,9 +922,11 @@ const App = {
             ? `${Math.floor(durH / 24)} Hari` + (durH % 24 > 0 ? ` ${durH % 24} Jam` : ` (${durH} Jam)`)
             : `${durH} Jam`;
         const invCode = b.invoice_code || '-';
-        const origin = (typeof window !== 'undefined' && window.location && window.location.origin && !window.location.origin.startsWith('file'))
+        const hasBrowserOrigin = typeof window !== 'undefined' && window.location && window.location.origin && !window.location.origin.startsWith('file');
+        const isVercelSubdomain = hasBrowserOrigin && /\.vercel\.app$/i.test(window.location.hostname || '');
+        const origin = (hasBrowserOrigin && !isVercelSubdomain)
             ? window.location.origin
-            : 'https://singgah-sana-musik.vercel.app';
+            : 'https://singgah-sana-musik.my.id';
         const receiptLink = `${origin}/struk.html?code=${encodeURIComponent(invCode)}`;
         const waText = encodeURIComponent(
             `*KONFIRMASI BOOKING - SINGGAH SANA MUSIK*\n` +
