@@ -5081,6 +5081,54 @@ body.login-split-body::after {
     }
 }
 
+/* ========================================================
+   MOBILE ANTI-CLIPPING & MODAL RESPONSIVE SAFEGUARDS
+   ======================================================== */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
+.modal .modal-content,
+.modal-overlay .modal-card {
+    max-height: 92vh;
+    max-height: 92dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+@media (max-width: 560px) {
+    .modal .modal-content {
+        padding: 18px !important;
+        width: calc(100% - 20px) !important;
+        border-radius: 18px !important;
+    }
+    .editorial-invoice-toolbar {
+        padding: 12px 14px;
+        gap: 8px;
+    }
+    .svg-donut-legend,
+    .corp-inv-kv-table,
+    .corp-inv-pay-col,
+    .corp-inv-sum-col {
+        min-width: 0 !important;
+        max-width: 100%;
+        width: 100%;
+    }
+    .corp-inv-sign-box {
+        width: 100%;
+        max-width: 210px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    .pill-bar-glass {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+}
+
 
 
 

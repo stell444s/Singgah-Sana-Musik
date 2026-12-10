@@ -32,6 +32,9 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  if (process.env.VERCEL || req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://wejwtgpqhttcpctudpkp.supabase.co https://*.vercel.app; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
@@ -72,11 +75,42 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(upload.any());
 
+// 2a. SANITASI PROTOTYPE POLLUTION & NULL-BYTE INJECTION PADA INPUT REQUEST
+function stripDangerousKeys(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) {
+    for (let i = 0; i < obj.length; i++) obj[i] = stripDangerousKeys(obj[i]);
+    return obj;
+  }
+  for (const key of Object.keys(obj)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      delete obj[key];
+    } else if (typeof obj[key] === 'string') {
+      obj[key] = obj[key].replace(/\0/g, '');
+    } else if (typeof obj[key] === 'object') {
+      stripDangerousKeys(obj[key]);
+    }
+  }
+  return obj;
+}
+app.use((req, _res, next) => {
+  if (req.body && typeof req.body === 'object') stripDangerousKeys(req.body);
+  if (req.query && typeof req.query === 'object') stripDangerousKeys(req.query);
+  next();
+});
+
 // 2b. IN-MEMORY RATE LIMITER (Anti Brute-Force Login & Spam Request)
 const rateStore = new Map();
+function getTrustedClientIp(req) {
+  if (process.env.VERCEL) {
+    const xff = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (xff) return xff.replace('::ffff:', '');
+  }
+  return String(req.socket?.remoteAddress || '127.0.0.1').replace('::ffff:', '');
+}
 function createRateLimiter({ windowMs, max, keyPrefix, message }) {
   return (req, res, next) => {
-    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1').replace('::ffff:', '');
+    const ip = getTrustedClientIp(req);
     const key = `${keyPrefix}:${ip}`;
     const now = Date.now();
     let entry = rateStore.get(key);
@@ -122,15 +156,15 @@ const apiGlobalLimiter = createRateLimiter({
 });
 
 app.use('/api', apiGlobalLimiter);
-app.use(['/api/auth/login', '/api/auth/register'], authLimiter);
-app.use('/api/auth', (req, res, next) => {
-  const act = (req.query.action || req.body?.action || '').toLowerCase();
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth.php/login', '/api/auth.php/register'], authLimiter);
+app.use(['/api/auth', '/api/auth.php'], (req, res, next) => {
+  const act = String(req.query.action || req.body?.action || '').toLowerCase();
   if (act === 'login' || act === 'register') return authLimiter(req, res, next);
   next();
 });
-app.use('/api/bookings/create', bookingCreateLimiter);
-app.use('/api/bookings', (req, res, next) => {
-  const act = (req.query.action || req.body?.action || '').toLowerCase();
+app.use(['/api/bookings/create', '/api/bookings.php/create'], bookingCreateLimiter);
+app.use(['/api/bookings', '/api/bookings.php'], (req, res, next) => {
+  const act = String(req.query.action || req.body?.action || '').toLowerCase();
   if (req.method === 'POST' && (act === 'create' || !act)) return bookingCreateLimiter(req, res, next);
   next();
 });

@@ -7,7 +7,7 @@
     <meta name="description" content="Penyewaan studio musik Singgah Sana Musik. Booking studio via WhatsApp, katalog inventaris alat musik, dan cek jadwal latihan.">
 
     <!-- Anti-FOUC Theme Script -->
-    <script src="js/theme.js?v=20261229"></script>
+    <script src="js/theme.js?v=20261232"></script>
 
     <!-- Fonts: Bricolage Grotesque & IBM Plex Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261231">
+    <link rel="stylesheet" href="css/style.css?v=20261232">
 </head>
 <body>
 
@@ -171,10 +171,10 @@
                             <div style="text-align: center; color: var(--text-muted); font-size: 12px; padding: 20px;">Memuat status monitor studio...</div>
                         </div>
 
-                        <div style="border-top: 1px solid var(--border-color); padding-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
-                            <span style="color: var(--text-muted);">Tersedia booking per jam maupun harian</span>
+                        <div style="border-top: 1px solid var(--border-color); padding-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px;">
+                            <span style="color: var(--text-muted);">Sewa per jam &amp; harian</span>
                             <a href="#bookingSection" class="btn btn-sm" style="font-size: 11px;">
-                                Langsung Pesan &rarr;
+                                Pesan &rarr;
                             </a>
                         </div>
                     </div>
@@ -395,9 +395,9 @@
                             <div class="ticket-header">
                                 <div>
                                     <span style="font-size: 11px; font-weight: 800; color: var(--accent-orange); text-transform: uppercase; letter-spacing: 0.8px;">RINGKASAN PEMESANAN</span>
-                                    <h4 style="font-size: 17px; margin-top: 2px;">Kartu Rincian Sesi</h4>
+                                    <h4 style="font-size: 17px; margin-top: 2px;">Rincian Sesi</h4>
                                 </div>
-                                <span class="badge badge-success">Hitung Otomatis</span>
+                                <span class="badge badge-success">Estimasi</span>
                             </div>
 
                             <div style="font-size: 13.5px; display: flex; flex-direction: column; gap: 11px; margin-bottom: 16px;">
@@ -421,12 +421,12 @@
 
                             <div class="ticket-dashed-line"></div>
 
-                            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
                                 <div>
-                                    <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">TOTAL BIAYA ESTIMASI</span>
-                                    <div style="font-size: 11px; color: var(--text-muted);">Kalkulasi otomatis sistem</div>
+                                    <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">TOTAL BIAYA</span>
+                                    <div style="font-size: 11px; color: var(--text-muted);">Termasuk tambahan alat</div>
                                 </div>
-                                <span id="calcGrandTotal" style="font-size: 26px; font-weight: 900; color: var(--accent-orange); font-family: var(--font-body);">
+                                <span id="calcGrandTotal" style="font-size: clamp(21px, 5vw, 26px); font-weight: 900; color: var(--accent-orange); font-family: var(--font-body);">
                                     Rp 0
                                 </span>
                             </div>
@@ -632,7 +632,7 @@
     </footer>
 
     <!-- Scripts Controller -->
-    <script src="js/auth.js?v=20261230"></script>
-    <script src="js/app.js?v=20261230"></script>
+    <script src="js/auth.js?v=20261232"></script>
+    <script src="js/app.js?v=20261232"></script>
 </body>
 </html>

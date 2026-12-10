@@ -30,12 +30,18 @@ const InventoryApp = {
     },
 
     resolvePhoto(url) {
-        if (!url) return 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80';
-        if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-            return url;
+        const fallback = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80';
+        if (!url) return fallback;
+        const s = String(url).trim();
+        if (/^(javascript|vbscript):/i.test(s)) return fallback;
+        if (s.startsWith('data:')) {
+            return /^data:image\/(?:jpeg|jpg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(s) ? s : fallback;
         }
-        const clean = url.replace(/^\/+/, '');
-        return `../${clean}`;
+        const esc = window.escapeHtml || (x => x);
+        if (s.startsWith('http://') || s.startsWith('https://')) {
+            return esc(s);
+        }
+        return `../${esc(s.replace(/^\/+/, ''))}`;
     },
 
     async loadItems() {

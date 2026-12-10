@@ -36,11 +36,27 @@ async function handleAddCOA(req, res) {
       return res.status(400).json({ status: 'error', message: 'Semua kolom akun COA wajib diisi!' });
     }
 
+    const cleanKode = String(kode_akun).trim();
+    const cleanNama = String(nama_akun).trim();
+    const cleanTipe = String(tipe_akun).trim().toLowerCase();
+    const rawSaldo = String(saldo_normal).trim().toLowerCase();
+    const cleanSaldo = rawSaldo === 'kredit' ? 'credit' : rawSaldo;
+
+    if (!/^[A-Za-z0-9.\-_]{1,20}$/.test(cleanKode) || cleanNama.length < 2 || cleanNama.length > 120) {
+      return res.status(400).json({ status: 'error', message: 'Kode akun (maks 20 karakter alfanumerik) atau nama akun tidak valid!' });
+    }
+    if (!['asset', 'liability', 'equity', 'revenue', 'expense'].includes(cleanTipe)) {
+      return res.status(400).json({ status: 'error', message: 'Tipe akun COA tidak valid!' });
+    }
+    if (!['debit', 'credit'].includes(cleanSaldo)) {
+      return res.status(400).json({ status: 'error', message: 'Saldo normal akun harus debit atau credit!' });
+    }
+
     const newCOA = await db.createCOA({
-      kode_akun: kode_akun.trim(),
-      nama_akun: nama_akun.trim(),
-      tipe_akun,
-      saldo_normal
+      kode_akun: cleanKode,
+      nama_akun: cleanNama,
+      tipe_akun: cleanTipe,
+      saldo_normal: cleanSaldo
     });
 
     return res.json({
@@ -99,6 +115,13 @@ async function handleCreateJournal(req, res) {
     let { tanggal, keterangan, lines } = req.body;
     if (!tanggal || !keterangan) {
       return res.status(400).json({ status: 'error', message: 'Tanggal dan keterangan jurnal wajib diisi!' });
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tanggal).trim())) {
+      return res.status(400).json({ status: 'error', message: 'Format tanggal jurnal tidak valid (YYYY-MM-DD)!' });
+    }
+    if (String(keterangan).trim().length > 300) {
+      return res.status(400).json({ status: 'error', message: 'Keterangan jurnal maksimal 300 karakter!' });
     }
 
     if (typeof lines === 'string') {

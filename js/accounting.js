@@ -271,11 +271,12 @@ const AccountingApp = {
                 }
 
                 if (container) {
+                    const esc = window.escapeHtml || (s => String(s || ''));
                     container.innerHTML = rows.map(j => {
                         const linesHtml = (j.lines || []).map(l => `
                             <tr style="border-bottom: 1px dashed var(--border-color); font-size: 13px;">
                                 <td style="padding: 8px 12px; ${parseFloat(l.kredit) > 0 ? 'padding-left: 36px;' : ''}">
-                                    <strong>[${l.kode_akun}]</strong> ${l.nama_akun}
+                                    <strong>[${esc(l.kode_akun)}]</strong> ${esc(l.nama_akun)}
                                 </td>
                                 <td style="padding: 8px 12px; text-align: right; font-family: monospace; color: var(--primary);">
                                     ${parseFloat(l.debit) > 0 ? this.formatRupiah(l.debit) : '-'}
@@ -291,11 +292,11 @@ const AccountingApp = {
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
                                     <div>
                                         <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
-                                            Tanggal: ${j.tanggal}
+                                            Tanggal: ${esc(j.tanggal)}
                                         </span>
-                                        <h4 style="font-size: 15px; margin-top: 2px;">${j.keterangan}</h4>
+                                        <h4 style="font-size: 15px; margin-top: 2px;">${esc(j.keterangan)}</h4>
                                     </div>
-                                    <span class="badge badge-info" style="font-family: monospace;">Ref #${j.id}</span>
+                                    <span class="badge badge-info" style="font-family: monospace;">Ref #${Number(j.id)}</span>
                                 </div>
                                 <table style="width: 100%; border-collapse: collapse;">
                                     <thead>
@@ -419,10 +420,11 @@ const AccountingApp = {
 
             if (result.status === 'success') {
                 const list = result.data || result.trial_balance || [];
+                const esc = window.escapeHtml || (s => String(s || ''));
                 tbody.innerHTML = list.map(r => `
                     <tr>
-                        <td style="font-family: monospace; white-space: nowrap;"><strong>${r.kode_akun}</strong></td>
-                        <td style="min-width: 210px;"><strong>${r.nama_akun}</strong> <small style="color: var(--text-muted); text-transform: uppercase;">(${r.tipe_akun})</small></td>
+                        <td style="font-family: monospace; white-space: nowrap;"><strong>${esc(r.kode_akun)}</strong></td>
+                        <td style="min-width: 190px;"><strong>${esc(r.nama_akun)}</strong> <small style="color: var(--text-muted); text-transform: uppercase;">(${esc(r.tipe_akun)})</small></td>
                         <td style="text-align: right; font-family: monospace; font-weight: 700; white-space: nowrap; color: var(--palette-green);">
                             ${(r.final_debit || r.debit) > 0 ? this.formatRupiah(r.final_debit || r.debit) : '-'}
                         </td>
@@ -1079,8 +1081,9 @@ const AccountingApp = {
         this.journalRowCount++;
         const rowId = this.journalRowCount;
 
+        const esc = window.escapeHtml || (s => String(s || ''));
         const optionsHtml = this.coaList.map(c => `
-            <option value="${c.kode_akun}">[${c.kode_akun}] ${c.nama_akun}</option>
+            <option value="${esc(c.kode_akun)}">[${esc(c.kode_akun)}] ${esc(c.nama_akun)}</option>
         `).join('');
 
         const tr = document.createElement('tr');
@@ -1518,12 +1521,13 @@ const AccountingApp = {
                 });
             }
 
+            const esc = window.escapeHtml || (s => String(s || ''));
             htmlRows += `
                 <tr style="${isValid ? '' : 'background: rgba(239, 68, 68, 0.08);'}">
-                    <td><strong style="font-family: monospace;">${kode || '-'}</strong></td>
-                    <td><strong>${nama || '<span style="color:#ef4444;">(Wajib diisi)</span>'}</strong></td>
-                    <td><span class="badge" style="font-size: 11px;">${jenis || tipe}</span></td>
-                    <td><span class="badge ${rekonsiliasi.toUpperCase().includes('TRUE') ? 'badge-lunas' : 'badge-belum'}" style="font-size: 10px;">${rekonsiliasi}</span></td>
+                    <td><strong style="font-family: monospace;">${esc(kode || '-')}</strong></td>
+                    <td><strong>${nama ? esc(nama) : '<span style="color:#ef4444;">(Wajib diisi)</span>'}</strong></td>
+                    <td><span class="badge" style="font-size: 11px;">${esc(jenis || tipe)}</span></td>
+                    <td><span class="badge ${rekonsiliasi.toUpperCase().includes('TRUE') ? 'badge-lunas' : 'badge-belum'}" style="font-size: 10px;">${esc(rekonsiliasi)}</span></td>
                     <td>
                         ${isValid 
                             ? `<span class="badge badge-lunas" style="font-size: 10px; display:inline-flex; align-items:center; gap:4px;">${window.SsmIcons.check(11)} Valid</span>` 

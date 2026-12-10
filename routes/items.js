@@ -107,6 +107,9 @@ async function handleAdd(req, res) {
   try {
     const { tipe = 'alat', nama, harga = 0, status = 'tersedia', deskripsi = '', gambar = '' } = req.body;
     if (!nama) return res.status(400).json({ status: 'error', message: 'Nama item wajib diisi!' });
+    if (String(nama).trim().length > 120 || String(deskripsi || '').length > 600) {
+      return res.status(400).json({ status: 'error', message: 'Nama atau deskripsi item melebihi batas karakter!' });
+    }
 
     const uploadedPath = saveUploadedImage(req.files);
     let finalImg = uploadedPath || sanitizeImageUrl(gambar);
@@ -149,6 +152,9 @@ async function handleUpdate(req, res) {
 
     if (!id || !nama) {
       return res.status(400).json({ status: 'error', message: 'ID dan Nama item wajib diisi!' });
+    }
+    if (String(nama).trim().length > 120 || String(deskripsi || '').length > 600) {
+      return res.status(400).json({ status: 'error', message: 'Nama atau deskripsi item melebihi batas karakter!' });
     }
 
     const uploadedPath = saveUploadedImage(req.files);

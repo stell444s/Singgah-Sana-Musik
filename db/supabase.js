@@ -1119,8 +1119,16 @@ const db = {
     let sumD = 0;
     let sumK = 0;
     lines.forEach(l => {
-      sumD += parseFloat(l.debit || 0);
-      sumK += parseFloat(l.kredit || 0);
+      const d = parseFloat(l.debit || 0);
+      const k = parseFloat(l.kredit || 0);
+      if (!Number.isFinite(d) || !Number.isFinite(k) || d < 0 || k < 0) {
+        throw new Error('Nominal debit dan kredit jurnal harus berupa angka positif yang valid!');
+      }
+      if (!l.kode_akun || !/^[A-Za-z0-9.\-_]{1,20}$/.test(String(l.kode_akun).trim())) {
+        throw new Error('Kode akun pada baris jurnal tidak valid!');
+      }
+      sumD += d;
+      sumK += k;
     });
 
     if (Math.abs(sumD - sumK) > 0.01 || sumD <= 0) {

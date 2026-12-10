@@ -55,6 +55,36 @@ window.escapeHtml = function(str) {
         .replace(/'/g, '&#39;');
 };
 
+// Helper Anti-Injeksi untuk string di dalam atribut JS inline seperti onclick="fn('...')"
+window.escapeJsAttr = function(str) {
+    if (str === null || str === undefined) return '';
+    const jsSafe = String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '')
+        .replace(/\n/g, '\\n')
+        .replace(/\u2028/g, '')
+        .replace(/\u2029/g, '');
+    return window.escapeHtml(jsSafe);
+};
+
+// Helper Validasi URL Gambar Aman (Mencegah javascript:, data:text/html, atau data:image/svg+xml)
+window.sanitizeSafeImgUrl = function(url, fallback = '') {
+    if (!url) return window.escapeHtml(fallback);
+    const s = String(url).trim();
+    if (/^(javascript|vbscript):/i.test(s)) return window.escapeHtml(fallback);
+    if (s.startsWith('data:')) {
+        if (!/^data:image\/(?:jpeg|jpg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) {
+            return window.escapeHtml(fallback);
+        }
+        return s;
+    }
+    if (/^https?:\/\//i.test(s)) {
+        return window.escapeHtml(s);
+    }
+    return window.escapeHtml(s.replace(/^\/+/, ''));
+};
+
 // Kumpulan Ikon SVG Profesional Global (Menggantikan emotikon di seluruh sistem)
 window.SsmIcons = {
     svg(body, size = 14, extraStyle = '') {

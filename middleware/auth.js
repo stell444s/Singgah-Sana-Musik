@@ -26,7 +26,7 @@ function generateToken(user) {
     admin_role: user.role === 'admin' ? adminRole : undefined,
     no_hp: user.no_hp || ''
   };
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS256' });
 }
 
 /**
@@ -53,7 +53,7 @@ async function optionalAuth(req, res, next) {
     return next();
   }
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (await db.isTokenRevokedAsync(token, decoded)) {
       req.user = null;
     } else {
@@ -78,7 +78,7 @@ async function requireAuth(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (await db.isTokenRevokedAsync(token, decoded)) {
       return res.status(401).json({
         status: 'error',

@@ -22,8 +22,11 @@ async function handleLogin(req, res) {
       return res.status(400).json({ status: 'error', message: 'Email dan kata sandi wajib diisi!' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPass = password.trim();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanPass = String(password).trim();
+    if (cleanEmail.length > 150 || cleanPass.length > 128) {
+      return res.status(400).json({ status: 'error', message: 'Panjang email atau kata sandi tidak valid!' });
+    }
 
     let user = await db.findUserByEmail(cleanEmail);
     // Fallback otomatis jika akun admin utama dicari saat database kosong
@@ -101,12 +104,21 @@ async function handleRegister(req, res) {
       return res.status(400).json({ status: 'error', message: 'Nama, email, dan kata sandi wajib diisi!' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanNama = String(nama).trim();
+    const cleanPass = String(password).trim();
+    const cleanHp = no_hp ? String(no_hp).trim() : '08123456789';
+    if (cleanNama.length > 100 || cleanEmail.length > 150 || cleanPass.length > 128 || cleanHp.length > 25) {
+      return res.status(400).json({ status: 'error', message: 'Panjang input melebihi batas karakter yang diizinkan!' });
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ status: 'error', message: 'Format email tidak valid!' });
     }
-    if (password.trim().length < 6) {
+    if (cleanPass.length < 6) {
       return res.status(400).json({ status: 'error', message: 'Kata sandi minimal harus 6 karakter!' });
+    }
+    if (no_hp && !/^[\d+\-\s()]{7,25}$/.test(cleanHp)) {
+      return res.status(400).json({ status: 'error', message: 'Format nomor WhatsApp tidak valid!' });
     }
     const existing = await db.findUserByEmail(cleanEmail);
     if (existing) {
@@ -156,7 +168,7 @@ async function verifyTokenSafe(req) {
   const token = extractToken(req);
   if (!token) return null;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (await db.isTokenRevokedAsync(token, decoded)) return null;
     return { token, decoded };
   } catch (err) {
@@ -204,7 +216,7 @@ async function handleLogout(req, res) {
   if (token) {
     db.revokeToken(token);
     try {
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
       if (decoded && decoded.id) {
         await db.revokeAdminUserSession(decoded.id);
       }
@@ -235,7 +247,7 @@ async function handleLeave(req, res) {
 
   if (token) {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
       if (decoded && decoded.role === 'admin') userId = decoded.id;
     } catch (e) {}
   }
@@ -304,7 +316,10 @@ async function handleCreateAdmin(req, res) {
       return res.status(400).json({ status: 'error', message: 'Nama, email, dan kata sandi admin wajib diisi!' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (String(nama).trim().length > 100 || cleanEmail.length > 150 || String(password).trim().length > 128 || String(no_hp || '').trim().length > 25) {
+      return res.status(400).json({ status: 'error', message: 'Panjang input admin melebihi batas yang diizinkan!' });
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ status: 'error', message: 'Format email admin tidak valid!' });
     }

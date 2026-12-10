@@ -67,11 +67,14 @@ const App = {
     },
 
     resolvePhoto(url, fallback) {
-        if (!url) return fallback;
-        if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
-            return url;
+        if (window.sanitizeSafeImgUrl) {
+            return window.sanitizeSafeImgUrl(url, fallback);
         }
-        return url.replace(/^\/+/, '');
+        if (!url) return fallback;
+        if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:image/')) {
+            return window.escapeHtml ? window.escapeHtml(url) : url;
+        }
+        return (window.escapeHtml ? window.escapeHtml(url) : url).replace(/^\/+/, '');
     },
 
     // 1. MEMUAT DATA DARI API (Dengan Instant Cache agar langsung tampil 0ms)
@@ -273,7 +276,7 @@ const App = {
             }
 
             return `
-            <div class="console-room-item" onclick="App.selectForBooking(${s.id})" style="cursor: pointer;" title="Klik untuk langsung pilih ${esc(s.nama)}">
+            <div class="console-room-item" onclick="App.selectForBooking(${Number(s.id)})" style="cursor: pointer;" title="Klik untuk langsung pilih ${esc(s.nama)}">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="width: 28px; height: 28px; border-radius: 6px; background: #E8226C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; box-shadow: 0 4px 10px rgba(232, 34, 108, 0.35);">
                         0${idx + 1}

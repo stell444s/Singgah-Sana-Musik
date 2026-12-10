@@ -174,10 +174,17 @@ async function handleCreate(req, res) {
         message: 'Format tanggal sewa tidak valid (gunakan YYYY-MM-DD)!'
       });
     }
-    if (String(customer_name).trim().length > 120 || String(notes || '').length > 500) {
+    const cleanPhoneInput = String(customer_phone).trim();
+    if (!/^[\d+\-\s()]{7,25}$/.test(cleanPhoneInput)) {
       return res.status(400).json({
         status: 'error',
-        message: 'Panjang nama atau catatan melebihi batas yang diperbolehkan!'
+        message: 'Format nomor WhatsApp tidak valid (gunakan 7-25 digit angka)!'
+      });
+    }
+    if (String(customer_name).trim().length > 120 || String(notes || '').length > 500 || String(extra_items || '').length > 250) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Panjang nama, tambahan alat, atau catatan melebihi batas yang diperbolehkan!'
       });
     }
 
@@ -212,7 +219,7 @@ async function handleCreate(req, res) {
 
     // Hitung total harga MUTLAK di server (abaikan total_price manipulatif dari client)
     let extraTotal = 0;
-    const addonList = (extra_items || '').split(',').map(s => s.trim()).filter(Boolean);
+    const addonList = String(extra_items || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 10);
     addonList.forEach(addon => {
       extraTotal += ADDON_PRICES[addon.toLowerCase()] || 15000;
     });
@@ -254,9 +261,12 @@ async function handleCreate(req, res) {
       ? `${Math.floor(durH / 24)} Hari` + (durH % 24 > 0 ? ` ${durH % 24} Jam` : ` (${durH} Jam)`)
       : `${durH} Jam`;
 
-    const protoHeader = (req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
-    const hostHeader = req.headers['x-forwarded-host'] || req.get('host') || 'singgah-sana-musik.vercel.app';
-    const receiptPublicUrl = `${protoHeader}://${hostHeader}/struk.html?code=${encodeURIComponent(newBooking.invoice_code)}`;
+    const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim().toLowerCase();
+    const safeProto = rawProto === 'http' ? 'http' : 'https';
+    const rawHost = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+    const isTrustedHost = /^((localhost|127\.0\.0\.1)(:\d+)?|[a-z0-9-]+\.vercel\.app)$/i.test(rawHost);
+    const safeOrigin = isTrustedHost ? `${safeProto}://${rawHost}` : 'https://singgah-sana-musik.vercel.app';
+    const receiptPublicUrl = `${safeOrigin}/struk.html?code=${encodeURIComponent(newBooking.invoice_code)}`;
 
     const waText = encodeURIComponent(
       `*KONFIRMASI BOOKING - SINGGAH SANA MUSIK*\n` +

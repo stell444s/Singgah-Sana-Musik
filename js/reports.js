@@ -353,7 +353,7 @@ const ReportsApp = {
         wrap.innerHTML = `
             <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
                 ${donutSvg}
-                <div style="flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 8px;">
                     ${methods.map((m, idx) => `
                         <div class="rep-method-card" style="padding: 9px 12px;">
                             <div style="display: flex; align-items: center; gap: 8px;">
@@ -482,7 +482,7 @@ const ReportsApp = {
                             <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">
                                 <strong style="font-family: monospace; color: #EF4444; font-size: 13.5px;">Sisa ${this.formatRupiah(r.sisa_tagihan)}</strong>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
-                                    <button type="button" onclick="ReportsApp.markPaidLunas(${Number(r.id)}, '${esc(r.customer_name)}', '${esc(r.booking_status)}', ${Number(r.sisa_tagihan)})" class="liquid-glass-pill rental-btn-finish" style="font-size: 11px; padding: 4px 10px; display:inline-flex; align-items:center; gap:4px;">
+                                    <button type="button" onclick="ReportsApp.markPaidLunas(${Number(r.id)}, '${window.escapeJsAttr ? window.escapeJsAttr(r.customer_name) : esc(r.customer_name)}', '${window.escapeJsAttr ? window.escapeJsAttr(r.booking_status) : esc(r.booking_status)}', ${Number(r.sisa_tagihan)})" class="liquid-glass-pill rental-btn-finish" style="font-size: 11px; padding: 4px 10px; display:inline-flex; align-items:center; gap:4px;">
                                         ${window.SsmIcons ? window.SsmIcons.check(11) : ''} <span>Lunasi</span>
                                     </button>
                                     ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" style="font-size: 11px; padding: 4px 9px;">Tagih WA</a>` : ''}
