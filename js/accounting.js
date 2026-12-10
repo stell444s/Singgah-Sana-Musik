@@ -100,8 +100,13 @@ const AccountingApp = {
             const rev = Number(d.total_pendapatan || 0);
             const exp = Number(d.total_beban || 0);
             const profit = Number(d.laba_bersih || 0);
-            const margin = rev > 0 ? Math.max(-100, Math.min(100, Math.round((profit / rev) * 100))) : 0;
-            const expPct = rev > 0 ? Math.round((exp / rev) * 100) : 0;
+            const marginRaw = rev > 0 ? Math.max(-100, Math.min(100, (profit / rev) * 100)) : 0;
+            const margin = Math.round(marginRaw * 10) / 10;
+            const expPct = rev > 0 ? Math.round((exp / rev) * 1000) / 10 : 0;
+            const fmtMargin = (val) => {
+                const rounded = Math.round(val * 10) / 10;
+                return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
+            };
 
             if (elKas) elKas.textContent = this.formatRupiah(d.kas_bank);
             if (elPiutang) elPiutang.textContent = this.formatRupiah(d.piutang);
@@ -112,7 +117,33 @@ const AccountingApp = {
                 elProfit.style.color = profit >= 0 ? 'var(--palette-green)' : '#EF4444';
             }
 
-            if (ringPctEl) ringPctEl.textContent = `${margin}%`;
+            if (ringPctEl) {
+                const startVal = typeof this._displayedMargin === 'number' ? this._displayedMargin : 0;
+                const targetVal = margin;
+                if (this._marginAnimRaf) cancelAnimationFrame(this._marginAnimRaf);
+                if (Math.abs(startVal - targetVal) < 0.05) {
+                    this._displayedMargin = targetVal;
+                    ringPctEl.textContent = fmtMargin(targetVal);
+                } else {
+                    const startTs = performance.now();
+                    const duration = 650;
+                    const step = (now) => {
+                        const t = Math.min(1, (now - startTs) / duration);
+                        const eased = 1 - Math.pow(1 - t, 3);
+                        const cur = startVal + (targetVal - startVal) * eased;
+                        this._displayedMargin = cur;
+                        ringPctEl.textContent = fmtMargin(cur);
+                        if (t < 1) {
+                            this._marginAnimRaf = requestAnimationFrame(step);
+                        } else {
+                            this._displayedMargin = targetVal;
+                            ringPctEl.textContent = fmtMargin(targetVal);
+                            this._marginAnimRaf = null;
+                        }
+                    };
+                    this._marginAnimRaf = requestAnimationFrame(step);
+                }
+            }
             if (ringCircle) {
                 const circumference = 219.9;
                 const fillPct = Math.max(0, Math.min(100, margin)) / 100;
@@ -124,7 +155,7 @@ const AccountingApp = {
                 debMini.textContent = `Total Debit: ${this.formatRupiah(d.total_debit)}`;
             }
             if (expRatio) {
-                expRatio.textContent = `${expPct}% dari omzet`;
+                expRatio.textContent = `${fmtMargin(expPct)} dari omzet`;
             }
 
             if (elBal) {
@@ -141,7 +172,7 @@ const AccountingApp = {
                 const piutangNote = (d.piutang || 0) > 0
                     ? ` &bull; Piutang belum lunas: <strong>${this.formatRupiah(d.piutang)}</strong>.`
                     : ' &bull; Semua tagihan lunas.';
-                elGuide.innerHTML = `${d.is_balanced ? 'Pembukuan seimbang' : '<strong>Ada selisih jurnal</strong>'} &bull; Margin laba <strong>${margin}%</strong>${piutangNote}`;
+                elGuide.innerHTML = `${d.is_balanced ? 'Pembukuan seimbang' : '<strong>Ada selisih jurnal</strong>'} &bull; Margin laba <strong>${fmtMargin(margin)}</strong>${piutangNote}`;
             }
 
             this.renderMixDonut(d);
@@ -446,6 +477,18 @@ const AccountingApp = {
         const coaForm = document.getElementById('coaModalForm');
         if (coaForm && !coaForm._bound) {
             coaForm._bound = true;
+        }
+
+        if (!this._liveRefreshBound) {
+            this._liveRefreshBound = true;
+            const refreshOverviewSilent = () => {
+                if (document.visibilityState === 'visible') {
+                    this.loadOverview();
+                }
+            };
+            document.addEventListener('visibilitychange', refreshOverviewSilent);
+            window.addEventListener('focus', refreshOverviewSilent);
+            this._liveRefreshTimer = setInterval(refreshOverviewSilent, 20000);
         }
     },
 

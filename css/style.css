@@ -4755,6 +4755,10 @@ body.login-split-body::after {
     flex-shrink: 0;
 }
 
+#accMarginRingCircle {
+    transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+}
+
 .acc-ring-center {
     position: absolute;
     inset: 0;
@@ -4767,7 +4771,7 @@ body.login-split-body::after {
 
 .acc-ring-center strong {
     font-family: var(--font-heading);
-    font-size: 16px;
+    font-size: 14.5px;
     font-weight: 900;
     color: var(--text-dark);
 }
