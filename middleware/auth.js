@@ -95,6 +95,12 @@ async function requireAuth(req, res, next) {
   }
 }
 
+function isSuperAdmin(user) {
+  if (!user || user.role !== 'admin') return false;
+  if (Number(user.id) === 1 || String(user.email || '').toLowerCase() === 'admin@singgahsana.com') return true;
+  return user.admin_role === 'Super Admin';
+}
+
 /**
  * Middleware: Khusus Administrator
  */
@@ -110,11 +116,28 @@ function requireAdmin(req, res, next) {
   });
 }
 
+/**
+ * Middleware: Khusus Super Admin (Pemilik / Pengelola Penuh)
+ */
+function requireSuperAdmin(req, res, next) {
+  requireAdmin(req, res, () => {
+    if (isSuperAdmin(req.user)) {
+      return next();
+    }
+    return res.status(403).json({
+      status: 'error',
+      message: 'Akses ditolak: Hak akses Admin Operasional (Kasir) tidak diizinkan melakukan tindakan ini!'
+    });
+  });
+}
+
 module.exports = {
   generateToken,
   extractToken,
   optionalAuth,
   requireAuth,
-  requireAdmin
+  requireAdmin,
+  requireSuperAdmin,
+  isSuperAdmin
 };
 

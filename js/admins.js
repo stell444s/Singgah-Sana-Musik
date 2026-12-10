@@ -39,9 +39,14 @@ const AdminsApp = {
         if (window.Auth) {
             const user = await Auth.requireAdmin();
             if (!user) return;
-            this.currentUserId = user.id;
             const role = user.admin_role || ((user.id === 1 || user.email === 'admin@singgahsana.com') ? 'Super Admin' : 'Admin Operasional');
-            this.isSuperAdminViewer = role === 'Super Admin' || !role.toLowerCase().includes('operasional');
+            if (role === 'Admin Operasional' || role.toLowerCase().includes('operasional')) {
+                alert('Akses Ditolak: Hak akses Admin Operasional (Kasir) hanya diperbolehkan sampai menu Keuangan.');
+                window.location.replace('index.html');
+                return;
+            }
+            this.currentUserId = user.id;
+            this.isSuperAdminViewer = true;
         }
         await this.loadUsers(false);
     },

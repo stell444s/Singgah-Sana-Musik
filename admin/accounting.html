@@ -123,7 +123,7 @@
                 </div>
 
                 <div class="pill-bar-glass">
-                    <button onclick="AccountingApp.openAddJournalModal()" class="liquid-glass-pill active" type="button">
+                    <button id="btnAddJournalTop" onclick="AccountingApp.openAddJournalModal()" class="liquid-glass-pill active" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         <span>Catat Jurnal / Beban</span>
                     </button>
@@ -189,7 +189,7 @@
                         <div class="acc-pulse-val" id="statRevenue" style="color: var(--accent-cyan);">Rp 0</div>
                         <div class="acc-pulse-hint" id="statDebitMiniHint">Total debit</div>
                     </div>
-                    <div class="acc-pulse-box" onclick="AccountingApp.openAddJournalModal()">
+                    <div id="kpiExpenseCard" class="acc-pulse-box" onclick="AccountingApp.openAddJournalModal()">
                         <div class="acc-pulse-label">Beban (5xx)</div>
                         <div class="acc-pulse-val" id="statExpense" style="color: var(--palette-ruby);">Rp 0</div>
                         <div class="acc-pulse-hint" id="accExpenseRatioHint">0% dari omzet</div>
@@ -454,7 +454,7 @@
                                 Klasifikasi Akun: Aset, Liabilitas, Ekuitas, Pendapatan, dan Beban Operasional.
                             </div>
                         </div>
-                        <div class="pill-bar-glass">
+                        <div id="coaActionBar" class="pill-bar-glass">
                             <button type="button" onclick="AccountingApp.openCoaModal()" class="liquid-glass-pill active">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                                 <span>Tambah Akun COA</span>
@@ -734,8 +734,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261240"></script>
-    <script src="../js/accounting.js?v=20261240"></script>
+    <script src="../js/auth.js?v=20261242"></script>
+    <script src="../js/accounting.js?v=20261242"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AccountingApp.init();

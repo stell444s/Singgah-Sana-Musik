@@ -1276,16 +1276,28 @@ const Auth = {
             }
         }
 
-        // HAK AKSES KHUSUS: Admin Operasional DILARANG melihat / mengakses menu Kelola Admin & Sesi
+        // HAK AKSES KHUSUS: Admin Operasional (Kasir) hanya mengakses Dashboard s/d Keuangan (Cetak)
         const isOperasional = roleName === 'Admin Operasional' || roleName.toLowerCase().includes('operasional');
         const navAdmins = document.getElementById('navItemAdmins');
-        if (navAdmins) {
-            if (isOperasional) {
-                navAdmins.style.display = 'none';
-            } else {
-                navAdmins.style.display = '';
+        const navCustomers = document.getElementById('navItemCustomers');
+        if (navAdmins) navAdmins.style.display = isOperasional ? 'none' : '';
+        if (navCustomers) navCustomers.style.display = isOperasional ? 'none' : '';
+
+        if (isOperasional && typeof window !== 'undefined' && window.location) {
+            const path = String(window.location.pathname || '').toLowerCase();
+            if (path.endsWith('/admin/admins.html') || path.endsWith('/admin/customers.html')) {
+                window.location.replace('index.html');
             }
         }
+    },
+
+    isSuperAdmin(user = null) {
+        const u = user || this.currentUser;
+        if (!u || u.role !== 'admin') return false;
+        if (Number(u.id) === 1 || String(u.email || '').toLowerCase() === 'admin@singgahsana.com') return true;
+        const roleName = String(u.admin_role || '');
+        if (!roleName) return false;
+        return roleName === 'Super Admin' && !roleName.toLowerCase().includes('operasional');
     },
 
     // Modal Global Upload Foto Profil untuk Semua Akun Admin

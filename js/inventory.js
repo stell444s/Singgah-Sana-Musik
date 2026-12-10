@@ -15,6 +15,11 @@ const InventoryApp = {
         if (window.Auth) {
             const user = await Auth.requireAdmin();
             if (!user) return;
+            const canEdit = Auth.isSuperAdmin ? Auth.isSuperAdmin(user) : true;
+            const addBtn = document.getElementById('btnAddInventoryItem');
+            const actTh = document.getElementById('inventoryActionsTh');
+            if (addBtn) addBtn.style.display = canEdit ? '' : 'none';
+            if (actTh) actTh.style.display = canEdit ? '' : 'none';
         }
         await this.loadItems();
         this.bindEvents();
@@ -112,6 +117,7 @@ const InventoryApp = {
         }
 
         const esc = window.escapeHtml || (x => String(x || ''));
+        const canEdit = !(window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin());
         tbody.innerHTML = this.items.map((item) => {
             const safeNama = esc(item.nama);
             const safeDesc = esc(item.deskripsi || '-');
@@ -136,13 +142,19 @@ const InventoryApp = {
                     <strong style="color: var(--primary); font-family: monospace; font-size: 14px;">${this.formatRupiah(item.harga)}</strong><small style="color: var(--text-muted);">/jam</small>
                 </td>
                 <td>
-                    <span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="cursor: pointer; display:inline-flex; align-items:center; gap:6px;" onclick="InventoryApp.toggleStatus(${Number(item.id)}, '${item.status === 'tersedia' ? 'disewa' : 'tersedia'}')" title="Klik untuk ubah status cepat">
-                        ${item.status === 'tersedia' ? `${window.SsmIcons.dot('#10B981', 7)} Siap Pakai` : (item.status === 'disewa' ? `${window.SsmIcons.dot('#F59E0B', 7)} Sedang Disewa` : `${window.SsmIcons.wrench(12)} Maintenance`)}
-                    </span>
+                    ${canEdit
+                        ? `<span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="cursor: pointer; display:inline-flex; align-items:center; gap:6px;" onclick="InventoryApp.toggleStatus(${Number(item.id)}, '${item.status === 'tersedia' ? 'disewa' : 'tersedia'}')" title="Klik untuk ubah status cepat">
+                            ${item.status === 'tersedia' ? `${window.SsmIcons.dot('#10B981', 7)} Siap Pakai` : (item.status === 'disewa' ? `${window.SsmIcons.dot('#F59E0B', 7)} Sedang Disewa` : `${window.SsmIcons.wrench(12)} Maintenance`)}
+                           </span>`
+                        : `<span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="display:inline-flex; align-items:center; gap:6px;">
+                            ${item.status === 'tersedia' ? `${window.SsmIcons.dot('#10B981', 7)} Siap Pakai` : (item.status === 'disewa' ? `${window.SsmIcons.dot('#F59E0B', 7)} Sedang Disewa` : `${window.SsmIcons.wrench(12)} Maintenance`)}
+                           </span>`
+                    }
                 </td>
                 <td style="max-width: 260px;">
                     <small style="color: var(--text-muted); line-height: 1.4; display: block;">${safeDesc}</small>
                 </td>
+                ${canEdit ? `
                 <td style="text-align: center;">
                     <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
                         <button type="button" onclick="InventoryApp.openEditModal(${Number(item.id)})" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;" title="Ubah Data Item">
@@ -152,7 +164,7 @@ const InventoryApp = {
                             ${window.SsmIcons.trash(13)}
                         </button>
                     </div>
-                </td>
+                </td>` : ''}
             </tr>
         `; }).join('');
     },
@@ -265,6 +277,7 @@ const InventoryApp = {
     },
 
     openAddModal() {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         document.getElementById('modalTitle').textContent = 'Tambah Item Baru';
         document.getElementById('itemId').value = '';
         document.getElementById('itemTipe').value = 'alat';
@@ -279,6 +292,7 @@ const InventoryApp = {
     },
 
     openEditModal(id) {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         const item = this.items.find(i => i.id == id);
         if (!item) return;
 
@@ -390,6 +404,7 @@ const InventoryApp = {
     },
 
     async toggleStatus(id, newStatus) {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         const formData = new FormData();
         formData.append('id', id);
         formData.append('status', newStatus);
@@ -414,6 +429,7 @@ const InventoryApp = {
     },
 
     async deleteItem(id) {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         if (!confirm('Hapus item ini dari inventaris studio?')) return;
         try {
             const url = window.resolveApi ? window.resolveApi(`api/items.php?action=delete&id=${id}`) : `../api/items.php?action=delete&id=${id}`;

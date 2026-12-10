@@ -10,7 +10,7 @@ const router = express.Router();
 const fs = require('fs');
 const path = require('path');
 const { db } = require('../db/supabase');
-const { requireAdmin, optionalAuth } = require('../middleware/auth');
+const { requireAdmin, requireSuperAdmin, optionalAuth } = require('../middleware/auth');
 
 // Helper validasi magic bytes gambar agar tidak bisa disisipi script/SVG berbahaya
 function isValidRasterImage(buffer) {
@@ -254,23 +254,23 @@ router.all('/', (req, res, next) => {
   const action = req.query.action || req.body.action || 'list';
   if (action === 'list') return handleList(req, res);
   if (action === 'get') return handleGet(req, res);
-  if (action === 'add') return requireAdmin(req, res, () => handleAdd(req, res));
-  if (action === 'update') return requireAdmin(req, res, () => handleUpdate(req, res));
-  if (action === 'delete') return requireAdmin(req, res, () => handleDelete(req, res));
-  if (action === 'toggle_status') return requireAdmin(req, res, () => handleToggleStatus(req, res));
+  if (action === 'add') return requireSuperAdmin(req, res, () => handleAdd(req, res));
+  if (action === 'update') return requireSuperAdmin(req, res, () => handleUpdate(req, res));
+  if (action === 'delete') return requireSuperAdmin(req, res, () => handleDelete(req, res));
+  if (action === 'toggle_status') return requireSuperAdmin(req, res, () => handleToggleStatus(req, res));
   return handleList(req, res);
 });
 
-// RESTful routes (Publik hanya boleh GET; mutasi WAJIB Admin)
+// RESTful routes (Publik hanya boleh GET; mutasi WAJIB Super Admin)
 router.get('/list', handleList);
 router.get('/:id', handleGet);
-router.post('/add', requireAdmin, handleAdd);
-router.post('/update', requireAdmin, handleUpdate);
-router.post('/delete', requireAdmin, handleDelete);
-router.post('/toggle_status', requireAdmin, handleToggleStatus);
-router.post('/', requireAdmin, handleAdd);
-router.put('/:id', requireAdmin, handleUpdate);
-router.delete('/:id', requireAdmin, handleDelete);
+router.post('/add', requireSuperAdmin, handleAdd);
+router.post('/update', requireSuperAdmin, handleUpdate);
+router.post('/delete', requireSuperAdmin, handleDelete);
+router.post('/toggle_status', requireSuperAdmin, handleToggleStatus);
+router.post('/', requireSuperAdmin, handleAdd);
+router.put('/:id', requireSuperAdmin, handleUpdate);
+router.delete('/:id', requireSuperAdmin, handleDelete);
 
 module.exports = router;
 

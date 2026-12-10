@@ -22,6 +22,12 @@ const AdminApp = {
         if (window.Auth) {
             const user = await Auth.requireAdmin();
             if (!user) return;
+            if (Auth.isSuperAdmin && !Auth.isSuperAdmin(user)) {
+                const topInvBtn = document.getElementById('btnTopManageItems');
+                if (topInvBtn) topInvBtn.style.display = 'none';
+                const itemHint = document.getElementById('kpiItemsActionHint');
+                if (itemHint) itemHint.innerHTML = 'Lihat &rarr;';
+            }
         }
         await Promise.all([
             this.loadKPI(),
@@ -312,6 +318,8 @@ const AdminApp = {
                         : (timing.phase === 'upcoming' ? 'rental-chip-upcoming' : 'rental-chip-closed')));
 
             const isExpired = timing.phase === 'expired';
+            const canDeleteBooking = !(window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin());
+            const strukHref = b.invoice_code ? `../struk.html?code=${encodeURIComponent(b.invoice_code)}` : '';
 
             return `
             <tr class="table-row-hover ${isExpired ? 'rental-row-expired' : ''}" data-booking-row="${bid}">
@@ -361,6 +369,11 @@ const AdminApp = {
                         <button type="button" onclick="AdminApp.openStatusModal(${Number(b.id)}, '${window.escapeJsAttr ? window.escapeJsAttr(b.payment_status) : esc(b.payment_status)}', '${window.escapeJsAttr ? window.escapeJsAttr(b.booking_status) : esc(b.booking_status)}')" class="liquid-glass-pill" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Ubah Status">
                             Status
                         </button>
+                        ${strukHref ? `
+                            <a href="${strukHref}" target="_blank" rel="noopener noreferrer" class="liquid-glass-pill" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap; text-decoration: none;" title="Lihat & Cetak Struk Invoice">
+                                Struk
+                            </a>
+                        ` : ''}
                         ${waUrl ? `
                             <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" title="Chat WhatsApp Pelanggan (${esc(formattedPhone)})">
                                 <svg class="wa-icon-svg" viewBox="0 0 24 24" fill="currentColor">
@@ -369,9 +382,10 @@ const AdminApp = {
                                 <span>WA</span>
                             </a>
                         ` : ''}
+                        ${canDeleteBooking ? `
                         <button type="button" onclick="AdminApp.deleteBooking(${Number(b.id)})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Hapus">
                             Hapus
-                        </button>
+                        </button>` : ''}
                     </div>
                 </td>
             </tr>
@@ -551,6 +565,10 @@ const AdminApp = {
 
     // 4. HAPUS BOOKING
     async deleteBooking(id) {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) {
+            alert('Akses ditolak: Hanya Super Admin yang dapat menghapus data reservasi.');
+            return;
+        }
         if (!confirm('Apakah Anda yakin ingin menghapus data pemesanan ini?')) return;
         try {
             const apiUrl = window.resolveApi ? window.resolveApi(`api/bookings.php?action=delete&id=${id}`) : `../api/bookings.php?action=delete&id=${id}`;

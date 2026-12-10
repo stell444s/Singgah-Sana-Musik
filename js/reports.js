@@ -14,6 +14,10 @@ const ReportsApp = {
         if (window.Auth) {
             const user = await Auth.requireAdmin();
             if (!user) return;
+            if (Auth.isSuperAdmin && !Auth.isSuperAdmin(user)) {
+                const exportBtn = document.getElementById('btnExportReportsCsv');
+                if (exportBtn) exportBtn.style.display = 'none';
+            }
         }
         await Promise.all([
             this.loadSummary(),
@@ -468,6 +472,7 @@ const ReportsApp = {
                     else if (cleanPhone.startsWith('8')) cleanPhone = '62' + cleanPhone;
                     const msg = `Halo kak ${r.customer_name || ''}, kami dari Singgah Sana Musik mengingatkan sisa pelunasan sewa *${r.item_name}* (Invoice *${r.invoice_code}*, jadwal ${r.booking_date} ${r.start_time} WIB) sebesar *${this.formatRupiah(r.sisa_tagihan)}* (${r.payment_status}). Terima kasih!`;
                     const waLink = cleanPhone.length >= 10 ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}` : '';
+                    const canMutateFinance = !(window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin());
                     return `
                         <div class="rep-method-card" style="border-left: 3.5px solid #EF4444; align-items: flex-start;">
                             <div style="min-width: 0;">
@@ -481,12 +486,13 @@ const ReportsApp = {
                             </div>
                             <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">
                                 <strong style="font-family: monospace; color: #EF4444; font-size: 13.5px;">Sisa ${this.formatRupiah(r.sisa_tagihan)}</strong>
+                                ${canMutateFinance ? `
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
                                     <button type="button" onclick="ReportsApp.markPaidLunas(${Number(r.id)}, '${window.escapeJsAttr ? window.escapeJsAttr(r.customer_name) : esc(r.customer_name)}', '${window.escapeJsAttr ? window.escapeJsAttr(r.booking_status) : esc(r.booking_status)}', ${Number(r.sisa_tagihan)})" class="liquid-glass-pill rental-btn-finish" style="font-size: 11px; padding: 4px 10px; display:inline-flex; align-items:center; gap:4px;">
                                         ${window.SsmIcons ? window.SsmIcons.check(11) : ''} <span>Lunasi</span>
                                     </button>
                                     ${waLink ? `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-pill btn-wa-pill-sm" style="font-size: 11px; padding: 4px 9px;">Tagih WA</a>` : ''}
-                                </div>
+                                </div>` : `<small style="font-size: 10.5px; color: var(--text-muted);">Kelola di Dashboard</small>`}
                             </div>
                         </div>
                     `;
@@ -553,6 +559,10 @@ const ReportsApp = {
 
     // 3. EKSPOR KE CSV / EXCEL
     exportCSV() {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) {
+            alert('Akses ditolak: Admin Operasional hanya diperbolehkan mencetak laporan/invoice.');
+            return;
+        }
         if (!this.ledgerRows || this.ledgerRows.length === 0) {
             alert('Tidak ada data untuk diekspor!');
             return;

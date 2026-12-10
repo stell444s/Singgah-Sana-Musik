@@ -8,7 +8,7 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../db/supabase');
-const { optionalAuth, requireAdmin } = require('../middleware/auth');
+const { optionalAuth, requireAdmin, requireSuperAdmin } = require('../middleware/auth');
 
 // Harga addons resmi di sisi server (mencegah manipulasi harga dari client)
 const ADDON_PRICES = {
@@ -479,7 +479,7 @@ router.all('/', optionalAuth, (req, res) => {
   if (action === 'update_status') return requireAdmin(req, res, () => handleUpdateStatus(req, res));
   if (action === 'batch_update_status') return requireAdmin(req, res, () => handleBatchUpdateStatus(req, res));
   if (action === 'complete_expired') return requireAdmin(req, res, () => handleCompleteExpired(req, res));
-  if (action === 'delete') return requireAdmin(req, res, () => handleDelete(req, res));
+  if (action === 'delete') return requireSuperAdmin(req, res, () => handleDelete(req, res));
   return handleList(req, res);
 });
 
@@ -491,10 +491,10 @@ router.post('/create', optionalAuth, handleCreate);
 router.post('/update_status', requireAdmin, handleUpdateStatus);
 router.post('/batch_update_status', requireAdmin, handleBatchUpdateStatus);
 router.post('/complete_expired', requireAdmin, handleCompleteExpired);
-router.post('/delete', requireAdmin, handleDelete);
+router.post('/delete', requireSuperAdmin, handleDelete);
 router.post('/', optionalAuth, handleCreate);
 router.put('/:id/status', requireAdmin, handleUpdateStatus);
-router.delete('/:id', requireAdmin, handleDelete);
+router.delete('/:id', requireSuperAdmin, handleDelete);
 
 module.exports = router;
 

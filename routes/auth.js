@@ -502,17 +502,16 @@ async function handleRevokeSession(req, res) {
   }
 }
 
-// Handler: Daftar Seluruh Pengguna / Pelanggan (Admin Only)
+// Handler: Daftar Seluruh Pengguna / Pelanggan (Khusus Super Admin)
 async function handleListUsers(req, res) {
   try {
     const verified = await verifyTokenSafe(req);
     if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
     const { decoded } = verified;
-    if (decoded.role !== 'admin') {
-      return res.status(403).json({ status: 'error', message: 'Akses ditolak' });
-    }
-
     const isSuper = isSuperAdminUser(decoded);
+    if (decoded.role !== 'admin' || !isSuper) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Menu Akun Pelanggan hanya dapat diakses oleh Super Admin.' });
+    }
     const allUsers = await db.getAllUsers();
     const data = allUsers.map(u => {
       const obj = {
@@ -540,14 +539,14 @@ async function handleListUsers(req, res) {
   }
 }
 
-// Handler: Hapus Akun Pelanggan Biasa (Admin Only, tidak dapat menghapus akun Admin)
+// Handler: Hapus Akun Pelanggan Biasa (Khusus Super Admin, tidak dapat menghapus akun Admin)
 async function handleDeleteUser(req, res) {
   try {
     const verified = await verifyTokenSafe(req);
     if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
     const { decoded } = verified;
-    if (decoded.role !== 'admin') {
-      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Administrator yang dapat menghapus akun pelanggan.' });
+    if (decoded.role !== 'admin' || !isSuperAdminUser(decoded)) {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang dapat menghapus akun pelanggan.' });
     }
 
     const rawId = (req.body && req.body.id) || req.params.id || req.query.id;

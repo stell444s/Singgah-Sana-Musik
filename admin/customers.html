@@ -9,6 +9,20 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="../js/theme.js?v=20261241"></script>
+    <script>
+        (function() {
+            try {
+                var u = JSON.parse(localStorage.getItem('ssm_user') || 'null');
+                if (u && u.role === 'admin') {
+                    var role = u.admin_role || ((u.id === 1 || u.email === 'admin@singgahsana.com') ? 'Super Admin' : 'Admin Operasional');
+                    if (role === 'Admin Operasional' || role.toLowerCase().includes('operasional')) {
+                        alert('Akses Ditolak: Hak akses Admin Operasional (Kasir) hanya diperbolehkan sampai menu Keuangan.');
+                        window.location.replace('index.html');
+                    }
+                }
+            } catch(e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="../css/style.css?v=20261241">
 </head>
 <body>
@@ -180,8 +194,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261241"></script>
-    <script src="../js/admins.js?v=20261241"></script>
+    <script src="../js/auth.js?v=20261242"></script>
+    <script src="../js/admins.js?v=20261242"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminsApp.initCustomers();

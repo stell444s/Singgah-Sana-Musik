@@ -20,6 +20,16 @@ const AccountingApp = {
         if (window.Auth) {
             const user = await Auth.requireAdmin();
             if (!user) return;
+            const isSuper = Auth.isSuperAdmin ? Auth.isSuperAdmin(user) : true;
+            const addJournalBtn = document.getElementById('btnAddJournalTop');
+            const coaBar = document.getElementById('coaActionBar');
+            const expCard = document.getElementById('kpiExpenseCard');
+            if (addJournalBtn) addJournalBtn.style.display = isSuper ? '' : 'none';
+            if (coaBar) coaBar.style.display = isSuper ? '' : 'none';
+            if (expCard && !isSuper) {
+                expCard.onclick = null;
+                expCard.style.cursor = 'default';
+            }
         }
         await Promise.all([
             this.loadOverview(),
@@ -789,7 +799,8 @@ const AccountingApp = {
         const metaEl = document.getElementById('accountLedgerMeta');
         const recBar = document.getElementById('ledgerReceivableBar');
         const selHeader = document.getElementById('ledgerSelectHeaderCell');
-        const isReceivableAccount = String(kode) === '112';
+        const isSuper = !(window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin());
+        const isReceivableAccount = String(kode) === '112' && isSuper;
         if (!tbody) return;
 
         this._selectedReceivables.clear();
@@ -1198,6 +1209,7 @@ const AccountingApp = {
 
     // MODAL INPUT JURNAL MANUAL
     async openJournalModal() {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         if (!this.coaList || this.coaList.length === 0) {
             await this.loadCOA();
         }
@@ -1357,6 +1369,7 @@ const AccountingApp = {
 
     // MODAL COA
     openCoaModal() {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         document.getElementById('coaKode').value = '';
         document.getElementById('coaNama').value = '';
         const modal = document.getElementById('coaModal');
@@ -1517,6 +1530,7 @@ const AccountingApp = {
 
     // 3. MODAL IMPOR COA DARI EXCEL
     openCoaImportModal() {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         this.parsedImportAccounts = [];
         const fileInput = document.getElementById('coaFileInput');
         if (fileInput) fileInput.value = '';

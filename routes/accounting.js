@@ -8,7 +8,7 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../db/supabase');
-const { requireAdmin } = require('../middleware/auth');
+const { requireAdmin, requireSuperAdmin } = require('../middleware/auth');
 
 // Seluruh endpoint Keuangan & Akuntansi ERP HANYA untuk Administrator
 router.use(requireAdmin);
@@ -257,31 +257,31 @@ router.all('/', (req, res) => {
   const action = req.query.action || req.body.action || 'overview';
   if (action === 'overview') return handleOverview(req, res);
   if (action === 'coa') return handleCOA(req, res);
-  if (action === 'add_coa') return handleAddCOA(req, res);
-  if (action === 'import_coa') return handleImportCOA(req, res);
+  if (action === 'add_coa') return requireSuperAdmin(req, res, () => handleAddCOA(req, res));
+  if (action === 'import_coa') return requireSuperAdmin(req, res, () => handleImportCOA(req, res));
   if (action === 'journals') return handleJournals(req, res);
-  if (action === 'create_journal' || action === 'add_journal') return handleCreateJournal(req, res);
+  if (action === 'create_journal' || action === 'add_journal') return requireSuperAdmin(req, res, () => handleCreateJournal(req, res));
   if (action === 'trial_balance') return handleTrialBalance(req, res);
   if (action === 'statements') return handleStatements(req, res);
   if (action === 'ledger') return handleLedger(req, res);
-  if (action === 'settle_receivables') return handleSettleReceivables(req, res);
+  if (action === 'settle_receivables') return requireSuperAdmin(req, res, () => handleSettleReceivables(req, res));
   return handleOverview(req, res);
 });
 
-// RESTful routes
+// RESTful routes (Admin Operasional hanya bisa membaca & mencetak; mutasi WAJIB Super Admin)
 router.get('/overview', handleOverview);
 router.get('/summary', handleOverview);
 router.get('/coa', handleCOA);
-router.post('/coa', handleAddCOA);
-router.post('/coa/import', handleImportCOA);
-router.post('/import_coa', handleImportCOA);
+router.post('/coa', requireSuperAdmin, handleAddCOA);
+router.post('/coa/import', requireSuperAdmin, handleImportCOA);
+router.post('/import_coa', requireSuperAdmin, handleImportCOA);
 router.get('/journals', handleJournals);
-router.post('/journals', handleCreateJournal);
-router.post('/add_journal', handleCreateJournal);
+router.post('/journals', requireSuperAdmin, handleCreateJournal);
+router.post('/add_journal', requireSuperAdmin, handleCreateJournal);
 router.get('/trial_balance', handleTrialBalance);
 router.get('/trial-balance', handleTrialBalance);
 router.get('/statements', handleStatements);
 router.get('/ledger', handleLedger);
-router.post('/settle_receivables', handleSettleReceivables);
+router.post('/settle_receivables', requireSuperAdmin, handleSettleReceivables);
 
 module.exports = router;

@@ -122,7 +122,7 @@
                 </div>
 
                 <div class="pill-bar-glass">
-                    <button onclick="InventoryApp.openAddModal()" class="liquid-glass-pill active" type="button">
+                    <button id="btnAddInventoryItem" onclick="InventoryApp.openAddModal()" class="liquid-glass-pill active" type="button">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         <span>Tambah Unit</span>
                     </button>
@@ -203,7 +203,7 @@
                                 <th>Tarif Sewa (Per Jam)</th>
                                 <th>Kesiapan Status</th>
                                 <th>Deskripsi Spesifikasi</th>
-                                <th style="text-align: center;">Tindakan</th>
+                                <th id="inventoryActionsTh" style="text-align: center;">Tindakan</th>
                             </tr>
                         </thead>
                         <tbody id="inventoryTableBody">
@@ -297,8 +297,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261238"></script>
-    <script src="../js/inventory.js?v=20261238"></script>
+    <script src="../js/auth.js?v=20261242"></script>
+    <script src="../js/inventory.js?v=20261242"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             InventoryApp.init();

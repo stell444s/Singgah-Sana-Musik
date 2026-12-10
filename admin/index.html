@@ -129,7 +129,7 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/></svg>
                         <span>Segarkan</span>
                     </button>
-                    <a href="inventory.html" class="liquid-glass-pill" title="Kelola inventaris">
+                    <a href="inventory.html" id="btnTopManageItems" class="liquid-glass-pill" title="Kelola inventaris">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                         <span>Kelola Alat</span>
                     </a>
@@ -146,7 +146,7 @@
                     <div class="card-value" id="kpiTotalItems" style="color: var(--palette-ruby);">-- Unit</div>
                     <div class="card-desc" style="display: flex; justify-content: space-between; align-items: center;">
                         <span>Unit terdaftar</span>
-                        <span style="font-size: 11px; font-weight: 700; color: var(--palette-ruby); white-space: nowrap;">Kelola &rarr;</span>
+                        <span id="kpiItemsActionHint" style="font-size: 11px; font-weight: 700; color: var(--palette-ruby); white-space: nowrap;">Kelola &rarr;</span>
                     </div>
                 </div>
 
@@ -371,8 +371,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261239"></script>
-    <script src="../js/admin.js?v=20261239"></script>
+    <script src="../js/auth.js?v=20261242"></script>
+    <script src="../js/admin.js?v=20261242"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminApp.init();
