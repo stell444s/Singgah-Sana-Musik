@@ -13,6 +13,8 @@ const AccountingApp = {
     _latestStatements: null,
     _latestOverview: null,
     _allJournals: [],
+    _selectedReceivables: new Map(),
+    _selectableReceivables: new Map(),
 
     async init() {
         if (window.Auth) {
@@ -72,12 +74,11 @@ const AccountingApp = {
     },
 
     openAccountLedger(kodeAkun) {
-        this.switchTab('ledger');
         const sel = document.getElementById('ledgerAccountSelect');
         if (sel && kodeAkun) {
             sel.value = kodeAkun;
         }
-        this.loadAccountLedger(kodeAkun);
+        this.switchTab('ledger');
     },
 
     // 1. MEMUAT OVERVIEW STATS & BALANCE CHECK (Dengan Cockpit Ring & Insight)
@@ -786,9 +787,17 @@ const AccountingApp = {
         const kode = kodeOverride || (sel ? sel.value : '111') || '111';
         const tbody = document.getElementById('accountLedgerTbody');
         const metaEl = document.getElementById('accountLedgerMeta');
+        const recBar = document.getElementById('ledgerReceivableBar');
+        const selHeader = document.getElementById('ledgerSelectHeaderCell');
+        const isReceivableAccount = String(kode) === '112';
         if (!tbody) return;
 
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 26px; color: var(--text-muted);">Memuat mutasi buku besar akun...</td></tr>';
+        this._selectedReceivables.clear();
+        this._selectableReceivables.clear();
+        if (selHeader) selHeader.style.display = isReceivableAccount ? '' : 'none';
+        if (recBar) recBar.style.display = isReceivableAccount ? 'flex' : 'none';
+
+        tbody.innerHTML = `<tr><td colspan="${isReceivableAccount ? 7 : 6}" style="text-align: center; padding: 26px; color: var(--text-muted);">Memuat mutasi buku besar akun...</td></tr>`;
         try {
             const url = window.resolveApi
                 ? window.resolveApi(`api/accounting.php?action=ledger&kode_akun=${encodeURIComponent(kode)}`)
@@ -809,22 +818,159 @@ const AccountingApp = {
             }
 
             if (!d.entries || d.entries.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 28px; color: var(--text-muted);">Belum ada mutasi transaksi pada akun ini.</td></tr>';
+                if (recBar && isReceivableAccount) recBar.style.display = 'none';
+                tbody.innerHTML = `<tr><td colspan="${isReceivableAccount ? 7 : 6}" style="text-align: center; padding: 28px; color: var(--text-muted);">Belum ada mutasi transaksi pada akun ini.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = d.entries.map(row => `
+            let hasUnsettled = false;
+            tbody.innerHTML = d.entries.map(row => {
+                const jid = Number(row.journal_id);
+                const rem = parseFloat(row.receivable_remaining || 0);
+                const canSettle = isReceivableAccount && row.debit > 0 && !row.is_settled && rem > 0.01;
+                if (canSettle) {
+                    hasUnsettled = true;
+                    this._selectableReceivables.set(jid, rem);
+                }
+                const statusTag = isReceivableAccount
+                    ? (canSettle
+                        ? ` <span class="badge badge-dp" style="font-size: 9.5px; padding: 1px 6px; margin-left: 4px;">Belum Lunas</span>`
+                        : ` <span class="badge badge-lunas" style="font-size: 9.5px; padding: 1px 6px; margin-left: 4px;">Lunas</span>`)
+                    : '';
+
+                return `
                 <tr>
+                    ${isReceivableAccount ? `
+                        <td style="text-align: center;">
+                            ${canSettle
+                                ? `<input type="checkbox" class="ledger-rec-cb" data-jid="${jid}" onchange="AccountingApp.toggleReceivableSelection(${jid}, this.checked)" aria-label="Pilih Ref #${jid}" style="width: 15px; height: 15px; accent-color: #E8226C; cursor: pointer;">`
+                                : `<span style="color: var(--palette-green); font-size: 12px;">&#10003;</span>`}
+                        </td>
+                    ` : ''}
                     <td style="white-space: nowrap; font-size: 12px;">${esc(row.tanggal)}</td>
-                    <td style="font-family: monospace; font-size: 11.5px;">#${Number(row.journal_id)}</td>
-                    <td>${esc(row.keterangan)}</td>
+                    <td style="font-family: monospace; font-size: 11.5px;">#${jid}</td>
+                    <td>${esc(row.keterangan)}${statusTag}</td>
                     <td style="text-align: right; font-family: monospace; color: var(--palette-green);">${row.debit > 0 ? this.formatRupiah(row.debit) : '-'}</td>
                     <td style="text-align: right; font-family: monospace; color: var(--palette-ruby);">${row.kredit > 0 ? this.formatRupiah(row.kredit) : '-'}</td>
                     <td style="text-align: right; font-family: monospace; font-weight: 800;">${this.formatRupiah(row.saldo_berjalan)}</td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
+
+            if (recBar && isReceivableAccount) {
+                recBar.style.display = hasUnsettled ? 'flex' : 'none';
+            }
+            this.syncReceivableBulkBar();
         } catch (e) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 26px; color: #ef4444;">Gagal memuat buku besar akun.</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="${isReceivableAccount ? 7 : 6}" style="text-align: center; padding: 26px; color: #ef4444;">Gagal memuat buku besar akun.</td></tr>`;
+        }
+    },
+
+    toggleReceivableSelection(journalId, checked) {
+        const jid = Number(journalId);
+        if (checked && this._selectableReceivables.has(jid)) {
+            this._selectedReceivables.set(jid, this._selectableReceivables.get(jid));
+        } else {
+            this._selectedReceivables.delete(jid);
+        }
+        this.syncReceivableBulkBar();
+    },
+
+    toggleSelectAllReceivables(checked) {
+        this._selectedReceivables.clear();
+        if (checked) {
+            for (const [jid, rem] of this._selectableReceivables.entries()) {
+                this._selectedReceivables.set(jid, rem);
+            }
+        }
+        document.querySelectorAll('.ledger-rec-cb').forEach(cb => {
+            cb.checked = Boolean(checked);
+        });
+        this.syncReceivableBulkBar();
+    },
+
+    syncReceivableBulkBar() {
+        const totalSelectable = this._selectableReceivables.size;
+        const count = this._selectedReceivables.size;
+        const allChecked = totalSelectable > 0 && count >= totalSelectable;
+
+        const cbHead = document.getElementById('ledgerHeadSelectAllCb');
+        const cbBar = document.getElementById('ledgerSelectAllCb');
+        if (cbHead) cbHead.checked = allChecked;
+        if (cbBar) cbBar.checked = allChecked;
+
+        let totalAmt = 0;
+        for (const v of this._selectedReceivables.values()) totalAmt += Number(v || 0);
+
+        const countEl = document.getElementById('ledgerSelectedCount');
+        const totEl = document.getElementById('ledgerSelectedTotal');
+        const btnEl = document.getElementById('btnSettleReceivables');
+        if (countEl) countEl.textContent = String(count);
+        if (totEl) totEl.textContent = this.formatRupiah(totalAmt);
+        if (btnEl) btnEl.disabled = count === 0;
+    },
+
+    async settleSelectedReceivables() {
+        if (this._isSettlingReceivables) return;
+        const ids = Array.from(this._selectedReceivables.keys());
+        if (ids.length === 0) {
+            alert('Pilih minimal satu transaksi piutang (DP) terlebih dahulu.');
+            return;
+        }
+        let totalAmt = 0;
+        for (const v of this._selectedReceivables.values()) totalAmt += Number(v || 0);
+
+        const bookingStatus = document.getElementById('ledgerSettleBookingStatus')?.value || '';
+        const statusNote = bookingStatus ? ` serta ubah status reservasi menjadi "${bookingStatus}"` : '';
+        if (!confirm(`Lunasi ${ids.length} piutang DP terpilih senilai ${this.formatRupiah(totalAmt)} ke Kas Studio${statusNote}?`)) {
+            return;
+        }
+
+        this._isSettlingReceivables = true;
+        const btn = document.getElementById('btnSettleReceivables');
+        const origText = btn ? btn.textContent : 'Lunasi ke Kas (Lunas)';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Melunasi...';
+        }
+
+        try {
+            const url = window.resolveApi ? window.resolveApi('api/accounting.php?action=settle_receivables') : '../api/accounting.php?action=settle_receivables';
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(window.Auth ? Auth.getAuthHeaders() : {})
+                },
+                body: JSON.stringify({
+                    journal_ids: ids,
+                    booking_status: bookingStatus || undefined
+                })
+            });
+            const result = await res.json();
+            if (result.status === 'success') {
+                if (window.SsmCache) {
+                    SsmCache.clearPrefix('acc_');
+                    SsmCache.clearPrefix('rep_');
+                    SsmCache.clearPrefix('admin_');
+                }
+                alert(result.message || 'Piutang berhasil dilunasi ke Kas!');
+                await Promise.all([
+                    this.loadOverview(),
+                    this.loadJournals(),
+                    this.loadStatements(),
+                    this.loadCOA(),
+                    this.loadAccountLedger('112')
+                ]);
+            } else {
+                alert(result.message || 'Gagal melunasi piutang.');
+            }
+        } catch (e) {
+            alert('Kesalahan koneksi saat melunasi piutang.');
+        } finally {
+            this._isSettlingReceivables = false;
+            if (btn) btn.textContent = origText;
+            this.syncReceivableBulkBar();
         }
     },
 

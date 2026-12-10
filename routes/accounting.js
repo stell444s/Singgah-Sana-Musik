@@ -223,6 +223,35 @@ async function handleLedger(req, res) {
   }
 }
 
+// Pelunasan Massal Piutang Sewa (Akun 112 -> Kas 111 + Sinkron Status Lunas)
+async function handleSettleReceivables(req, res) {
+  try {
+    let { journal_ids, booking_status } = req.body || {};
+    if (typeof journal_ids === 'string') {
+      try { journal_ids = JSON.parse(journal_ids); } catch (e) { journal_ids = journal_ids.split(',').map(s => s.trim()); }
+    }
+    const cleanIds = [...new Set((Array.isArray(journal_ids) ? journal_ids : []).map(x => Number(x)).filter(n => Number.isInteger(n) && n > 0))];
+    if (cleanIds.length === 0) {
+      return res.status(400).json({ status: 'error', message: 'Pilih minimal satu piutang DP untuk dilunasi.' });
+    }
+    const cleanBookingStatus = booking_status ? String(booking_status).trim() : '';
+    if (cleanBookingStatus && !['Menunggu', 'Aktif', 'Selesai', 'Dibatalkan'].includes(cleanBookingStatus)) {
+      return res.status(400).json({ status: 'error', message: 'Status reservasi tidak valid.' });
+    }
+
+    const result = await db.settleReceivableJournals(cleanIds, { bookingStatus: cleanBookingStatus });
+    return res.json({
+      status: 'success',
+      message: result.settled_count > 0
+        ? `${result.settled_count} piutang (total Rp ${result.total_settled.toLocaleString('id-ID')}) berhasil dilunasi ke Kas!`
+        : 'Seluruh item yang dipilih sudah berstatus Lunas.',
+      data: result
+    });
+  } catch (err) {
+    return res.status(400).json({ status: 'error', message: err.message });
+  }
+}
+
 // Dispatcher untuk fleksibilitas (?action=...)
 router.all('/', (req, res) => {
   const action = req.query.action || req.body.action || 'overview';
@@ -235,6 +264,7 @@ router.all('/', (req, res) => {
   if (action === 'trial_balance') return handleTrialBalance(req, res);
   if (action === 'statements') return handleStatements(req, res);
   if (action === 'ledger') return handleLedger(req, res);
+  if (action === 'settle_receivables') return handleSettleReceivables(req, res);
   return handleOverview(req, res);
 });
 
@@ -252,5 +282,6 @@ router.get('/trial_balance', handleTrialBalance);
 router.get('/trial-balance', handleTrialBalance);
 router.get('/statements', handleStatements);
 router.get('/ledger', handleLedger);
+router.post('/settle_receivables', handleSettleReceivables);
 
 module.exports = router;

@@ -1678,7 +1678,7 @@ const db = {
     let lines = [];
     if (isCloud) {
       const [{ data: jData, error: jErr }, { data: lData, error: lErr }] = await Promise.all([
-        supabase.from('journals').select('id, tanggal, keterangan'),
+        supabase.from('journals').select('id, booking_id, tanggal, keterangan'),
         supabase.from('journal_lines').select('*').eq('kode_akun', account.kode_akun)
       ]);
       if (jErr) throw jErr;
@@ -1698,6 +1698,7 @@ const db = {
       return {
         line_id: l.id,
         journal_id: l.journal_id,
+        booking_id: j.booking_id || null,
         tanggal: String(j.tanggal || '').slice(0, 10) || '-',
         keterangan: j.keterangan || 'Transaksi Jurnal',
         debit: parseFloat(l.debit || 0),
@@ -1735,6 +1736,72 @@ const db = {
       });
     });
 
+    // Untuk akun 112 (Piutang), tandai setiap baris debit mana yang belum dilunasi
+    if (String(account.kode_akun) === '112') {
+      const creditByRef = new Map();
+      const creditByBooking = new Map();
+      const creditByInv = new Map();
+      const extractInv = (txt) => {
+        const m = String(txt || '').match(/INV\/[A-Z0-9]+\/\d+\/\d+/i);
+        return m ? m[0].toUpperCase() : '';
+      };
+
+      enriched.forEach(r => {
+        if (r.kredit <= 0) return;
+        const refMatch = String(r.keterangan || '').match(/Ref\s*#(\d+)/i);
+        if (refMatch) {
+          const refId = Number(refMatch[1]);
+          creditByRef.set(refId, (creditByRef.get(refId) || 0) + r.kredit);
+          return;
+        }
+        if (r.booking_id) {
+          const bid = Number(r.booking_id);
+          creditByBooking.set(bid, (creditByBooking.get(bid) || 0) + r.kredit);
+          return;
+        }
+        const inv = extractInv(r.keterangan);
+        if (inv) {
+          creditByInv.set(inv, (creditByInv.get(inv) || 0) + r.kredit);
+        }
+      });
+
+      const netZeroAccount = running <= 0.01;
+      entries.forEach(row => {
+        row.invoice_code = extractInv(row.keterangan);
+        if (row.debit <= 0 || netZeroAccount) {
+          row.receivable_remaining = 0;
+          row.is_settled = true;
+          return;
+        }
+        let covered = 0;
+        const refPool = creditByRef.get(Number(row.journal_id)) || 0;
+        if (refPool > 0) {
+          const take = Math.min(row.debit - covered, refPool);
+          covered += take;
+          creditByRef.set(Number(row.journal_id), refPool - take);
+        }
+        if (covered < row.debit && row.booking_id) {
+          const bPool = creditByBooking.get(Number(row.booking_id)) || 0;
+          if (bPool > 0) {
+            const take = Math.min(row.debit - covered, bPool);
+            covered += take;
+            creditByBooking.set(Number(row.booking_id), bPool - take);
+          }
+        }
+        if (covered < row.debit && row.invoice_code) {
+          const invPool = creditByInv.get(row.invoice_code) || 0;
+          if (invPool > 0) {
+            const take = Math.min(row.debit - covered, invPool);
+            covered += take;
+            creditByInv.set(row.invoice_code, invPool - take);
+          }
+        }
+        const rem = Math.max(0, Math.round((row.debit - covered) * 100) / 100);
+        row.receivable_remaining = rem;
+        row.is_settled = rem <= 0.01;
+      });
+    }
+
     return {
       account,
       saldo_awal: saldoAwal,
@@ -1742,6 +1809,75 @@ const db = {
       total_kredit: totalKredit,
       saldo_akhir: running,
       entries
+    };
+  },
+
+  async settleReceivableJournals(journalIds, { bookingStatus = '' } = {}) {
+    const cleanIds = [...new Set((journalIds || []).map(x => Number(x)).filter(n => Number.isInteger(n) && n > 0))].slice(0, 100);
+    if (cleanIds.length === 0) {
+      throw new Error('Pilih minimal satu transaksi piutang (DP) terlebih dahulu.');
+    }
+
+    const ledger112 = await this.getAccountLedger('112');
+    const unsettledMap = new Map();
+    (ledger112.entries || []).forEach(e => {
+      if (e.debit > 0 && (e.receivable_remaining || 0) > 0.01) {
+        unsettledMap.set(Number(e.journal_id), e);
+      }
+    });
+
+    const bookings = await this.getBookings({ status: 'all' });
+    const bookingById = new Map(bookings.map(b => [Number(b.id), b]));
+    const bookingByInv = new Map(bookings.map(b => [String(b.invoice_code || '').toUpperCase(), b]));
+
+    const wibDate = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const settledItems = [];
+    let totalSettledAmount = 0;
+
+    for (const jid of cleanIds) {
+      const entry = unsettledMap.get(jid);
+      if (!entry) continue;
+
+      const amount = parseFloat(entry.receivable_remaining || 0);
+      if (amount <= 0) continue;
+
+      const inv = entry.invoice_code || '';
+      const matchedBooking = (entry.booking_id && bookingById.get(Number(entry.booking_id))) || (inv && bookingByInv.get(inv)) || null;
+
+      await this.createJournal({
+        booking_id: matchedBooking ? Number(matchedBooking.id) : (entry.booking_id || null),
+        tanggal: wibDate,
+        keterangan: `Pelunasan Piutang Ref #${jid}${inv ? ` (${inv})` : ''} - ${matchedBooking ? matchedBooking.customer_name : entry.keterangan}`.slice(0, 250)
+      }, [
+        { kode_akun: '111', debit: amount, kredit: 0 },
+        { kode_akun: '112', debit: 0, kredit: amount }
+      ]);
+
+      // Sinkronkan status booking ke Lunas (tanpa memicu jurnal duplikat)
+      if (matchedBooking) {
+        const updateFields = {};
+        if (matchedBooking.payment_status !== 'Lunas') updateFields.payment_status = 'Lunas';
+        if (bookingStatus && ['Menunggu', 'Aktif', 'Selesai', 'Dibatalkan'].includes(bookingStatus)) {
+          updateFields.booking_status = bookingStatus;
+        }
+        if (Object.keys(updateFields).length > 0) {
+          if (isCloud && supabase) {
+            await supabase.from('bookings').update(updateFields).eq('id', Number(matchedBooking.id));
+          } else {
+            const mIdx = memoryDB.bookings.findIndex(b => Number(b.id) === Number(matchedBooking.id));
+            if (mIdx !== -1) memoryDB.bookings[mIdx] = { ...memoryDB.bookings[mIdx], ...updateFields };
+          }
+        }
+      }
+
+      totalSettledAmount += amount;
+      settledItems.push({ journal_id: jid, amount, invoice_code: inv || null });
+    }
+
+    return {
+      settled_count: settledItems.length,
+      total_settled: totalSettledAmount,
+      items: settledItems
     };
   },
 

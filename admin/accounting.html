@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="../js/theme.js?v=20261238"></script>
     <script src="../js/xlsx.full.min.js?v=20261238"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261238">
+    <link rel="stylesheet" href="../css/style.css?v=20261240">
 </head>
 <body>
 
@@ -371,10 +371,30 @@
                     </div>
                 </div>
                 <div id="accountLedgerMeta" style="padding: 14px 20px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12.5px;"></div>
+                <!-- Toolbar Pelunasan Piutang DP / Belum Lunas (Tampil Khusus Akun 112) -->
+                <div id="ledgerReceivableBar" class="bulk-booking-bar" style="display: none;">
+                    <label class="bulk-select-all-label">
+                        <input type="checkbox" id="ledgerSelectAllCb" onchange="AccountingApp.toggleSelectAllReceivables(this.checked)">
+                        <span>Pilih Semua Belum Lunas (<span id="ledgerSelectedCount">0</span> dipilih &bull; <strong id="ledgerSelectedTotal" style="color: var(--palette-green);">Rp 0</strong>)</span>
+                    </label>
+                    <div class="bulk-booking-controls">
+                        <select id="ledgerSettleBookingStatus" class="form-control bulk-select-control" aria-label="Opsional ubah status reservasi">
+                            <option value="">Status Reservasi: Tetap</option>
+                            <option value="Selesai">Reservasi: Selesai</option>
+                            <option value="Aktif">Reservasi: Aktif</option>
+                        </select>
+                        <button type="button" id="btnSettleReceivables" onclick="AccountingApp.settleSelectedReceivables()" class="liquid-glass-pill active" style="padding: 6px 14px; font-size: 12px;" disabled>
+                            Lunasi ke Kas (Lunas)
+                        </button>
+                    </div>
+                </div>
                 <div style="overflow-x: auto;">
                     <table class="table" style="margin: 0;">
                         <thead>
                             <tr>
+                                <th id="ledgerSelectHeaderCell" style="width: 38px; text-align: center; display: none;">
+                                    <input type="checkbox" id="ledgerHeadSelectAllCb" onchange="AccountingApp.toggleSelectAllReceivables(this.checked)" aria-label="Pilih semua piutang belum lunas" style="width: 15px; height: 15px; accent-color: #E8226C; cursor: pointer;">
+                                </th>
                                 <th style="width: 110px;">Tanggal</th>
                                 <th>Ref</th>
                                 <th>Keterangan Transaksi</th>
@@ -384,7 +404,7 @@
                             </tr>
                         </thead>
                         <tbody id="accountLedgerTbody">
-                            <tr><td colspan="6" style="text-align: center; padding: 28px; color: var(--text-muted);">Pilih akun untuk memuat buku besar...</td></tr>
+                            <tr><td colspan="7" style="text-align: center; padding: 28px; color: var(--text-muted);">Pilih akun untuk memuat buku besar...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -714,8 +734,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261238"></script>
-    <script src="../js/accounting.js?v=20261238"></script>
+    <script src="../js/auth.js?v=20261240"></script>
+    <script src="../js/accounting.js?v=20261240"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AccountingApp.init();
