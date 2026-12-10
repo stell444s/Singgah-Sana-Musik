@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="../js/theme.js?v=20261232"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261232">
+    <link rel="stylesheet" href="../css/style.css?v=20261234">
 </head>
 <body>
 
@@ -157,18 +157,17 @@
                     <table class="table" style="margin: 0;">
                         <thead>
                             <tr>
-                                <th style="width: 45px; text-align: center;">#</th>
-                                <th>Nama Pelanggan & Email</th>
-                                <th>Nomor WhatsApp</th>
-                                <th>Role / Status</th>
+                                <th style="width: 44px; text-align: center;">#</th>
+                                <th>Pelanggan</th>
+                                <th>WhatsApp</th>
                                 <th id="customerPassHeader">Kata Sandi</th>
-                                <th>Tanggal Daftar</th>
-                                <th style="text-align: center;">Tindakan</th>
+                                <th>Terdaftar</th>
+                                <th style="text-align: center; width: 170px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="allUsersTableBody">
                             <tr>
-                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 32px;">
                                     Memuat daftar pelanggan...
                                 </td>
                             </tr>
@@ -181,8 +180,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261233"></script>
-    <script src="../js/admins.js?v=20261233"></script>
+    <script src="../js/auth.js?v=20261234"></script>
+    <script src="../js/admins.js?v=20261234"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             AdminsApp.initCustomers();
