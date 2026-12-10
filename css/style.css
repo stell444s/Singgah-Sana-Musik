@@ -1917,8 +1917,17 @@ section[id] {
         font-size: 13.5px;
     }
 
+    .app-layout {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+    }
     .main-content {
-        padding: 20px 16px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 18px 14px;
+        overflow-x: clip;
     }
     .grid-cards {
         grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -2059,16 +2068,26 @@ section[id] {
     .admin-sessions-grid,
     .grid-cards,
     .rooms-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 14px;
     }
+    .grid-studios > *,
+    .grid-gears > *,
+    .specs-grid > *,
+    .admin-sessions-grid > *,
+    .grid-cards > *,
+    .rooms-grid > *,
+    .booking-split-grid > * {
+        min-width: 0;
+        max-width: 100%;
+    }
     .booking-split-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 20px;
         padding: 16px;
     }
     .form-grid-2 {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
     }
     .ticket-slip {
@@ -2107,13 +2126,13 @@ section[id] {
     .pill-bar-glass,
     .filter-pills-row {
         border-radius: 14px !important;
-        padding: 6px 8px !important;
+        padding: 8px !important;
         width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
         justify-content: flex-start;
-        flex-wrap: nowrap !important;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+        flex-wrap: wrap !important;
+        overflow-x: visible !important;
         gap: 6px;
     }
     .pill-bar-glass::-webkit-scrollbar,
@@ -4602,13 +4621,21 @@ body.login-split-body::after {
     }
     .fin-stmt-grid,
     .rep-analytics-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .fin-stmt-grid > *,
+    .rep-analytics-grid > *,
+    .acc-cockpit-grid > *,
+    .acc-tab-content {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 }
 
 @media (max-width: 560px) {
     .acc-pulse-strip {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .fin-insight-banner {
         padding: 14px;
@@ -4762,16 +4789,37 @@ body.login-split-body::after {
 
 @media (max-width: 1120px) {
     .acc-cockpit-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (max-width: 560px) {
     .acc-cockpit-cards {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .acc-cockpit-health {
         padding: 16px 14px;
+    }
+    .svg-donut-layout {
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+    }
+    .svg-donut-legend {
+        min-width: 0;
+        width: 100%;
+    }
+    .svg-legend-row {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 10px;
+    }
+    .rep-analytics-grid .card {
+        padding: 14px 12px !important;
+    }
+    .acc-tab-content > div[id$="Body"] {
+        padding: 14px 12px !important;
+        overflow-x: auto;
     }
 }
 
