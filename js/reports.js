@@ -9,29 +9,37 @@ const ReportsApp = {
     ledgerRows: [],
     _allLedgerRows: [],
     _latestAnalytics: null,
+    _ledgerLoadedOnce: false,
 
     async init() {
+        let isSuper = true;
         if (window.Auth) {
             const user = await Auth.requireAdmin();
             if (!user) return;
-            if (Auth.isSuperAdmin && !Auth.isSuperAdmin(user)) {
-                const exportBtn = document.getElementById('btnExportReportsCsv');
-                if (exportBtn) exportBtn.style.display = 'none';
+            isSuper = Auth.isSuperAdmin ? Auth.isSuperAdmin(user) : true;
+            const exportBtn = document.getElementById('btnExportReportsCsv');
+            if (exportBtn) exportBtn.style.display = isSuper ? '' : 'none';
+            const superSec = document.getElementById('repSuperAdminOnlySections');
+            if (superSec) superSec.style.display = isSuper ? '' : 'none';
+            if (!isSuper) {
+                document.querySelectorAll('#repKpiGrid .kpi-card-lux').forEach(card => {
+                    card.classList.remove('kpi-clickable');
+                    card.onclick = null;
+                    card.style.cursor = 'default';
+                });
             }
         }
-        await Promise.all([
-            this.loadSummary(),
-            this.loadLedger(),
-            this.loadAnalytics()
-        ]);
+        const jobs = [this.loadSummary(), this.loadLedger()];
+        if (isSuper) jobs.push(this.loadAnalytics());
+        await Promise.all(jobs);
         this.bindEvents();
     },
 
     refreshPeriodData() {
-        return Promise.all([
-            this.loadLedger(),
-            this.loadAnalytics()
-        ]);
+        const isSuper = !(window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin());
+        const jobs = [this.loadLedger()];
+        if (isSuper) jobs.push(this.loadAnalytics());
+        return Promise.all(jobs);
     },
 
     setQuickPeriod(preset, btnEl) {
@@ -119,6 +127,7 @@ const ReportsApp = {
 
         const renderLedger = (rows) => {
             this._allLedgerRows = rows || [];
+            this._ledgerLoadedOnce = true;
             this.applyLocalLedgerFilter();
         };
 
@@ -596,7 +605,10 @@ const ReportsApp = {
     },
 
     // 4. CETAK LAPORAN KAS RESMI (EDITORIAL PAPER INVOICE)
-    printReport() {
+    async printReport() {
+        if (!this._ledgerLoadedOnce) {
+            await this.loadLedger();
+        }
         const modal = document.getElementById('reportInvoiceModal');
         const sheet = document.getElementById('reportInvoiceSheet');
         const titleEl = document.getElementById('reportInvoiceModalTitle');

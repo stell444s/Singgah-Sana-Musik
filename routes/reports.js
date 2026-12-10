@@ -8,7 +8,7 @@
 const express = require('express');
 const router = express.Router();
 const { db } = require('../db/supabase');
-const { requireAdmin } = require('../middleware/auth');
+const { requireAdmin, requireSuperAdmin } = require('../middleware/auth');
 
 // Seluruh endpoint Laporan Keuangan & Ledger Kas HANYA untuk Administrator
 router.use(requireAdmin);
@@ -138,16 +138,16 @@ router.all('/', (req, res) => {
   const action = req.query.action || req.body.action || 'summary';
   if (action === 'summary') return handleSummary(req, res);
   if (action === 'ledger') return handleLedger(req, res);
-  if (action === 'trend') return handleTrend(req, res);
-  if (action === 'analytics') return handleAnalytics(req, res);
+  if (action === 'trend') return requireSuperAdmin(req, res, () => handleTrend(req, res));
+  if (action === 'analytics') return requireSuperAdmin(req, res, () => handleAnalytics(req, res));
   return handleSummary(req, res);
 });
 
 // RESTful routes
 router.get('/summary', handleSummary);
 router.get('/ledger', handleLedger);
-router.get('/trend', handleTrend);
-router.get('/analytics', handleAnalytics);
+router.get('/trend', requireSuperAdmin, handleTrend);
+router.get('/analytics', requireSuperAdmin, handleAnalytics);
 
 module.exports = router;
 
