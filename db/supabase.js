@@ -624,6 +624,40 @@ const db = {
     }
   },
 
+  async deleteCustomerUser(id) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      throw new Error('ID pelanggan tidak valid.');
+    }
+    const target = await this.findUserById(uid);
+    if (!target) {
+      throw new Error('Akun pelanggan tidak ditemukan.');
+    }
+    if (target.role !== 'user') {
+      throw new Error('Hanya akun pelanggan biasa yang dapat dihapus dari menu ini.');
+    }
+
+    if (isCloud && supabase) {
+      // Lepaskan relasi bookings.user_id terlebih dahulu agar tidak terblokir constraint FK
+      await supabase.from('bookings').update({ user_id: null }).eq('user_id', uid);
+      const { error } = await supabase.from('users').delete().eq('id', uid).eq('role', 'user');
+      if (error) throw error;
+      await this.revokeUserTokensBefore(uid);
+      return target;
+    } else {
+      memoryDB.bookings.forEach(b => {
+        if (Number(b.user_id) === uid) b.user_id = null;
+      });
+      const idx = memoryDB.users.findIndex(u => Number(u.id) === uid && u.role === 'user');
+      if (idx !== -1) {
+        memoryDB.users.splice(idx, 1);
+        await this.revokeUserTokensBefore(uid);
+        return target;
+      }
+      return null;
+    }
+  },
+
   // --- ITEMS (STUDIO & ALAT) ---
   async getItems({ tipe, status, search } = {}) {
     const safeSearch = sanitizePostgrestSearch(search);

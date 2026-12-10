@@ -459,6 +459,34 @@ async function handleListUsers(req, res) {
   }
 }
 
+// Handler: Hapus Akun Pelanggan Biasa (Admin Only, tidak dapat menghapus akun Admin)
+async function handleDeleteUser(req, res) {
+  try {
+    const verified = await verifyTokenSafe(req);
+    if (!verified) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+    const { decoded } = verified;
+    if (decoded.role !== 'admin') {
+      return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Administrator yang dapat menghapus akun pelanggan.' });
+    }
+
+    const rawId = (req.body && req.body.id) || req.params.id || req.query.id;
+    const uid = Number(rawId);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      return res.status(400).json({ status: 'error', message: 'ID akun pelanggan tidak valid!' });
+    }
+
+    const deleted = await db.deleteCustomerUser(uid);
+    return res.json({
+      status: 'success',
+      message: `Akun pelanggan "${deleted ? deleted.nama : uid}" berhasil dihapus.`
+    });
+  } catch (err) {
+    const msg = String(err.message || 'Gagal menghapus akun pelanggan.');
+    const code = /tidak ditemukan/i.test(msg) ? 404 : (/hanya akun pelanggan|tidak valid/i.test(msg) ? 400 : 500);
+    return res.status(code).json({ status: 'error', message: msg });
+  }
+}
+
 function detectRasterImageExt(buffer) {
   if (!buffer || buffer.length < 4) return false;
   if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) return 'jpg';
@@ -556,6 +584,7 @@ router.all('/', (req, res) => {
   if (action === 'upload_avatar') return handleUploadAvatar(req, res);
   if (action === 'delete_avatar') return handleDeleteAvatar(req, res);
   if (action === 'users') return handleListUsers(req, res);
+  if (action === 'delete_user') return handleDeleteUser(req, res);
   return handleCheck(req, res);
 });
 
@@ -581,6 +610,8 @@ router.post('/admins/revoke', handleRevokeSession);
 router.post('/avatar', handleUploadAvatar);
 router.post('/avatar/delete', handleDeleteAvatar);
 router.get('/users', handleListUsers);
+router.post('/users/delete', handleDeleteUser);
+router.delete('/users/:id', handleDeleteUser);
 
 module.exports = router;
 
