@@ -37,7 +37,7 @@ app.use((req, res, next) => {
   }
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://wejwtgpqhttcpctudpkp.supabase.co https://*.vercel.app; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://wejwtgpqhttcpctudpkp.supabase.co https://*.vercel.app https://singgah-sana-musik.my.id https://www.singgah-sana-musik.my.id; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
   );
   next();
 });
@@ -51,6 +51,7 @@ app.use(cors({
       origin === 'null' ||
       /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(origin) ||
       /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+      /^https:\/\/(www\.)?singgah-sana-musik\.my\.id$/i.test(origin) ||
       (allowedExtra && origin === allowedExtra)
     ) {
       return callback(null, true);

@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261232"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261232">
+    <script src="../js/theme.js?v=20261238"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261238">
 </head>
 <body>
 
@@ -276,7 +276,7 @@
                             <small style="color: var(--text-muted); font-size: 11px; display: block; margin-top: 4px;">Pilih foto langsung dari komputer / HP (JPG, PNG, WEBP max 5MB)</small>
                         </div>
                     </div>
-                    <input type="text" id="itemGambar" name="gambar" class="form-control" placeholder="Atau paste URL foto online..." style="border-radius: 12px; font-size: 12px;" oninput="document.getElementById('previewItemPhoto').src = this.value || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&q=80'">
+                    <input type="text" id="itemGambar" name="gambar" class="form-control" placeholder="Atau paste URL foto online..." style="border-radius: 12px; font-size: 12px;" oninput="InventoryApp.handleUrlInput(event)">
                 </div>
 
                 <div class="form-group">
@@ -297,8 +297,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261232"></script>
-    <script src="../js/inventory.js?v=20261232"></script>
+    <script src="../js/auth.js?v=20261238"></script>
+    <script src="../js/inventory.js?v=20261238"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             InventoryApp.init();

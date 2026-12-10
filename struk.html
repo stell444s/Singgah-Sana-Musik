@@ -6,16 +6,17 @@
     <title>Struk Nota Booking - Singgah Sana Musik</title>
     <meta name="description" content="Struk resmi pemesanan studio musik & rental alat Singgah Sana Musik. Unduh nota dalam format PDF atau PNG.">
 
-    <script src="js/theme.js?v=20261232"></script>
+    <script src="js/theme.js?v=20261238"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261232">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=20261238">
 
     <style>
         body {
             min-height: 100vh;
-            background: var(--bg-body);
+            background: var(--bg-main);
+            color: var(--text-dark);
             margin: 0;
             padding: 24px 16px 48px;
         }
@@ -24,17 +25,17 @@
             margin: 0 auto;
         }
         .struk-topbar {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 16px 18px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 15px 18px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
             box-shadow: var(--shadow-sm);
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
         .struk-actions {
             display: flex;
@@ -42,11 +43,16 @@
             gap: 8px;
             flex-wrap: wrap;
         }
+        .struk-actions button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
         .struk-viewer-card {
-            background: #B8D4E8;
-            border-radius: 18px;
-            padding: 24px 12px;
-            box-shadow: var(--shadow-md);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 28px 14px;
+            box-shadow: var(--shadow-sm);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -55,6 +61,9 @@
             width: 100%;
             box-sizing: border-box;
             overflow: hidden;
+        }
+        [data-theme="light"] .struk-viewer-card {
+            background: #EEF2F6;
         }
         .struk-empty-box {
             background: #FFFFFF;
@@ -89,6 +98,9 @@
             color: var(--text-muted);
             text-align: center;
         }
+        .struk-helper-note strong {
+            color: var(--text-dark);
+        }
         @media print {
             body {
                 background: #FFFFFF !important;
@@ -113,10 +125,10 @@
     <div class="struk-page-shell">
         <div class="struk-topbar no-print">
             <div style="display: flex; align-items: center; gap: 10px;">
-                <a href="index.html" style="width: 36px; height: 36px; background: #E8226C; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; text-decoration: none; font-weight: 800; font-size: 14px;">SSM</a>
+                <a href="index.html" style="width: 36px; height: 36px; background: #E8226C; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; text-decoration: none; font-weight: 800; font-size: 13.5px; flex-shrink: 0;">SSM</a>
                 <div>
-                    <div style="font-size: 15px; font-weight: 800; color: var(--text-main);">Struk Nota Pemesanan</div>
-                    <div id="strukCodeLabel" style="font-size: 12px; color: var(--text-muted); font-family: monospace;">Singgah Sana Musik</div>
+                    <div style="font-size: 15px; font-weight: 700; color: var(--text-dark);">Struk Nota Pemesanan</div>
+                    <div id="strukCodeLabel" style="font-size: 12px; color: var(--text-muted); font-family: 'IBM Plex Mono', monospace;">Singgah Sana Musik</div>
                 </div>
             </div>
 
@@ -124,13 +136,13 @@
                 <button id="btnDownloadPdf" type="button" onclick="StrukPage.downloadPdf()" disabled class="btn btn-sm" style="background: #E8226C !important; color: #FFFFFF !important; box-shadow: none;">
                     Unduh PDF
                 </button>
-                <button id="btnDownloadPng" type="button" onclick="StrukPage.downloadPng()" disabled class="btn btn-sm" style="background: #1E293B !important; color: #FFFFFF !important; box-shadow: none;">
+                <button id="btnDownloadPng" type="button" onclick="StrukPage.downloadPng()" disabled class="btn btn-sm btn-outline" style="background: var(--bg-subtle) !important; color: var(--text-dark) !important; border: 1px solid var(--border-color) !important; box-shadow: none;">
                     Unduh PNG
                 </button>
                 <button id="btnShareWa" type="button" onclick="StrukPage.shareToWa()" disabled class="btn btn-sm btn-wa" style="box-shadow: none;">
                     Kirim ke WA Admin
                 </button>
-                <a href="index.html" class="btn btn-sm" style="background: var(--bg-soft) !important; color: var(--text-main) !important; border: 1px solid var(--border); box-shadow: none;">
+                <a href="index.html" class="btn btn-sm btn-outline" style="background: var(--bg-subtle) !important; color: var(--text-dark) !important; border: 1px solid var(--border-color) !important; box-shadow: none;">
                     Beranda
                 </a>
             </div>
@@ -150,7 +162,7 @@
         </div>
     </div>
 
-    <script src="js/auth.js?v=20261232"></script>
+    <script src="js/auth.js?v=20261238"></script>
     <script>
         const StrukPage = {
             booking: null,

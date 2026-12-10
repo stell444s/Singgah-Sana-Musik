@@ -111,6 +111,30 @@ async function handleAdd(req, res) {
       return res.status(400).json({ status: 'error', message: 'Nama atau deskripsi item melebihi batas karakter!' });
     }
 
+    const parsedHarga = Math.max(0, parseFloat(harga) || 0);
+    const allowedTipe = ['studio', 'alat'].includes(tipe) ? tipe : 'alat';
+    const allowedStatus = ['tersedia', 'disewa', 'perbaikan'].includes(status) ? status : 'tersedia';
+    const cleanNama = String(nama).trim();
+
+    // Proteksi idempotensi: cegah duplikasi item identik dalam rentang 10 detik (double submit / retry jaringan)
+    const existingItems = await db.getItems({ tipe: allowedTipe });
+    const nowMs = Date.now();
+    const recentDup = (existingItems || []).find(it => {
+      const createdMs = it.created_at ? new Date(it.created_at).getTime() : 0;
+      const sameName = String(it.nama || '').trim().toLowerCase() === cleanNama.toLowerCase();
+      const samePrice = Math.abs(parseFloat(it.harga || 0) - parsedHarga) < 0.01;
+      return sameName && samePrice && createdMs > 0 && (nowMs - createdMs) <= 10000;
+    });
+    if (recentDup) {
+      return res.json({
+        status: 'success',
+        duplicate_prevented: true,
+        message: `Item ${recentDup.nama} berhasil ditambahkan ke inventaris!`,
+        data: recentDup,
+        id: recentDup.id
+      });
+    }
+
     const uploadedPath = saveUploadedImage(req.files);
     let finalImg = uploadedPath || sanitizeImageUrl(gambar);
     if (!finalImg) {
@@ -119,13 +143,9 @@ async function handleAdd(req, res) {
         : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80';
     }
 
-    const parsedHarga = Math.max(0, parseFloat(harga) || 0);
-    const allowedTipe = ['studio', 'alat'].includes(tipe) ? tipe : 'alat';
-    const allowedStatus = ['tersedia', 'disewa', 'perbaikan'].includes(status) ? status : 'tersedia';
-
     const newItem = await db.createItem({
       tipe: allowedTipe,
-      nama: nama.trim(),
+      nama: cleanNama,
       harga: parsedHarga,
       status: allowedStatus,
       deskripsi: (deskripsi || '').trim(),

@@ -18,10 +18,13 @@ const App = {
             this.loadLiveStatus()
         ]);
         this.setDefaultDateTime();
-        this.bindEvents();
-        this.setupNavScrollSpy();
+        if (!this._eventsBound) {
+            this._eventsBound = true;
+            this.bindEvents();
+            this.setupNavScrollSpy();
+            setInterval(() => this.loadLiveStatus(), 60000);
+        }
         this.calculateTotal();
-        setInterval(() => this.loadLiveStatus(), 60000);
     },
 
     async loadLiveStatus() {
@@ -813,9 +816,11 @@ const App = {
     },
 
     async executeBookingSubmit() {
+        if (this._isSubmittingBooking) return;
         const form = document.getElementById('bookingForm');
         if (!form) return;
 
+        this._isSubmittingBooking = true;
         const btnConfirm = document.getElementById('btnConfirmBookingSave');
         const origConfirmText = btnConfirm ? btnConfirm.innerHTML : 'Ya, Sudah Sesuai & Simpan';
         if (btnConfirm) {
@@ -898,6 +903,7 @@ const App = {
             this.closeBookingConfirmModal();
             alert('Terjadi kesalahan koneksi saat menyimpan data ke database.');
         } finally {
+            this._isSubmittingBooking = false;
             if (btnConfirm) {
                 btnConfirm.innerHTML = origConfirmText;
                 btnConfirm.disabled = false;

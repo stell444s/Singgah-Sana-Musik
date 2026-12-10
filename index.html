@@ -7,15 +7,15 @@
     <meta name="description" content="Penyewaan studio musik Singgah Sana Musik. Booking studio via WhatsApp, katalog inventaris alat musik, dan cek jadwal latihan.">
 
     <!-- Anti-FOUC Theme Script -->
-    <script src="js/theme.js?v=20261232"></script>
+    <script src="js/theme.js?v=20261238"></script>
 
     <!-- Fonts: Bricolage Grotesque & IBM Plex Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="css/style.css?v=20261232">
+    <link rel="stylesheet" href="css/style.css?v=20261238">
 </head>
 <body>
 
@@ -25,7 +25,7 @@
     <header class="public-header">
         <div class="header-inner">
             <a href="index.html" class="brand-logo" style="text-decoration: none; display: flex; align-items: center; gap: 12px;">
-                <div class="brand-badge-icon" style="width: 40px; height: 40px; background: #E8226C; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; box-shadow: 0 4px 14px rgba(232, 34, 108, 0.35); flex-shrink: 0;">
+                <div class="brand-badge-icon" style="width: 40px; height: 40px; background: #E8226C; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #FFFFFF; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20); flex-shrink: 0;">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 18V5l12-2v13"></path>
                         <circle cx="6" cy="18" r="3"></circle>
@@ -82,11 +82,13 @@
                 <!-- Sisi Kiri: Editorial Copywriting & Direct Actions -->
                 <div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
-                        <span style="display: inline-flex; align-items: center; gap: 6px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); padding: 4px 12px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; letter-spacing: 0.6px; color: #22c55e;">
-                            <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e;"></span>
-                            BUKA HARI INI &bull; 09.00 - 21.00 WIB (Pesan Terakhir 20.00)
+                        <span class="hero-hours-chip">
+                            <span class="hero-hours-dot"></span>
+                            <span>Buka Hari Ini</span>
+                            <span style="color: var(--text-light);">&middot;</span>
+                            <span style="color: var(--text-muted); font-weight: 500;">09.00 &ndash; 21.00 WIB</span>
                         </span>
-                        <a href="https://maps.app.goo.gl/UoKvWK6iiRvqWeHq7" target="_blank" style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                        <a href="https://maps.app.goo.gl/UoKvWK6iiRvqWeHq7" target="_blank" style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                             <span>Kumudasmoro Tengah Raya No.400A &rarr;</span>
                         </a>
@@ -278,7 +280,6 @@
                                 <div class="form-group">
                                     <label class="form-label">Jam Mulai <span style="color: #ef4444;">*</span> <small style="color: var(--text-muted);">(09:00 - 20:00 WIB)</small></label>
                                     <input type="time" name="start_time" id="bookingTime" min="09:00" max="20:00" class="form-control" required>
-                                    <small style="display: block; margin-top: 5px; font-size: 11.5px; color: var(--text-muted);">Last order jam <strong>20.00 WIB</strong> (studio tutup pukul <strong>21.00 WIB</strong>).</small>
                                 </div>
                             </div>
 
@@ -632,7 +633,7 @@
     </footer>
 
     <!-- Scripts Controller -->
-    <script src="js/auth.js?v=20261232"></script>
-    <script src="js/app.js?v=20261232"></script>
+    <script src="js/auth.js?v=20261238"></script>
+    <script src="js/app.js?v=20261238"></script>
 </body>
 </html>

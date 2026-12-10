@@ -264,7 +264,7 @@ async function handleCreate(req, res) {
     const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim().toLowerCase();
     const safeProto = rawProto === 'http' ? 'http' : 'https';
     const rawHost = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
-    const isTrustedHost = /^((localhost|127\.0\.0\.1)(:\d+)?|[a-z0-9-]+\.vercel\.app)$/i.test(rawHost);
+    const isTrustedHost = /^((localhost|127\.0\.0\.1)(:\d+)?|[a-z0-9-]+\.vercel\.app|(www\.)?singgah-sana-musik\.my\.id)$/i.test(rawHost);
     const safeOrigin = isTrustedHost ? `${safeProto}://${rawHost}` : 'https://singgah-sana-musik.vercel.app';
     const receiptPublicUrl = `${safeOrigin}/struk.html?code=${encodeURIComponent(newBooking.invoice_code)}`;
 

@@ -812,6 +812,7 @@ const AdminsApp = {
     },
 
     async submitCreateAdmin() {
+        if (this._isCreatingAdmin) return;
         const nama = (document.getElementById('newAdminNama')?.value || '').trim();
         const email = (document.getElementById('newAdminEmail')?.value || '').trim();
         const passEl = document.getElementById('newAdminPass') || document.getElementById('newAdminPassword');
@@ -830,6 +831,7 @@ const AdminsApp = {
             return;
         }
 
+        this._isCreatingAdmin = true;
         const submitBtn = document.getElementById('btnSubmitAdmin');
         const origText = submitBtn ? submitBtn.textContent : '';
         if (submitBtn) {
@@ -865,6 +867,7 @@ const AdminsApp = {
             console.error('Error submitCreateAdmin:', e);
             alert('Kesalahan koneksi ke server.');
         } finally {
+            this._isCreatingAdmin = false;
             if (submitBtn) {
                 submitBtn.disabled = false;
                 submitBtn.textContent = origText || 'Buat Akun Admin';

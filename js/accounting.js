@@ -1148,6 +1148,7 @@ const AccountingApp = {
     },
 
     async saveJournal() {
+        if (this._isSavingJournal) return;
         const tanggal = document.getElementById('journalTanggal').value;
         const keterangan = document.getElementById('journalKeterangan').value.trim();
 
@@ -1166,6 +1167,14 @@ const AccountingApp = {
         if (lines.length < 2) {
             alert('Jurnal minimal memiliki 2 baris akun!');
             return;
+        }
+
+        this._isSavingJournal = true;
+        const btnSave = document.getElementById('btnSaveJournal');
+        const origBtnText = btnSave ? btnSave.textContent : 'Simpan Entri Jurnal';
+        if (btnSave) {
+            btnSave.disabled = true;
+            btnSave.textContent = 'Menyimpan...';
         }
 
         const formData = new FormData();
@@ -1191,6 +1200,12 @@ const AccountingApp = {
             }
         } catch (e) {
             alert('Kesalahan koneksi database.');
+        } finally {
+            this._isSavingJournal = false;
+            if (btnSave) {
+                btnSave.disabled = false;
+                btnSave.textContent = origBtnText;
+            }
         }
     },
 
@@ -1208,6 +1223,7 @@ const AccountingApp = {
     },
 
     async saveCOA() {
+        if (this._isSavingCoa) return;
         const kode = document.getElementById('coaKode').value.trim();
         const nama = document.getElementById('coaNama').value.trim();
         const tipe = document.getElementById('coaTipe').value;
@@ -1216,6 +1232,14 @@ const AccountingApp = {
         if (!kode || !nama) {
             alert('Kode dan nama akun wajib diisi!');
             return;
+        }
+
+        this._isSavingCoa = true;
+        const coaSubmit = document.querySelector('#coaModalForm button[type="submit"]');
+        const origCoaText = coaSubmit ? coaSubmit.textContent : '';
+        if (coaSubmit) {
+            coaSubmit.disabled = true;
+            coaSubmit.textContent = 'Menyimpan...';
         }
 
         const formData = new FormData();
@@ -1242,6 +1266,12 @@ const AccountingApp = {
             }
         } catch (e) {
             alert('Kesalahan koneksi database.');
+        } finally {
+            this._isSavingCoa = false;
+            if (coaSubmit) {
+                coaSubmit.disabled = false;
+                coaSubmit.textContent = origCoaText || 'Simpan Akun';
+            }
         }
     },
 

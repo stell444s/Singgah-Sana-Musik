@@ -158,6 +158,9 @@ const InventoryApp = {
     },
 
     bindEvents() {
+        if (this._eventsBound) return;
+        this._eventsBound = true;
+
         const filterBtns = document.querySelectorAll('[data-filter]');
         filterBtns.forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -174,14 +177,6 @@ const InventoryApp = {
                     this.searchKeyword = e.target.value.trim();
                     this.loadItems();
                 }, 300);
-            });
-        }
-
-        const modalForm = document.getElementById('itemForm') || document.getElementById('itemModalForm');
-        if (modalForm) {
-            modalForm.addEventListener('submit', (e) => {
-                e.preventDefault();
-                this.saveItem();
             });
         }
     },
@@ -328,6 +323,8 @@ const InventoryApp = {
     },
 
     async saveItem() {
+        if (this._isSaving) return;
+
         const id = document.getElementById('itemId').value;
         const tipe = document.getElementById('itemTipe').value;
         const nama = document.getElementById('itemNama').value.trim();
@@ -341,6 +338,7 @@ const InventoryApp = {
             return;
         }
 
+        this._isSaving = true;
         const btnSimpan = document.getElementById('btnSaveItem') || document.getElementById('btnSimpanItem');
         const origBtnText = btnSimpan ? btnSimpan.textContent : 'Simpan';
         if (btnSimpan) {
@@ -383,6 +381,7 @@ const InventoryApp = {
         } catch (e) {
             alert('Kesalahan koneksi database.');
         } finally {
+            this._isSaving = false;
             if (btnSimpan) {
                 btnSimpan.textContent = origBtnText;
                 btnSimpan.disabled = false;

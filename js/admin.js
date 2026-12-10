@@ -371,6 +371,9 @@ const AdminApp = {
     },
 
     async saveStatus() {
+        if (this._isSavingStatus) return;
+        this._isSavingStatus = true;
+
         const id = document.getElementById('statusBookingId').value;
         const payment_status = document.getElementById('statusPaymentSelect').value;
         const booking_status = document.getElementById('statusBookingSelect').value;
@@ -402,6 +405,8 @@ const AdminApp = {
             }
         } catch (e) {
             alert('Kesalahan koneksi database.');
+        } finally {
+            this._isSavingStatus = false;
         }
     },
 
