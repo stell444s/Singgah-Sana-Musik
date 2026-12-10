@@ -147,7 +147,7 @@
         </div>
     </div>
 
-    <script src="js/auth.js?v=20261229"></script>
+    <script src="js/auth.js?v=20261230"></script>
     <script>
         const StrukPage = {
             booking: null,
@@ -227,21 +227,27 @@
                 window.downloadBookingReceiptPng(this.booking);
             },
 
-            async shareToWa() {
+            shareToWa() {
                 if (!this.booking) return;
                 const b = this.booking;
                 const link = window.location.href;
                 const msg = encodeURIComponent(
-                    `*STRUK BOOKING - SINGGAH SANA MUSIK*\n` +
-                    `- No. Invoice : ${b.invoice_code}\n` +
-                    `- Studio / Alat : ${b.item_name}\n` +
-                    `- Tanggal : ${b.booking_date} (${b.start_time} - ${b.end_time} WIB)\n` +
+                    `*KONFIRMASI BOOKING - SINGGAH SANA MUSIK*\n` +
+                    `--------------------------------------\n` +
+                    `- No. Invoice : ${b.invoice_code || '-'}\n` +
+                    `- Nama Penyewa : ${b.customer_name || 'Pelanggan'}\n` +
+                    `- Studio / Alat : ${b.item_name || 'Studio Musik'}\n` +
+                    `- Tanggal : ${b.booking_date || '-'}\n` +
+                    `- Jam Sesi : ${b.start_time || '-'} - ${b.end_time || '-'} WIB\n` +
                     `- Total Biaya : ${window.formatInvoiceRupiah(b.total_price)}\n` +
-                    `- Status Bayar : ${b.payment_status}\n` +
-                    `- Tautan Struk PDF : ${link}`
+                    `- Status Bayar : ${b.payment_status || '-'}\n` +
+                    `--------------------------------------\n` +
+                    `Link Struk Nota & Unduh PDF:\n` +
+                    `${link}\n\n` +
+                    `Halo Admin, berikut tautan struk pemesanan saya. Mohon konfirmasinya. Terima kasih!`
                 );
                 const waUrl = `https://wa.me/6281226759891?text=${msg}`;
-                await window.shareBookingReceiptPdf(b, waUrl);
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
             }
         };
 

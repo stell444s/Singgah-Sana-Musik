@@ -1001,12 +1001,10 @@ const App = {
         window.downloadBookingReceiptPdf(this._currentReceiptBooking);
     },
 
-    async shareCurrentReceiptToWa() {
+    shareCurrentReceiptToWa() {
         if (!this._currentReceiptBooking) return;
         const waUrl = this._currentReceiptWaUrl || this.buildBookingWaUrl(this._currentReceiptBooking);
-        if (typeof window.shareBookingReceiptPdf === 'function') {
-            await window.shareBookingReceiptPdf(this._currentReceiptBooking, waUrl);
-        } else if (waUrl) {
+        if (waUrl) {
             window.open(waUrl, '_blank', 'noopener,noreferrer');
         }
     },
