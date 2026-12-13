@@ -42,7 +42,7 @@ async function handleAddCOA(req, res) {
     const rawSaldo = String(saldo_normal).trim().toLowerCase();
     const cleanSaldo = rawSaldo === 'kredit' ? 'credit' : rawSaldo;
 
-    if (!/^[A-Za-z0-9.\-_]{1,20}$/.test(cleanKode) || cleanNama.length < 2 || cleanNama.length > 120) {
+    if (!/^[A-Za-z0-9.\-_]{1,20}$/.test(cleanKode) || cleanNama.length < 2 || cleanNama.length > 120 || /[<>]/.test(cleanNama)) {
       return res.status(400).json({ status: 'error', message: 'Kode akun (maks 20 karakter alfanumerik) atau nama akun tidak valid!' });
     }
     if (!['asset', 'liability', 'equity', 'revenue', 'expense'].includes(cleanTipe)) {
@@ -76,8 +76,8 @@ async function handleImportCOA(req, res) {
     if (typeof accounts === 'string') {
       try { accounts = JSON.parse(accounts); } catch (e) {}
     }
-    if (!accounts || !Array.isArray(accounts)) {
-      return res.status(400).json({ status: 'error', message: 'Data akun tidak valid atau kosong!' });
+    if (!accounts || !Array.isArray(accounts) || accounts.length === 0 || accounts.length > 500) {
+      return res.status(400).json({ status: 'error', message: 'Data akun tidak valid, kosong, atau melebihi batas 500 baris!' });
     }
 
     const upsert = req.body.upsert !== false && req.body.upsert !== 'false';
@@ -120,8 +120,8 @@ async function handleCreateJournal(req, res) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(tanggal).trim())) {
       return res.status(400).json({ status: 'error', message: 'Format tanggal jurnal tidak valid (YYYY-MM-DD)!' });
     }
-    if (String(keterangan).trim().length > 300) {
-      return res.status(400).json({ status: 'error', message: 'Keterangan jurnal maksimal 300 karakter!' });
+    if (typeof keterangan !== 'string' || String(keterangan).trim().length > 300 || /[<>]/.test(keterangan)) {
+      return res.status(400).json({ status: 'error', message: 'Keterangan jurnal tidak valid (maksimal 300 karakter & tanpa tag HTML)!' });
     }
 
     if (typeof lines === 'string') {
@@ -132,8 +132,8 @@ async function handleCreateJournal(req, res) {
       }
     }
 
-    if (!Array.isArray(lines) || lines.length < 2) {
-      return res.status(400).json({ status: 'error', message: 'Jurnal minimal membutuhkan 2 baris (Debit & Kredit berpasangan)!' });
+    if (!Array.isArray(lines) || lines.length < 2 || lines.length > 50) {
+      return res.status(400).json({ status: 'error', message: 'Jurnal harus memiliki 2 sampai 50 baris (Debit & Kredit berpasangan)!' });
     }
 
     const newJournal = await db.createJournal({

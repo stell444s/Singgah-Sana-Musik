@@ -305,9 +305,10 @@ const App = {
         const select = document.getElementById('bookingItemSelect');
         if (!select) return;
 
+        const esc = window.escapeHtml || (x => String(x || ''));
         select.innerHTML = this.items.map(i => `
-            <option value="${i.id}" data-harga="${i.harga}" ${i.id == this.selectedItemId ? 'selected' : ''}>
-                [${(i.tipe || 'studio').toUpperCase()}] ${i.nama} - ${this.formatRupiah(i.harga)}/jam
+            <option value="${Number(i.id)}" data-harga="${Number(i.harga) || 0}" ${i.id == this.selectedItemId ? 'selected' : ''}>
+                [${esc((i.tipe || 'studio').toUpperCase())}] ${esc(i.nama)} - ${this.formatRupiah(i.harga)}/jam
             </option>
         `).join('');
     },
@@ -658,9 +659,10 @@ const App = {
 
         const hoursError = this.validateOperatingHours(startTime, duration);
         if (hoursError) {
+            const esc = window.escapeHtml || (x => String(x || ''));
             conflictStatusEl.innerHTML = `
                 <div style="padding: 10px 12px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.16); border: 1.5px solid rgba(239, 68, 68, 0.45); color: #EF4444; font-size: 12px; margin-top: 10px; font-weight: 600; line-height: 1.45;">
-                    <strong>Di Luar Jam Operasional:</strong> ${hoursError}
+                    <strong>Di Luar Jam Operasional:</strong> ${esc(hoursError)}
                 </div>
             `;
             return;

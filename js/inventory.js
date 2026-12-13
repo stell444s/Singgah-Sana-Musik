@@ -229,7 +229,10 @@ const InventoryApp = {
             }
             if (placeholder) placeholder.style.display = 'none';
             if (btnHapus) btnHapus.style.display = 'inline-flex';
-            if (fileInfo) fileInfo.innerHTML = `<strong>${file.name}</strong> (${(file.size / 1024).toFixed(1)} KB) - Siap diunggah`;
+            if (fileInfo) {
+                const esc = window.escapeHtml || (x => String(x || ''));
+                fileInfo.innerHTML = `<strong>${esc(file.name)}</strong> (${(file.size / 1024).toFixed(1)} KB) - Siap diunggah`;
+            }
             if (urlInput) urlInput.value = '';
         };
         reader.readAsDataURL(file);

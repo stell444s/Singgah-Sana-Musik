@@ -8,10 +8,10 @@
 const { createClient } = require('@supabase/supabase-js');
 const bcrypt = require('bcryptjs');
 
-// Sanitasi input pencarian agar karakter operator PostgREST (, ( ) * \) tidak bisa dipakai injection filter
+// Sanitasi input pencarian agar karakter operator PostgREST (, ( ) * \) dan wildcard (% _) tidak bisa dipakai injection filter
 function sanitizePostgrestSearch(val) {
   return String(val || '')
-    .replace(/[,()*\\;'"]/g, ' ')
+    .replace(/[,()*\\;'"%_]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 100);
@@ -145,11 +145,13 @@ const db = {
   },
 
   async findUserById(id) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) return null;
     if (isCloud && supabase) {
       const { data, error } = await supabase
         .from('users')
         .select('*')
-        .eq('id', id)
+        .eq('id', uid)
         .limit(1)
         .single();
       if (data) return data;
@@ -159,7 +161,7 @@ const db = {
       }
       return null;
     }
-    return memoryDB.users.find(u => u.id === Number(id)) || null;
+    return memoryDB.users.find(u => u.id === uid) || null;
   },
 
   async createUser(userData) {
@@ -701,19 +703,30 @@ const db = {
   },
 
   async deleteAdminUser(id, currentUserId) {
-    if (Number(id) === Number(currentUserId)) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) {
+      throw new Error('ID administrator tidak valid.');
+    }
+    if (uid === Number(currentUserId)) {
       throw new Error('Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif digunakan!');
     }
+    const target = await this.findUserById(uid);
+    if (!target || target.role !== 'admin') {
+      throw new Error('Akun administrator tidak ditemukan.');
+    }
+    if (uid === 1 || String(target.email || '').toLowerCase() === 'admin@singgahsana.com') {
+      throw new Error('Akun Super Admin Utama tidak dapat dihapus!');
+    }
     if (isCloud) {
-      const { error } = await supabase.from('users').delete().eq('id', id);
+      const { error } = await supabase.from('users').delete().eq('id', uid).eq('role', 'admin');
       if (error) throw error;
-      this.revokeAdminUserSession(id);
+      this.revokeAdminUserSession(uid);
       return true;
     } else {
-      const idx = memoryDB.users.findIndex(u => u.id === Number(id));
+      const idx = memoryDB.users.findIndex(u => u.id === uid && u.role === 'admin');
       if (idx !== -1) {
         memoryDB.users.splice(idx, 1);
-        this.revokeAdminUserSession(id);
+        this.revokeAdminUserSession(uid);
         return true;
       }
       return false;
@@ -779,15 +792,17 @@ const db = {
   },
 
   async getItemById(id) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) return null;
     if (isCloud) {
       const { data, error } = await supabase
         .from('items')
         .select('*')
-        .eq('id', id)
+        .eq('id', uid)
         .single();
       return data || null;
     } else {
-      return memoryDB.items.find(i => i.id === Number(id)) || null;
+      return memoryDB.items.find(i => i.id === uid) || null;
     }
   },
 
@@ -812,17 +827,19 @@ const db = {
   },
 
   async updateItem(id, itemData) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) return null;
     if (isCloud) {
       const { data, error } = await supabase
         .from('items')
         .update(itemData)
-        .eq('id', id)
+        .eq('id', uid)
         .select()
         .single();
       if (error) throw error;
       return data;
     } else {
-      const idx = memoryDB.items.findIndex(i => i.id === Number(id));
+      const idx = memoryDB.items.findIndex(i => i.id === uid);
       if (idx !== -1) {
         memoryDB.items[idx] = { ...memoryDB.items[idx], ...itemData };
         return memoryDB.items[idx];
@@ -832,13 +849,15 @@ const db = {
   },
 
   async deleteItem(id) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) return false;
     if (isCloud) {
-      const { error } = await supabase.from('items').delete().eq('id', id);
+      const { error } = await supabase.from('items').delete().eq('id', uid);
       if (error) throw error;
       return true;
     } else {
       const initialLen = memoryDB.items.length;
-      memoryDB.items = memoryDB.items.filter(i => i.id !== Number(id));
+      memoryDB.items = memoryDB.items.filter(i => i.id !== uid);
       return memoryDB.items.length < initialLen;
     }
   },
@@ -1174,13 +1193,15 @@ const db = {
   },
 
   async deleteBooking(id) {
+    const uid = Number(id);
+    if (!Number.isInteger(uid) || uid <= 0) return false;
     if (isCloud) {
-      const { error } = await supabase.from('bookings').delete().eq('id', id);
+      const { error } = await supabase.from('bookings').delete().eq('id', uid);
       if (error) throw error;
       return true;
     } else {
       const initLen = memoryDB.bookings.length;
-      memoryDB.bookings = memoryDB.bookings.filter(b => b.id !== Number(id));
+      memoryDB.bookings = memoryDB.bookings.filter(b => b.id !== uid);
       return memoryDB.bookings.length < initLen;
     }
   },
@@ -1235,8 +1256,8 @@ const db = {
   },
 
   async importCOA(accounts, upsert = true) {
-    if (!Array.isArray(accounts) || accounts.length === 0) {
-      throw new Error('Tidak ada data akun yang dikirim');
+    if (!Array.isArray(accounts) || accounts.length === 0 || accounts.length > 500) {
+      throw new Error('Data akun tidak valid atau melebihi batas 500 baris');
     }
 
     const validAccounts = [];
@@ -1244,11 +1265,11 @@ const db = {
 
     for (const a of accounts) {
       const kode = String(a.kode_akun || a.kode || '').trim();
-      const nama = String(a.nama_akun || a.nama || '').trim();
+      const nama = String(a.nama_akun || a.nama || '').replace(/[<>]/g, '').trim().slice(0, 120);
       let tipe = String(a.tipe_akun || a.tipe || 'asset').toLowerCase().trim();
       let normal = String(a.saldo_normal || a.saldo || 'debit').toLowerCase().trim();
 
-      if (!kode || !nama) continue;
+      if (!/^[A-Za-z0-9.\-_]{1,20}$/.test(kode) || nama.length < 2) continue;
 
       if (tipe.includes('aset') || tipe.includes('aktiva') || tipe.includes('harta')) tipe = 'asset';
       else if (tipe.includes('kewajiban') || tipe.includes('utang') || tipe.includes('hutang') || tipe.includes('liab')) tipe = 'liability';
@@ -1340,7 +1361,7 @@ const db = {
     lines.forEach(l => {
       const d = parseFloat(l.debit || 0);
       const k = parseFloat(l.kredit || 0);
-      if (!Number.isFinite(d) || !Number.isFinite(k) || d < 0 || k < 0) {
+      if (!Number.isFinite(d) || !Number.isFinite(k) || d < 0 || k < 0 || d > 1e12 || k > 1e12) {
         throw new Error('Nominal debit dan kredit jurnal harus berupa angka positif yang valid!');
       }
       if (!l.kode_akun || !/^[A-Za-z0-9.\-_]{1,20}$/.test(String(l.kode_akun).trim())) {

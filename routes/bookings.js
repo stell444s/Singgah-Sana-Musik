@@ -51,25 +51,52 @@ function validateOperatingHours(startTime, durHours) {
   return null;
 }
 
-// List Bookings (Admin: Semua Data; Publik: Wajib menyertakan keyword Invoice/No HP minimal 6 karakter)
+// Helper normalisasi digit HP (untuk pencocokan persis Cek Booking publik)
+function normalizePhoneDigits(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('62')) d = '0' + d.slice(2);
+  else if (d.startsWith('8')) d = '0' + d;
+  return d;
+}
+
+function hasDangerousMarkup(str, allowNewlines = false) {
+  const s = String(str || '');
+  const ctrlRe = allowNewlines ? /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/ : /[\x00-\x1F\x7F]/;
+  return /[<>]/.test(s) || ctrlRe.test(s);
+}
+
+// List Bookings (Admin: Semua Data; Publik: Wajib menyertakan Kode Invoice lengkap atau No HP minimal 9 digit)
 async function handleList(req, res) {
   try {
     const isAdminUser = Boolean(req.user && req.user.role === 'admin');
     const status = req.query.status || 'all';
-    const search = (req.query.search || '').trim();
-    const date = (req.query.date || '').trim();
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const date = typeof req.query.date === 'string' ? req.query.date.trim() : '';
 
     if (!isAdminUser) {
-      if (!search || search.length < 6) {
+      const isFullInvoice = /^INV\/SSM\/\d{8}\/\d{2,6}$/i.test(search);
+      const searchDigits = normalizePhoneDigits(search);
+      const isFullPhone = searchDigits.length >= 9 && searchDigits.length <= 16;
+
+      if (!isFullInvoice && !isFullPhone) {
         return res.status(401).json({
           status: 'error',
-          message: 'Akses daftar transaksi memerlukan login Administrator, atau masukkan minimal 6 karakter Kode Invoice / No. WhatsApp pada Cek Booking.'
+          message: 'Untuk privasi pelanggan, masukkan Kode Invoice lengkap (contoh: INV/SSM/20261210/001) atau Nomor WhatsApp lengkap (minimal 9 digit).'
         });
       }
-      const allMatched = await db.getBookings({ status: 'all', search, date: '' });
-      const exactOrSafe = allMatched.map(b => ({
+
+      const allMatched = await db.getBookings({ status: 'all', search: isFullInvoice ? search : searchDigits.slice(-8), date: '' });
+      const exactMatches = allMatched.filter(b => {
+        if (isFullInvoice) {
+          return String(b.invoice_code || '').trim().toUpperCase() === search.toUpperCase();
+        }
+        return normalizePhoneDigits(b.customer_phone) === searchDigits;
+      });
+
+      const exactOrSafe = exactMatches.map(b => ({
         invoice_code: b.invoice_code,
         customer_name: b.customer_name || '',
+        customer_phone: isFullPhone ? (b.customer_phone || '') : '',
         item_name: b.item_name,
         booking_date: b.booking_date,
         start_time: b.start_time,
@@ -106,11 +133,13 @@ async function handleList(req, res) {
 async function handleCheckConflict(req, res) {
   try {
     const item_id = parseInt(req.query.item_id || 0, 10);
-    const date = (req.query.date || '').trim();
-    const start_time = (req.query.start_time || '').trim();
-    const duration = parseInt(req.query.duration || 2, 10);
+    const date = typeof req.query.date === 'string' ? req.query.date.trim() : '';
+    const start_time = typeof req.query.start_time === 'string' ? req.query.start_time.trim() : '';
+    let duration = parseInt(req.query.duration || 2, 10);
+    if (!Number.isInteger(duration) || duration < 1) duration = 1;
+    if (duration > 720) duration = 720;
 
-    if (item_id <= 0 || !date || !start_time) {
+    if (!Number.isInteger(item_id) || item_id <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,2}:\d{2}$/.test(start_time)) {
       return res.json({ status: 'success', conflict: false });
     }
 
@@ -158,46 +187,52 @@ async function handleCreate(req, res) {
       extra_items = '',
       payment_method = 'QRIS',
       payment_status = 'Lunas',
-      notes = '',
-      total_price
-    } = req.body;
+      notes = ''
+    } = req.body || {};
 
-    if (!customer_name || !customer_phone || !booking_date) {
+    if (typeof customer_name !== 'string' || typeof customer_phone !== 'string' || typeof booking_date !== 'string' || !customer_name.trim() || !customer_phone.trim() || !booking_date.trim()) {
       return res.status(400).json({
         status: 'error',
         message: 'Nama lengkap, nomor WhatsApp, dan tanggal sewa wajib diisi!'
       });
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(booking_date).trim())) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(booking_date.trim())) {
       return res.status(400).json({
         status: 'error',
         message: 'Format tanggal sewa tidak valid (gunakan YYYY-MM-DD)!'
       });
     }
-    const cleanPhoneInput = String(customer_phone).trim();
+    const cleanPhoneInput = customer_phone.trim();
     if (!/^[\d+\-\s()]{7,25}$/.test(cleanPhoneInput)) {
       return res.status(400).json({
         status: 'error',
         message: 'Format nomor WhatsApp tidak valid (gunakan 7-25 digit angka)!'
       });
     }
-    if (String(customer_name).trim().length > 120 || String(notes || '').length > 500 || String(extra_items || '').length > 250) {
+    if (customer_name.trim().length > 120 || String(notes || '').length > 500 || String(extra_items || '').length > 250) {
       return res.status(400).json({
         status: 'error',
         message: 'Panjang nama, tambahan alat, atau catatan melebihi batas yang diperbolehkan!'
       });
     }
-
-    // Ambil info studio / alat
-    let itemName = 'Sewa Studio Musik';
-    let ratePerHour = 60000;
-    if (item_id) {
-      const item = await db.getItemById(item_id);
-      if (item) {
-        itemName = item.nama;
-        ratePerHour = parseFloat(item.harga || 60000);
-      }
+    if (hasDangerousMarkup(customer_name, false) || hasDangerousMarkup(notes, true) || hasDangerousMarkup(extra_items, false)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Input mengandung karakter tidak diizinkan (< atau >).'
+      });
     }
+
+    // Validasi item wajib ada di database
+    const parsedItemId = parseInt(item_id || 0, 10);
+    if (!Number.isInteger(parsedItemId) || parsedItemId <= 0) {
+      return res.status(400).json({ status: 'error', message: 'Pilihan studio atau alat tidak valid!' });
+    }
+    const item = await db.getItemById(parsedItemId);
+    if (!item) {
+      return res.status(404).json({ status: 'error', message: 'Studio atau alat yang dipilih tidak ditemukan!' });
+    }
+    const itemName = item.nama;
+    const ratePerHour = parseFloat(item.harga || 60000);
 
     // Validasi durasi & metode pembayaran
     let durH = parseInt(duration_hours, 10);
@@ -212,16 +247,31 @@ async function handleCreate(req, res) {
       });
     }
 
+    // Validasi bentrok jadwal di sisi server (cegah bypass UI / double booking)
+    const conflict = await db.checkBookingConflict(parsedItemId, booking_date.trim(), String(start_time).trim(), durH);
+    if (conflict) {
+      return res.status(409).json({
+        status: 'error',
+        message: `Jadwal bentrok dengan sesi ${conflict.customer_name} (${conflict.start_time} - ${conflict.end_time} WIB). Silakan pilih jam atau studio lain.`
+      });
+    }
+
     const allowedMethods = ['QRIS', 'Transfer BNI', 'Tunai di Kasir'];
     const safePayMethod = allowedMethods.includes(payment_method) ? payment_method : 'QRIS';
     const allowedPayStatuses = ['Lunas', 'DP', 'Belum Bayar'];
     const safePayStatus = allowedPayStatuses.includes(payment_status) ? payment_status : 'Lunas';
 
-    // Hitung total harga MUTLAK di server (abaikan total_price manipulatif dari client)
+    // Hitung total harga MUTLAK di server hanya dari addon resmi whitelist
     let extraTotal = 0;
-    const addonList = String(extra_items || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 10);
-    addonList.forEach(addon => {
-      extraTotal += ADDON_PRICES[addon.toLowerCase()] || 15000;
+    const cleanAddonNames = [];
+    const seenAddons = new Set();
+    String(extra_items || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 10).forEach(addon => {
+      const key = addon.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(ADDON_PRICES, key) && !seenAddons.has(key)) {
+        seenAddons.add(key);
+        cleanAddonNames.push(addon);
+        extraTotal += ADDON_PRICES[key];
+      }
     });
     const finalTotal = (ratePerHour * durH) + extraTotal;
 
@@ -248,7 +298,7 @@ async function handleCreate(req, res) {
       start_time,
       duration_hours: durH,
       end_time: endTime,
-      extra_items: (extra_items || '').trim(),
+      extra_items: cleanAddonNames.join(', '),
       total_price: finalTotal,
       payment_method: safePayMethod,
       payment_status: safePayStatus,

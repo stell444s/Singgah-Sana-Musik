@@ -32,23 +32,23 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   if (process.env.VERCEL || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://wejwtgpqhttcpctudpkp.supabase.co https://*.vercel.app https://singgah-sana-musik.my.id https://www.singgah-sana-musik.my.id; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://wejwtgpqhttcpctudpkp.supabase.co https://*.vercel.app https://singgah-sana-musik.my.id https://www.singgah-sana-musik.my.id; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; frame-src 'none'; form-action 'self';"
   );
   next();
 });
 
-// 1. CORS MIDDLEWARE (Membatasi origin ke host lokal, jaringan terpercaya, & domain Vercel)
+// 1. CORS MIDDLEWARE (Membatasi origin ke host lokal, jaringan terpercaya, & domain resmi)
 app.use(cors({
   origin: (origin, callback) => {
     const allowedExtra = process.env.ALLOWED_ORIGIN;
     if (
       !origin ||
-      origin === 'null' ||
       /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(origin) ||
       /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
       /^https:\/\/(www\.)?singgah-sana-musik\.my\.id$/i.test(origin) ||
@@ -72,9 +72,15 @@ const upload = multer({
 });
 
 // 2. BODY PARSERS (Dengan batasan ukuran untuk mencegah DoS payload besar)
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true, limit: '1mb' }));
-app.use(upload.any());
+app.use(express.json({ limit: '512kb' }));
+app.use(express.urlencoded({ extended: false, limit: '512kb' }));
+app.use(['/api/items', '/api/items.php', '/api/inventory.php', '/api/studios.php', '/api/auth', '/api/auth.php'], (req, res, next) => {
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  if (ct.startsWith('multipart/form-data')) {
+    return upload.any()(req, res, next);
+  }
+  return next();
+});
 
 // 2a. SANITASI PROTOTYPE POLLUTION & NULL-BYTE INJECTION PADA INPUT REQUEST
 function stripDangerousKeys(obj) {
@@ -104,7 +110,7 @@ app.use((req, _res, next) => {
 const rateStore = new Map();
 function getTrustedClientIp(req) {
   if (process.env.VERCEL) {
-    const xff = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const xff = String(req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim();
     if (xff) return xff.replace('::ffff:', '');
   }
   return String(req.socket?.remoteAddress || '127.0.0.1').replace('::ffff:', '');
@@ -155,18 +161,27 @@ const apiGlobalLimiter = createRateLimiter({
   keyPrefix: 'global',
   message: 'Terlalu banyak permintaan ke server. Harap perlambat aktivitas.'
 });
+const publicLookupLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 45,
+  keyPrefix: 'lookup',
+  message: 'Terlalu banyak pencarian jadwal/invoice. Silakan coba lagi beberapa menit lagi.'
+});
 
 app.use('/api', apiGlobalLimiter);
-app.use(['/api/auth/login', '/api/auth/register', '/api/auth.php/login', '/api/auth.php/register'], authLimiter);
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth/admins', '/api/auth/users/password', '/api/auth/admins/password', '/api/auth.php/login', '/api/auth.php/register'], authLimiter);
 app.use(['/api/auth', '/api/auth.php'], (req, res, next) => {
   const act = String(req.query.action || req.body?.action || '').toLowerCase();
-  if (act === 'login' || act === 'register') return authLimiter(req, res, next);
+  if (['login', 'register', 'create_admin', 'update_password', 'reset_password'].includes(act)) {
+    return authLimiter(req, res, next);
+  }
   next();
 });
 app.use(['/api/bookings/create', '/api/bookings.php/create'], bookingCreateLimiter);
 app.use(['/api/bookings', '/api/bookings.php'], (req, res, next) => {
   const act = String(req.query.action || req.body?.action || '').toLowerCase();
   if (req.method === 'POST' && (act === 'create' || !act)) return bookingCreateLimiter(req, res, next);
+  if (req.method === 'GET' && (!act || act === 'list' || act === 'check_conflict')) return publicLookupLimiter(req, res, next);
   next();
 });
 
@@ -218,12 +233,18 @@ app.use('/api/reports.php', reportsRouter);
 
 // 5. BLOKIR AKSES KE FILE SENSITIF & SOURCE CODE BACKEND SEBELUM STATIC SERVE
 app.use((req, res, next) => {
-  const decodedPath = decodeURIComponent(req.path || '').toLowerCase();
+  let decodedPath = '';
+  try {
+    decodedPath = path.posix.normalize(decodeURIComponent(req.path || '').replace(/\\/g, '/')).toLowerCase();
+  } catch (e) {
+    return res.status(400).send('400 Bad Request');
+  }
   const forbiddenPrefixes = ['/db/', '/routes/', '/middleware/', '/config/', '/api/', '/node_modules/', '/.'];
-  const forbiddenFiles = ['/server.js', '/package.json', '/package-lock.json', '/dev.cmd', '/database.sql', '/schema.sql'];
-  const forbiddenExts = ['.env', '.sql', '.php', '.cmd', '.sh', '.bak', '.log'];
+  const forbiddenFiles = ['/server.js', '/package.json', '/package-lock.json', '/vercel.json', '/dev.cmd', '/database.sql', '/schema.sql'];
+  const forbiddenExts = ['.env', '.sql', '.php', '.cmd', '.sh', '.bak', '.log', '.json', '.md', '.yml', '.yaml', '.ts', '.map', '.htaccess', '.vercelignore'];
 
   if (
+    decodedPath.includes('..') ||
     forbiddenPrefixes.some(p => decodedPath.startsWith(p) || decodedPath.includes('/.')) ||
     forbiddenFiles.includes(decodedPath) ||
     forbiddenExts.some(ext => decodedPath.endsWith(ext))

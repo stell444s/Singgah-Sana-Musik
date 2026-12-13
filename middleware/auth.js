@@ -5,10 +5,34 @@
  * ========================================================
  */
 
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { db } = require('../db/supabase');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'singgah_sana_jwt_secret_2026_super_secure';
+const INSECURE_PLACEHOLDER_SECRETS = new Set([
+  'singgah_sana_jwt_secret_2026_super_secure',
+  'your_super_secret_jwt_random_string_here',
+  'secret',
+  'changeme'
+]);
+
+const RUNTIME_FALLBACK_SECRET = crypto.randomBytes(48).toString('hex');
+
+function getJwtSecret() {
+  const envSecret = String(process.env.JWT_SECRET || '').trim();
+  if (envSecret && envSecret.length >= 24 && !INSECURE_PLACEHOLDER_SECRETS.has(envSecret)) {
+    return envSecret;
+  }
+  const seedKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || '').trim();
+  if (seedKey) {
+    return crypto
+      .createHmac('sha256', `${seedKey}:singgah-sana-jwt-v2`)
+      .update(String(process.env.SUPABASE_URL || 'singgah-sana-musik'))
+      .digest('hex');
+  }
+  return RUNTIME_FALLBACK_SECRET;
+}
+
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 /**
@@ -26,7 +50,7 @@ function generateToken(user) {
     admin_role: user.role === 'admin' ? adminRole : undefined,
     no_hp: user.no_hp || ''
   };
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS256' });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS256' });
 }
 
 /**
@@ -53,7 +77,7 @@ async function optionalAuth(req, res, next) {
     return next();
   }
   try {
-    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
     if (await db.isTokenRevokedAsync(token, decoded)) {
       req.user = null;
     } else {
@@ -78,7 +102,7 @@ async function requireAuth(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
     if (await db.isTokenRevokedAsync(token, decoded)) {
       return res.status(401).json({
         status: 'error',
@@ -132,6 +156,7 @@ function requireSuperAdmin(req, res, next) {
 }
 
 module.exports = {
+  getJwtSecret,
   generateToken,
   extractToken,
   optionalAuth,

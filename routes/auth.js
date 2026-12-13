@@ -9,39 +9,94 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { db } = require('../db/supabase');
-const { generateToken, extractToken } = require('../middleware/auth');
+const { generateToken, extractToken, getJwtSecret } = require('../middleware/auth');
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'singgah_sana_jwt_secret_2026_super_secure';
+// Pelacak kegagalan login per email (Anti Brute-Force terdistribusi di luar rate-limit IP)
+const failedLoginMap = new Map();
+const MAX_LOGIN_FAILS = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+
+function getLoginLockRemainingMs(emailKey) {
+  const entry = failedLoginMap.get(emailKey);
+  if (!entry) return 0;
+  const now = Date.now();
+  if (entry.lockUntil && now < entry.lockUntil) {
+    return entry.lockUntil - now;
+  }
+  if (now - entry.firstFailAt > LOGIN_LOCK_MS) {
+    failedLoginMap.delete(emailKey);
+    return 0;
+  }
+  return 0;
+}
+
+function recordLoginFailure(emailKey) {
+  const now = Date.now();
+  let entry = failedLoginMap.get(emailKey);
+  if (!entry || (now - entry.firstFailAt > LOGIN_LOCK_MS)) {
+    entry = { count: 0, firstFailAt: now, lockUntil: 0 };
+  }
+  entry.count += 1;
+  if (entry.count >= MAX_LOGIN_FAILS) {
+    entry.lockUntil = now + LOGIN_LOCK_MS;
+  }
+  failedLoginMap.set(emailKey, entry);
+  if (failedLoginMap.size > 5000) {
+    const firstKey = failedLoginMap.keys().next().value;
+    failedLoginMap.delete(firstKey);
+  }
+}
+
+function clearLoginFailures(emailKey) {
+  failedLoginMap.delete(emailKey);
+}
+
+function hasUnsafeHtmlChars(str) {
+  return /[<>\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(String(str || ''));
+}
 
 // Helper controller untuk Login
 async function handleLogin(req, res) {
   try {
-    const { email, password } = req.body;
-    if (!email || !password) {
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password.trim()) {
       return res.status(400).json({ status: 'error', message: 'Email dan kata sandi wajib diisi!' });
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
-    const cleanPass = String(password).trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPass = password.trim();
     if (cleanEmail.length > 150 || cleanPass.length > 128) {
       return res.status(400).json({ status: 'error', message: 'Panjang email atau kata sandi tidak valid!' });
     }
 
+    const lockRemMs = getLoginLockRemainingMs(cleanEmail);
+    if (lockRemMs > 0) {
+      const waitMin = Math.max(1, Math.ceil(lockRemMs / 60000));
+      return res.status(429).json({
+        status: 'error',
+        message: `Terlalu banyak percobaan login gagal untuk akun ini. Silakan coba lagi dalam ${waitMin} menit.`
+      });
+    }
+
     let user = await db.findUserByEmail(cleanEmail);
-    // Fallback otomatis jika akun admin utama dicari saat database kosong
-    if (!user && cleanEmail === 'admin@singgahsana.com') {
-      user = {
-        id: 1,
-        nama: 'Admin Studio',
-        email: 'admin@singgahsana.com',
-        role: 'admin',
-        password_hash: bcrypt.hashSync('SinggahSana2026!', 10),
-        no_hp: '081234567890'
-      };
+    // Hanya izinkan fallback admin lokal saat mode in-memory (non-cloud)
+    if (!user && !db.isCloud() && cleanEmail === 'admin@singgahsana.com') {
+      const devAdminPass = process.env.ADMIN_DEFAULT_PASSWORD;
+      if (devAdminPass) {
+        user = {
+          id: 1,
+          nama: 'Admin Studio',
+          email: 'admin@singgahsana.com',
+          role: 'admin',
+          password_hash: bcrypt.hashSync(devAdminPass, 10),
+          no_hp: '081234567890'
+        };
+      }
     }
 
     if (!user) {
+      recordLoginFailure(cleanEmail);
       return res.status(401).json({ status: 'error', message: 'Email atau kata sandi tidak cocok. Silakan periksa kembali!' });
     }
 
@@ -57,8 +112,11 @@ async function handleLogin(req, res) {
     }
 
     if (!isValid) {
+      recordLoginFailure(cleanEmail);
       return res.status(401).json({ status: 'error', message: 'Email atau kata sandi tidak cocok. Silakan periksa kembali!' });
     }
+
+    clearLoginFailures(cleanEmail);
 
     // Catat sesi login aktif untuk Administrator
     if (user.role === 'admin') {
@@ -99,17 +157,20 @@ async function handleLogin(req, res) {
 // Helper controller untuk Registrasi
 async function handleRegister(req, res) {
   try {
-    const { nama, email, password, no_hp } = req.body;
-    if (!nama || !email || !password) {
+    const { nama, email, password, no_hp } = req.body || {};
+    if (typeof nama !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !nama.trim() || !email.trim() || !password.trim()) {
       return res.status(400).json({ status: 'error', message: 'Nama, email, dan kata sandi wajib diisi!' });
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
-    const cleanNama = String(nama).trim();
-    const cleanPass = String(password).trim();
-    const cleanHp = no_hp ? String(no_hp).trim() : '08123456789';
-    if (cleanNama.length > 100 || cleanEmail.length > 150 || cleanPass.length > 128 || cleanHp.length > 25) {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanNama = nama.trim();
+    const cleanPass = password.trim();
+    const cleanHp = typeof no_hp === 'string' && no_hp.trim() ? no_hp.trim() : '08123456789';
+    if (cleanNama.length < 2 || cleanNama.length > 100 || cleanEmail.length > 150 || cleanPass.length > 128 || cleanHp.length > 25) {
       return res.status(400).json({ status: 'error', message: 'Panjang input melebihi batas karakter yang diizinkan!' });
+    }
+    if (hasUnsafeHtmlChars(cleanNama)) {
+      return res.status(400).json({ status: 'error', message: 'Nama tidak boleh mengandung karakter HTML atau simbol kontrol berbahaya!' });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ status: 'error', message: 'Format email tidak valid!' });
@@ -117,7 +178,7 @@ async function handleRegister(req, res) {
     if (cleanPass.length < 6) {
       return res.status(400).json({ status: 'error', message: 'Kata sandi minimal harus 6 karakter!' });
     }
-    if (no_hp && !/^[\d+\-\s()]{7,25}$/.test(cleanHp)) {
+    if (no_hp && (typeof no_hp !== 'string' || !/^[\d+\-\s()]{7,25}$/.test(cleanHp))) {
       return res.status(400).json({ status: 'error', message: 'Format nomor WhatsApp tidak valid!' });
     }
     const existing = await db.findUserByEmail(cleanEmail);
@@ -168,7 +229,7 @@ async function verifyTokenSafe(req) {
   const token = extractToken(req);
   if (!token) return null;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
     if (await db.isTokenRevokedAsync(token, decoded)) return null;
     return { token, decoded };
   } catch (err) {
@@ -216,7 +277,7 @@ async function handleLogout(req, res) {
   if (token) {
     db.revokeToken(token);
     try {
-      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+      const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
       if (decoded && decoded.id) {
         await db.revokeAdminUserSession(decoded.id);
       }
@@ -247,8 +308,10 @@ async function handleLeave(req, res) {
 
   if (token) {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
-      if (decoded && decoded.role === 'admin') userId = decoded.id;
+      const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+      if (decoded && decoded.role === 'admin' && !(await db.isTokenRevokedAsync(token, decoded))) {
+        userId = decoded.id;
+      }
     } catch (e) {}
   }
 
@@ -311,20 +374,29 @@ async function handleCreateAdmin(req, res) {
       return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang berhak menambahkan admin baru.' });
     }
 
-    const { nama, email, password, no_hp, admin_role } = req.body;
-    if (!nama || !email || !password) {
+    const { nama, email, password, no_hp, admin_role } = req.body || {};
+    if (typeof nama !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !nama.trim() || !email.trim() || !password.trim()) {
       return res.status(400).json({ status: 'error', message: 'Nama, email, dan kata sandi admin wajib diisi!' });
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
-    if (String(nama).trim().length > 100 || cleanEmail.length > 150 || String(password).trim().length > 128 || String(no_hp || '').trim().length > 25) {
+    const cleanNama = nama.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPass = password.trim();
+    const cleanHp = typeof no_hp === 'string' ? no_hp.trim() : '';
+    if (cleanNama.length < 2 || cleanNama.length > 100 || cleanEmail.length > 150 || cleanPass.length > 128 || cleanHp.length > 25) {
       return res.status(400).json({ status: 'error', message: 'Panjang input admin melebihi batas yang diizinkan!' });
+    }
+    if (hasUnsafeHtmlChars(cleanNama)) {
+      return res.status(400).json({ status: 'error', message: 'Nama admin tidak boleh mengandung karakter HTML atau kontrol!' });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ status: 'error', message: 'Format email admin tidak valid!' });
     }
-    if (password.trim().length < 6) {
+    if (cleanPass.length < 6) {
       return res.status(400).json({ status: 'error', message: 'Kata sandi admin minimal harus 6 karakter!' });
+    }
+    if (cleanHp && !/^[\d+\-\s()]{7,25}$/.test(cleanHp)) {
+      return res.status(400).json({ status: 'error', message: 'Format nomor WhatsApp admin tidak valid!' });
     }
 
     const existing = await db.findUserByEmail(cleanEmail);
@@ -332,13 +404,13 @@ async function handleCreateAdmin(req, res) {
       return res.status(400).json({ status: 'error', message: `Email ${cleanEmail} sudah terdaftar di sistem!` });
     }
 
-    const hash = bcrypt.hashSync(password.trim(), 10);
+    const hash = bcrypt.hashSync(cleanPass, 10);
     const newAdmin = await db.createAdminUser({
-      nama,
+      nama: cleanNama,
       email: cleanEmail,
       password_hash: hash,
-      password_plain: password.trim(),
-      no_hp,
+      password_plain: cleanPass,
+      no_hp: cleanHp || '081226759891',
       admin_role: admin_role === 'Super Admin' ? 'Super Admin' : 'Admin Operasional'
     });
 
@@ -367,10 +439,11 @@ async function handleDeleteAdmin(req, res) {
       return res.status(403).json({ status: 'error', message: 'Akses ditolak: Hanya Super Admin yang berhak menghapus akun admin!' });
     }
 
-    const id = req.body.id || req.query.id;
-    if (!id) return res.status(400).json({ status: 'error', message: 'ID admin tidak ditemukan' });
+    const rawId = (req.body && req.body.id) || req.query.id;
+    const uid = Number(rawId);
+    if (!Number.isInteger(uid) || uid <= 0) return res.status(400).json({ status: 'error', message: 'ID admin tidak valid' });
 
-    await db.deleteAdminUser(id, decoded.id);
+    await db.deleteAdminUser(uid, decoded.id);
 
     return res.json({
       status: 'success',

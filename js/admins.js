@@ -215,7 +215,7 @@ const AdminsApp = {
         if (clean.length >= 10 && clean.length <= 13) {
             return clean.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3');
         }
-        return phone;
+        return this.escapeAttr(phone);
     },
 
     // 4b. HELPER FORMAT WAKTU "BERAPA LAMA LALU" & RIWAYAT LOGIN LOKAL
@@ -289,8 +289,8 @@ const AdminsApp = {
         toast.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:center;line-height:1;">${icon}</div>
             <div style="flex: 1;">
-                <div style="font-weight: 800; font-size: 13.5px; margin-bottom: 2px;">${title}</div>
-                <div style="opacity: 0.95; font-size: 12px; line-height: 1.4;">${message}</div>
+                <div style="font-weight: 800; font-size: 13.5px; margin-bottom: 2px;">${this.escapeAttr(title)}</div>
+                <div style="opacity: 0.95; font-size: 12px; line-height: 1.4;">${this.escapeAttr(message)}</div>
             </div>
             <button type="button" style="background: none; border: none; color: #fff; cursor: pointer; padding: 0 0 0 8px; opacity: 0.85; display:inline-flex; align-items:center;" onclick="this.parentElement.remove()">${window.SsmIcons.x(15)}</button>
         `;
@@ -343,7 +343,7 @@ const AdminsApp = {
                             if (prev.is_online === true && admin.is_online === false) {
                                 this.showToast(
                                     'Admin Telah Offline',
-                                    `Admin <strong>${this.escapeAttr(admin.nama)}</strong> sudah menutup sesi panel (tidak aktif).`,
+                                    `Admin ${admin.nama} sudah menutup sesi panel (tidak aktif).`,
                                     'offline'
                                 );
                             }
@@ -351,7 +351,7 @@ const AdminsApp = {
                             else if (prev.is_online === false && admin.is_online === true) {
                                 this.showToast(
                                     'Admin Sedang Online',
-                                    `Admin <strong>${this.escapeAttr(admin.nama)}</strong> baru saja membuka sesi panel.`,
+                                    `Admin ${admin.nama} baru saja membuka sesi panel.`,
                                     'online'
                                 );
                             }

@@ -423,7 +423,10 @@ window.renderCorporateReportHtml = function(opts) {
                     <thead>
                         <tr>
                             <th>NO.</th>
-                            ${headers.map(h => `<th style="text-align: ${h.align || 'left'};">${esc(h.label)}</th>`).join('')}
+                            ${headers.map(h => {
+                            const safeAlign = ['left', 'right', 'center'].includes(h.align) ? h.align : 'left';
+                            return `<th style="text-align: ${safeAlign};">${esc(h.label)}</th>`;
+                        }).join('')}
                         </tr>
                     </thead>
                     <tbody>
@@ -431,7 +434,8 @@ window.renderCorporateReportHtml = function(opts) {
                             <tr>
                                 <td>${String(idx + 1).padStart(2, '0')}</td>
                                 ${cells.map((cell, ci) => {
-                                    const align = (headers[ci] && headers[ci].align) || 'left';
+                                    const rawAlign = headers[ci] && headers[ci].align;
+                                    const align = ['left', 'right', 'center'].includes(rawAlign) ? rawAlign : 'left';
                                     const isMono = align === 'right';
                                     return `<td style="text-align: ${align}; ${isMono ? 'font-family: monospace; font-weight: 700;' : ''}">${cell}</td>`;
                                 }).join('')}
@@ -467,12 +471,15 @@ window.renderCorporateReportHtml = function(opts) {
 
                 <div class="corp-inv-sum-col">
                     <div class="corp-inv-sum-rows">
-                        ${subTotals.map(([label, val, color]) => `
-                            <div class="corp-inv-sum-line" style="${color ? `color: ${color};` : ''}">
+                        ${subTotals.map(([label, val, color]) => {
+                            const safeColor = /^#[0-9a-fA-F]{3,8}$|^var\(--[a-z0-9-]+\)$/i.test(String(color || '').trim()) ? String(color).trim() : '';
+                            return `
+                            <div class="corp-inv-sum-line" style="${safeColor ? `color: ${safeColor};` : ''}">
                                 <span>${esc(label)}</span>
-                                <strong style="${color ? `color: ${color};` : ''}">${esc(val)}</strong>
+                                <strong style="${safeColor ? `color: ${safeColor};` : ''}">${esc(val)}</strong>
                             </div>
-                        `).join('')}
+                        `;
+                        }).join('')}
                     </div>
 
                     <div class="corp-inv-total-pill">

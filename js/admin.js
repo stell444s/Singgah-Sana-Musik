@@ -84,8 +84,9 @@ const AdminApp = {
 
     // Helper Format Tampilan Nomor Telepon
     formatDisplayPhone(phone) {
+        const esc = window.escapeHtml || (s => String(s || ''));
         if (!phone || phone.trim() === '' || phone.trim() === '-') {
-            return '<span style="color: var(--text-muted); font-style: italic;">-</span>';
+            return '-';
         }
         let clean = String(phone).replace(/\D/g, '');
         if (clean.startsWith('62')) {
@@ -94,7 +95,7 @@ const AdminApp = {
         if (clean.length >= 10 && clean.length <= 13) {
             return clean.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3');
         }
-        return phone;
+        return esc(phone);
     },
 
     startLiveClock() {

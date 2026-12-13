@@ -162,7 +162,7 @@
         </div>
     </div>
 
-    <script src="js/auth.js?v=20261238"></script>
+    <script src="js/auth.js?v=20261245"></script>
     <script>
         const StrukPage = {
             booking: null,
@@ -214,10 +214,11 @@
 
             renderLookupPrompt(message) {
                 const wrap = document.getElementById('strukContentWrap');
+                const safeMsg = window.escapeHtml ? window.escapeHtml(message) : String(message || '').replace(/[<>&"']/g, '');
                 wrap.innerHTML = `
                     <div class="struk-empty-box">
                         <div style="font-size: 16px; font-weight: 800; margin-bottom: 6px;">Cari Struk Booking</div>
-                        <div style="font-size: 13px; color: #64748B;">${message}</div>
+                        <div style="font-size: 13px; color: #64748B;">${safeMsg}</div>
                         <form class="struk-search-form" onsubmit="event.preventDefault(); StrukPage.goSearch(this.invInput.value);">
                             <input name="invInput" type="text" placeholder="Contoh: INV/SSM/20261209/001" required minlength="6">
                             <button type="submit" class="btn btn-sm" style="background: #E8226C !important; color: #FFFFFF !important; box-shadow: none;">Buka Struk</button>
