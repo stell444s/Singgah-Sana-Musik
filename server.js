@@ -71,13 +71,26 @@ const upload = multer({
   }
 });
 
-// 2. BODY PARSERS (Dengan batasan ukuran untuk mencegah DoS payload besar)
+// 2. REWRITE AWAL (/admin/api/... -> /api/...) & BODY PARSERS (Dengan batasan ukuran untuk mencegah DoS payload besar)
+app.use((req, res, next) => {
+  if (req.url.startsWith('/admin/api/')) {
+    req.url = req.url.replace('/admin/api/', '/api/');
+  }
+  next();
+});
 app.use(express.json({ limit: '512kb' }));
 app.use(express.urlencoded({ extended: false, limit: '512kb' }));
 app.use(['/api/items', '/api/items.php', '/api/inventory.php', '/api/studios.php', '/api/auth', '/api/auth.php'], (req, res, next) => {
   const ct = String(req.headers['content-type'] || '').toLowerCase();
   if (ct.startsWith('multipart/form-data')) {
     return upload.any()(req, res, next);
+  }
+  return next();
+});
+app.use(['/api/bookings', '/api/bookings.php', '/api/accounting', '/api/accounting.php', '/api/reports', '/api/reports.php'], (req, res, next) => {
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  if (ct.startsWith('multipart/form-data')) {
+    return upload.none()(req, res, next);
   }
   return next();
 });
@@ -185,15 +198,7 @@ app.use(['/api/bookings', '/api/bookings.php'], (req, res, next) => {
   next();
 });
 
-// 3. REWRITE MIDDLEWARE (Memastikan request dari admin/api langsung diarahkan ke /api)
-app.use((req, res, next) => {
-  if (req.url.startsWith('/admin/api/')) {
-    req.url = req.url.replace('/admin/api/', '/api/');
-  }
-  next();
-});
-
-// 4. LOGGER
+// 3. API LOGGER (Request & Latency)
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
@@ -291,6 +296,9 @@ app.use((err, req, res, next) => {
   console.error('[SERVER ERROR]', err);
   if (err && err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ status: 'error', message: 'Ukuran file terlalu besar! Maksimal 5MB.' });
+  }
+  if (err && (err.name === 'MulterError' || String(err.code || '').startsWith('LIMIT_'))) {
+    return res.status(400).json({ status: 'error', message: 'Format formulir atau unggahan file tidak diperbolehkan.' });
   }
   res.status(err.status || 500).json({
     status: 'error',
