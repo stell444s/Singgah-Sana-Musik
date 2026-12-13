@@ -328,27 +328,35 @@ const AdminApp = {
                     <input type="checkbox" class="booking-row-cb" ${isChecked ? 'checked' : ''} onchange="AdminApp.toggleBookingSelection(${bid}, this.checked)" aria-label="Pilih ${esc(b.invoice_code)}" style="width: 15px; height: 15px; accent-color: #E8226C; cursor: pointer;">
                 </td>
                 <td data-label="No. Invoice">
-                    <strong style="color: var(--primary); font-family: monospace; font-size: 12.5px; white-space: nowrap;">${esc(b.invoice_code)}</strong><br>
-                    <small style="color: var(--text-muted);">${b.created_at ? esc(b.created_at.slice(0, 10)) : '-'}</small>
+                    <div class="booking-cell-val">
+                        <strong style="color: var(--primary); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12.5px; white-space: nowrap;">${esc(b.invoice_code)}</strong>
+                        <small style="color: var(--text-muted); font-size: 11.5px;">${b.created_at ? esc(b.created_at.slice(0, 10)) : '-'}</small>
+                    </div>
                 </td>
                 <td data-label="Pelanggan / Band">
-                    <strong>${esc(b.customer_name)}</strong><br>
-                    <small style="color: var(--text-muted); font-family: monospace;">${esc(formattedPhone)}</small>
+                    <div class="booking-cell-val">
+                        <strong style="font-size: 13.5px; color: var(--text-dark);">${esc(b.customer_name)}</strong>
+                        <small style="color: var(--text-muted); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11.5px;">${formattedPhone}</small>
+                    </div>
                 </td>
-                <td data-label="Studio & Jadwal">
-                    <strong style="display: block; margin-bottom: 2px;">${esc(b.item_name)}</strong>
-                    <small style="color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <span>${esc(b.booking_date)}</span>
-                        <span class="badge" style="padding: 1px 6px; font-size: 10.5px;">${esc(durText)}</span>
-                        <span>${esc(endShort)}</span>
-                    </small>
-                    <div style="margin-top: 5px;">
-                        <span class="rental-timing-chip ${timerBadgeClass}" data-booking-timer="${Number(b.id)}">${esc(timing.badgeText)}</span>
+                <td data-label="Studio &amp; Jadwal" class="td-booking-schedule">
+                    <div class="booking-cell-val booking-cell-val-left">
+                        <strong style="display: block; font-size: 13.5px; line-height: 1.35; color: var(--text-dark);">${esc(b.item_name)}</strong>
+                        <small style="color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; line-height: 1.4;">
+                            <span>${esc(b.booking_date)}</span>
+                            <span class="badge" style="padding: 1px 6px; font-size: 10.5px;">${esc(durText)}</span>
+                            <span>${esc(endShort)}</span>
+                        </small>
+                        <div style="margin-top: 4px;">
+                            <span class="rental-timing-chip ${timerBadgeClass}" data-booking-timer="${Number(b.id)}">${esc(timing.badgeText)}</span>
+                        </div>
                     </div>
                 </td>
                 <td data-label="Total Biaya">
-                    <strong style="color: var(--accent-cyan); font-family: monospace; font-size: 13.5px; white-space: nowrap;">${this.formatRupiah(b.total_price)}</strong><br>
-                    <small style="color: var(--text-muted); white-space: nowrap;">${esc(b.payment_method)}</small>
+                    <div class="booking-cell-val">
+                        <strong style="color: var(--accent-cyan); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13.5px; white-space: nowrap;">${this.formatRupiah(b.total_price)}</strong>
+                        <small style="color: var(--text-muted); white-space: nowrap; font-size: 11.5px;">${esc(b.payment_method)}</small>
+                    </div>
                 </td>
                 <td data-label="Status Bayar">
                     <span class="badge ${b.payment_status === 'Lunas' ? 'badge-lunas' : (b.payment_status === 'DP' ? 'badge-dp' : 'badge-belum')}">
