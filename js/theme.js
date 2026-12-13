@@ -5,26 +5,44 @@
  * ========================================================
  */
 
+function isSystemThemePage() {
+    if (typeof window === 'undefined' || !window.location) return false;
+    return /(^|\/)(login|register)\.html$/i.test(window.location.pathname || '');
+}
+
+function getSystemColorScheme() {
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        return 'light';
+    }
+    return 'dark';
+}
+
 (function() {
     // 1. Inisialisasi awal segera sebelum DOM render penuh untuk mencegah FOUC (flash of unstyled content)
-    const savedTheme = localStorage.getItem('ssm_theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', savedTheme);
+    const initialTheme = isSystemThemePage()
+        ? getSystemColorScheme()
+        : (localStorage.getItem('ssm_theme') || 'dark');
+    document.documentElement.setAttribute('data-theme', initialTheme);
 })();
 
 const ThemeManager = {
     getTheme() {
+        if (isSystemThemePage()) return getSystemColorScheme();
         return document.documentElement.getAttribute('data-theme') || localStorage.getItem('ssm_theme') || 'dark';
     },
 
-    setTheme(theme) {
+    setTheme(theme, persist = true) {
         document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('ssm_theme', theme);
+        if (persist && !isSystemThemePage()) {
+            localStorage.setItem('ssm_theme', theme);
+        }
         this.updateButtons(theme);
     },
 
     toggle() {
+        if (isSystemThemePage()) return;
         const next = this.getTheme() === 'dark' ? 'light' : 'dark';
-        this.setTheme(next);
+        this.setTheme(next, true);
     },
 
     updateButtons(theme) {
@@ -40,9 +58,20 @@ const ThemeManager = {
     },
 
     init() {
+        const systemOnly = isSystemThemePage();
         const theme = this.getTheme();
-        this.setTheme(theme);
-        // Bind tombol toggle jika ada
+        this.setTheme(theme, !systemOnly);
+        if (systemOnly && typeof window !== 'undefined' && window.matchMedia) {
+            const mq = window.matchMedia('(prefers-color-scheme: light)');
+            const onChange = (e) => this.setTheme(e.matches ? 'light' : 'dark', false);
+            if (typeof mq.addEventListener === 'function') {
+                mq.addEventListener('change', onChange);
+            } else if (typeof mq.addListener === 'function') {
+                mq.addListener(onChange);
+            }
+            return;
+        }
+        // Bind tombol toggle jika ada (di beranda & panel admin)
         document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
             btn.addEventListener('click', () => this.toggle());
         });
