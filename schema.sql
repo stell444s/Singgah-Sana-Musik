@@ -36,7 +36,7 @@ CREATE TABLE items (
     tipe VARCHAR(20) NOT NULL CHECK (tipe IN ('studio', 'alat')),
     nama VARCHAR(150) NOT NULL,
     harga NUMERIC(12,2) NOT NULL DEFAULT 0.00,
-    status VARCHAR(20) NOT NULL DEFAULT 'tersedia' CHECK (status IN ('tersedia', 'disewa')),
+    status VARCHAR(20) NOT NULL DEFAULT 'tersedia' CHECK (status IN ('tersedia', 'disewa', 'perbaikan')),
     deskripsi TEXT,
     gambar TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()

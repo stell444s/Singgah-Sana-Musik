@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="../js/theme.js?v=20261238"></script>
-    <link rel="stylesheet" href="../css/style.css?v=20261238">
+    <script src="../js/theme.js?v=20261248"></script>
+    <link rel="stylesheet" href="../css/style.css?v=20261248">
 </head>
 <body>
 
@@ -158,7 +158,7 @@
                 <div class="card kpi-card-lux kpi-clickable" style="border-left: 4px solid var(--palette-blue); cursor: pointer;" onclick="InventoryApp.setFilter('all', document.querySelector('[data-filter=\'all\']'))">
                     <div class="card-title">Siap Sewa</div>
                     <div class="card-value" id="metricTotalReady" style="color: var(--palette-blue);">0 Unit</div>
-                    <div class="card-desc">Kondisi normal</div>
+                    <div class="card-desc" id="metricReadyDesc">Kondisi normal</div>
                 </div>
             </div>
 
@@ -181,6 +181,9 @@
                             </button>
                             <button class="liquid-glass-pill filter-pill-btn" data-filter="alat" onclick="InventoryApp.setFilter('alat', this)" type="button">
                                 Alat & Instrumen
+                            </button>
+                            <button class="liquid-glass-pill filter-pill-btn" data-filter="maintenance" onclick="InventoryApp.setFilter('maintenance', this)" type="button">
+                                Maintenance
                             </button>
                         </div>
                     </div>
@@ -284,21 +287,26 @@
                     <textarea id="itemDeskripsi" name="deskripsi" class="form-control" rows="3" placeholder="Contoh: Ampli Marshall JCM 900 tabung 100W, kabinet 4x12 celestion..." style="border-radius: 12px;"></textarea>
                 </div>
 
-                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
-                    <button type="button" onclick="InventoryApp.closeModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
-                        Batal
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 24px; flex-wrap: wrap;">
+                    <button type="button" id="btnDeleteItemModal" onclick="InventoryApp.deleteFromModal()" class="liquid-glass-pill" style="padding: 8px 16px; color: #EF4444; border-color: rgba(239, 68, 68, 0.45); display: none;">
+                        Hapus Unit
                     </button>
-                    <button type="submit" id="btnSaveItem" class="liquid-glass-pill active" style="padding: 8px 24px;">
-                        Simpan ke Database
-                    </button>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-left: auto;">
+                        <button type="button" onclick="InventoryApp.closeModal()" class="liquid-glass-pill" style="padding: 8px 18px;">
+                            Batal
+                        </button>
+                        <button type="submit" id="btnSaveItem" class="liquid-glass-pill active" style="padding: 8px 24px;">
+                            Simpan ke Database
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Scripts -->
-    <script src="../js/auth.js?v=20261245"></script>
-    <script src="../js/inventory.js?v=20261245"></script>
+    <script src="../js/auth.js?v=20261248"></script>
+    <script src="../js/inventory.js?v=20261248"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             InventoryApp.init();

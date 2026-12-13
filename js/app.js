@@ -160,18 +160,31 @@ const App = {
                     const priceDaily = this.formatRupiah(s.harga * 24);
                     const safeName = esc(s.nama);
                     const safeDesc = esc(s.deskripsi || 'Studio musik profesional dengan perlengkapan lengkap siap pakai.');
+                    const isMaint = s.status === 'perbaikan';
+                    const topBadgeHtml = isMaint
+                        ? `<span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.9); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.5); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
+                               ${window.SsmIcons ? window.SsmIcons.wrench(11) : ''} MAINTENANCE
+                           </span>`
+                        : `<span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
+                               <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
+                               TERSEDIA
+                           </span>`;
+                    const actionBtnHtml = isMaint
+                        ? `<button type="button" disabled class="btn btn-sm" style="display:inline-flex;align-items:center;gap:6px;opacity:0.55;cursor:not-allowed;background:rgba(245,158,11,0.16);color:#F59E0B;border:1px solid rgba(245,158,11,0.4);">
+                               ${window.SsmIcons ? window.SsmIcons.wrench(13) : ''} <span>Sedang Maintenance</span>
+                           </button>`
+                        : `<button onclick="App.selectForBooking(${Number(s.id)})" class="btn btn-sm" style="display:inline-flex;align-items:center;gap:6px;">
+                               ${window.SsmIcons ? window.SsmIcons.zap(13) : ''} <span>Pesan Studio</span>
+                           </button>`;
                     return `
-                        <div class="item-card">
+                        <div class="item-card"${isMaint ? ' style="opacity: 0.88;"' : ''}>
                             <div style="position: relative;">
                                 <img src="${this.resolvePhoto(s.gambar, 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80')}" 
                                      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&q=80';"
                                      alt="${safeName}" 
                                      loading="lazy" decoding="async"
                                      class="item-card-image">
-                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
-                                    <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
-                                    TERSEDIA
-                                </span>
+                                ${topBadgeHtml}
                             </div>
                             <div class="item-card-body">
                                 <div>
@@ -183,14 +196,12 @@ const App = {
                                     <p class="item-desc">${safeDesc}</p>
                                 </div>
                                 <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 10px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
                                         <div>
                                             <div class="item-price">${this.formatRupiah(s.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
                                             <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
                                         </div>
-                                        <button onclick="App.selectForBooking(${Number(s.id)})" class="btn btn-sm" style="display:inline-flex;align-items:center;gap:6px;">
-                                            ${window.SsmIcons ? window.SsmIcons.zap(13) : ''} <span>Pesan Studio</span>
-                                        </button>
+                                        ${actionBtnHtml}
                                     </div>
                                 </div>
                             </div>
@@ -222,17 +233,30 @@ const App = {
                     const priceDaily = this.formatRupiah(g.harga * 24);
                     const safeName = esc(g.nama);
                     const safeDesc = esc(g.deskripsi || 'Instrumen berkualitas terawat untuk latihan maupun perform panggung.');
+                    const isMaint = g.status === 'perbaikan';
+                    const gearBadgeHtml = isMaint
+                        ? `<span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.9); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.5); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px;">
+                               ${window.SsmIcons ? window.SsmIcons.wrench(11) : ''} MAINTENANCE
+                           </span>`
+                        : `<span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800;">
+                               INSTRUMEN
+                           </span>`;
+                    const gearBtnHtml = isMaint
+                        ? `<button type="button" disabled class="btn btn-sm btn-outline" style="display:inline-flex;align-items:center;gap:6px;opacity:0.55;cursor:not-allowed;color:#F59E0B;border-color:rgba(245,158,11,0.45);">
+                               ${window.SsmIcons ? window.SsmIcons.wrench(13) : ''} <span>Sedang Maintenance</span>
+                           </button>`
+                        : `<button onclick="App.selectForBooking(${Number(g.id)})" class="btn btn-sm btn-outline" style="display:inline-flex;align-items:center;gap:6px;">
+                               ${window.SsmIcons ? window.SsmIcons.music(13) : ''} <span>Sewa Alat</span>
+                           </button>`;
                     return `
-                        <div class="item-card">
+                        <div class="item-card"${isMaint ? ' style="opacity: 0.88;"' : ''}>
                             <div style="position: relative;">
                                 <img src="${this.resolvePhoto(g.gambar, 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80')}" 
                                      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80';"
                                      alt="${safeName}" 
                                      loading="lazy" decoding="async"
                                      class="item-card-image">
-                                <span style="position: absolute; top: 12px; right: 12px; background: rgba(11, 11, 18, 0.85); color: var(--accent-orange); border: 1px solid rgba(245, 158, 11, 0.4); padding: 3px 10px; border-radius: var(--radius-full); font-size: 11px; font-weight: 800;">
-                                    INSTRUMEN
-                                </span>
+                                ${gearBadgeHtml}
                             </div>
                             <div class="item-card-body">
                                 <div>
@@ -244,14 +268,12 @@ const App = {
                                     <p class="item-desc">${safeDesc}</p>
                                 </div>
                                 <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 10px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
                                         <div>
                                             <div class="item-price">${this.formatRupiah(g.harga)}<small style="font-size: 13px; color: var(--text-muted);">/jam</small></div>
                                             <div style="font-size: 11.5px; color: var(--text-muted);">${priceDaily} / 24 Jam</div>
                                         </div>
-                                        <button onclick="App.selectForBooking(${Number(g.id)})" class="btn btn-sm btn-outline" style="display:inline-flex;align-items:center;gap:6px;">
-                                            ${window.SsmIcons ? window.SsmIcons.music(13) : ''} <span>Sewa Alat</span>
-                                        </button>
+                                        ${gearBtnHtml}
                                     </div>
                                 </div>
                             </div>
@@ -271,15 +293,18 @@ const App = {
         const esc = window.escapeHtml || (s => String(s || ''));
         consoleList.innerHTML = studios.map((s, idx) => {
             const live = this.liveStatusMap ? this.liveStatusMap[String(s.id)] : null;
+            const isMaint = s.status === 'perbaikan';
             let statusHtml = `<span style="display: block; font-size: 10px; color: var(--success); font-weight: 700;">● TERSEDIA</span>`;
-            if (live && live.state === 'occupied') {
+            if (isMaint) {
+                statusHtml = `<span style="display: block; font-size: 10px; color: #F59E0B; font-weight: 800;">● MAINTENANCE</span>`;
+            } else if (live && live.state === 'occupied') {
                 statusHtml = `<span style="display: block; font-size: 10px; color: var(--accent-orange); font-weight: 800;">● TERPAKAI s/d ${esc(live.end_time || '-')}</span>`;
             } else if (live && live.state === 'overtime') {
                 statusHtml = `<span style="display: block; font-size: 10px; color: #EF4444; font-weight: 800;">● SESI SELESAI</span>`;
             }
 
             return `
-            <div class="console-room-item" onclick="App.selectForBooking(${Number(s.id)})" style="cursor: pointer;" title="Klik untuk langsung pilih ${esc(s.nama)}">
+            <div class="console-room-item" onclick="App.selectForBooking(${Number(s.id)})" style="cursor: ${isMaint ? 'not-allowed' : 'pointer'};${isMaint ? 'opacity:0.7;' : ''}" title="${isMaint ? esc(s.nama) + ' sedang maintenance' : 'Klik untuk langsung pilih ' + esc(s.nama)}">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <div style="width: 28px; height: 28px; border-radius: 6px; background: #E8226C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; box-shadow: 0 4px 10px rgba(232, 34, 108, 0.35);">
                         0${idx + 1}
@@ -305,12 +330,21 @@ const App = {
         const select = document.getElementById('bookingItemSelect');
         if (!select) return;
 
+        const firstAvail = this.items.find(i => i.status !== 'perbaikan');
+        const currentSelected = this.items.find(i => i.id == this.selectedItemId);
+        if ((!currentSelected || currentSelected.status === 'perbaikan') && firstAvail) {
+            this.selectedItemId = firstAvail.id;
+        }
+
         const esc = window.escapeHtml || (x => String(x || ''));
-        select.innerHTML = this.items.map(i => `
-            <option value="${Number(i.id)}" data-harga="${Number(i.harga) || 0}" ${i.id == this.selectedItemId ? 'selected' : ''}>
-                [${esc((i.tipe || 'studio').toUpperCase())}] ${esc(i.nama)} - ${this.formatRupiah(i.harga)}/jam
+        select.innerHTML = this.items.map(i => {
+            const isMaint = i.status === 'perbaikan';
+            return `
+            <option value="${Number(i.id)}" data-harga="${Number(i.harga) || 0}" data-status="${esc(i.status || 'tersedia')}" ${i.id == this.selectedItemId ? 'selected' : ''} ${isMaint ? 'disabled' : ''}>
+                [${esc((i.tipe || 'studio').toUpperCase())}] ${esc(i.nama)} - ${this.formatRupiah(i.harga)}/jam${isMaint ? ' [SEDANG MAINTENANCE]' : ''}
             </option>
-        `).join('');
+        `;
+        }).join('');
     },
 
     // Pilih Chip Durasi Cepat
@@ -343,6 +377,11 @@ const App = {
 
     // Pilih item langsung dan scroll ke form
     selectForBooking(itemId) {
+        const target = this.items.find(i => Number(i.id) === Number(itemId));
+        if (target && target.status === 'perbaikan') {
+            alert(`${target.nama} sedang dalam masa maintenance/perbaikan dan sementara tidak dapat dipesan.`);
+            return;
+        }
         this.selectedItemId = itemId;
         const select = document.getElementById('bookingItemSelect');
         if (select) select.value = itemId;
@@ -657,6 +696,17 @@ const App = {
 
         if (!itemId || !date || !startTime) return;
 
+        const chosenItem = this.items.find(i => Number(i.id) === Number(itemId));
+        if (chosenItem && chosenItem.status === 'perbaikan') {
+            const esc = window.escapeHtml || (x => String(x || ''));
+            conflictStatusEl.innerHTML = `
+                <div style="padding: 10px 12px; border-radius: var(--radius-md); background: rgba(245, 158, 11, 0.16); border: 1.5px solid rgba(245, 158, 11, 0.45); color: #F59E0B; font-size: 12px; margin-top: 10px; font-weight: 600; line-height: 1.45;">
+                    <strong>Sedang Maintenance:</strong> ${esc(chosenItem.nama)} sedang dalam perbaikan dan belum dapat dipesan.
+                </div>
+            `;
+            return;
+        }
+
         const hoursError = this.validateOperatingHours(startTime, duration);
         if (hoursError) {
             const esc = window.escapeHtml || (x => String(x || ''));
@@ -678,7 +728,9 @@ const App = {
             if (result.status === 'success') {
                 if (result.conflict) {
                     const esc = window.escapeHtml || (x => String(x || ''));
-                    const prefix = result.reason === 'closed_hours' ? 'Di Luar Jam Operasional:' : 'Jadwal Bentrok:';
+                    const prefix = result.reason === 'maintenance'
+                        ? 'Sedang Maintenance:'
+                        : (result.reason === 'closed_hours' ? 'Di Luar Jam Operasional:' : 'Jadwal Bentrok:');
                     conflictStatusEl.innerHTML = `
                         <div style="padding: 10px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.16); border: 1.5px solid rgba(239, 68, 68, 0.4); color: #EF4444; font-size: 12px; margin-top: 10px; font-weight: 600;">
                             <strong>${prefix}</strong> ${esc(result.message)}
@@ -701,6 +753,14 @@ const App = {
     async submitBooking() {
         const form = document.getElementById('bookingForm');
         if (!form) return;
+
+        const preSelect = document.getElementById('bookingItemSelect');
+        const preOpt = preSelect && preSelect.selectedIndex >= 0 ? preSelect.options[preSelect.selectedIndex] : null;
+        const preItem = this.items.find(i => Number(i.id) === Number(preSelect ? preSelect.value : 0));
+        if ((preOpt && (preOpt.disabled || preOpt.getAttribute('data-status') === 'perbaikan')) || (preItem && preItem.status === 'perbaikan')) {
+            alert('Studio atau alat yang dipilih sedang dalam masa maintenance dan tidak dapat dipesan.');
+            return;
+        }
 
         const timeInput = document.getElementById('bookingTime');
         const eff = this.getEffectiveDuration();
@@ -821,6 +881,14 @@ const App = {
         if (this._isSubmittingBooking) return;
         const form = document.getElementById('bookingForm');
         if (!form) return;
+
+        const preSelect = document.getElementById('bookingItemSelect');
+        const preOpt = preSelect && preSelect.selectedIndex >= 0 ? preSelect.options[preSelect.selectedIndex] : null;
+        const preItem = this.items.find(i => Number(i.id) === Number(preSelect ? preSelect.value : 0));
+        if ((preOpt && (preOpt.disabled || preOpt.getAttribute('data-status') === 'perbaikan')) || (preItem && preItem.status === 'perbaikan')) {
+            alert('Studio atau alat yang dipilih sedang dalam masa maintenance dan tidak dapat dipesan.');
+            return;
+        }
 
         this._isSubmittingBooking = true;
         const btnConfirm = document.getElementById('btnConfirmBookingSave');

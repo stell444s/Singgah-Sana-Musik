@@ -768,18 +768,44 @@ const db = {
   },
 
   // --- ITEMS (STUDIO & ALAT) ---
+  _maintenanceMarker: '[[MAINTENANCE]]',
+
+  _stripMaintenanceMarker(desc) {
+    return String(desc || '').replace(/\s*\[\[MAINTENANCE\]\]\s*/g, '').trim();
+  },
+
+  _withMaintenanceMarker(desc) {
+    const clean = this._stripMaintenanceMarker(desc);
+    return clean ? `${clean}\n${this._maintenanceMarker}` : this._maintenanceMarker;
+  },
+
+  _normalizeItemRow(item) {
+    if (!item || typeof item !== 'object') return item;
+    const rawDesc = String(item.deskripsi || '');
+    const hasMarker = rawDesc.includes(this._maintenanceMarker);
+    const isMaint = item.status === 'perbaikan' || hasMarker;
+    return {
+      ...item,
+      status: isMaint ? 'perbaikan' : (item.status || 'tersedia'),
+      deskripsi: this._stripMaintenanceMarker(rawDesc)
+    };
+  },
+
   async getItems({ tipe, status, search } = {}) {
     const safeSearch = sanitizePostgrestSearch(search);
     if (isCloud) {
       let query = supabase.from('items').select('*').order('tipe', { ascending: true }).order('id', { ascending: true });
       if (tipe && tipe !== 'all') query = query.eq('tipe', String(tipe));
-      if (status && status !== 'all') query = query.eq('status', String(status));
       if (safeSearch) query = query.or(`nama.ilike.%${safeSearch}%,deskripsi.ilike.%${safeSearch}%`);
       const { data, error } = await query;
       if (error) throw error;
-      return data || [];
+      const normalized = (data || []).map(row => this._normalizeItemRow(row));
+      if (status && status !== 'all') {
+        return normalized.filter(row => row.status === String(status));
+      }
+      return normalized;
     } else {
-      return memoryDB.items.filter(item => {
+      return memoryDB.items.map(row => this._normalizeItemRow(row)).filter(item => {
         if (tipe && tipe !== 'all' && item.tipe !== tipe) return false;
         if (status && status !== 'all' && item.status !== status) return false;
         if (safeSearch) {
@@ -795,34 +821,54 @@ const db = {
     const uid = Number(id);
     if (!Number.isInteger(uid) || uid <= 0) return null;
     if (isCloud) {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('items')
         .select('*')
         .eq('id', uid)
         .single();
-      return data || null;
+      return data ? this._normalizeItemRow(data) : null;
     } else {
-      return memoryDB.items.find(i => i.id === uid) || null;
+      const found = memoryDB.items.find(i => i.id === uid);
+      return found ? this._normalizeItemRow(found) : null;
     }
   },
 
   async createItem(itemData) {
+    const cleanPayload = {
+      ...itemData,
+      deskripsi: this._stripMaintenanceMarker(itemData.deskripsi)
+    };
     if (isCloud) {
       const { data, error } = await supabase
         .from('items')
-        .insert([itemData])
+        .insert([cleanPayload])
         .select()
         .single();
-      if (error) throw error;
-      return data;
+      if (!error) return this._normalizeItemRow(data);
+      // Fallback jika CHECK constraint di PostgreSQL hanya mengizinkan ('tersedia','disewa')
+      if (cleanPayload.status === 'perbaikan' && (error.code === '23514' || String(error.message || '').includes('items_status_check'))) {
+        const fallbackPayload = {
+          ...cleanPayload,
+          status: 'disewa',
+          deskripsi: this._withMaintenanceMarker(cleanPayload.deskripsi)
+        };
+        const { data: fbData, error: fbErr } = await supabase
+          .from('items')
+          .insert([fallbackPayload])
+          .select()
+          .single();
+        if (fbErr) throw fbErr;
+        return this._normalizeItemRow(fbData);
+      }
+      throw error;
     } else {
       const newItem = {
         id: memoryDB.items.length > 0 ? Math.max(...memoryDB.items.map(i => i.id)) + 1 : 1,
-        ...itemData,
+        ...cleanPayload,
         created_at: new Date().toISOString()
       };
       memoryDB.items.push(newItem);
-      return newItem;
+      return this._normalizeItemRow(newItem);
     }
   },
 
@@ -830,19 +876,56 @@ const db = {
     const uid = Number(id);
     if (!Number.isInteger(uid) || uid <= 0) return null;
     if (isCloud) {
+      const { data: existingRaw } = await supabase
+        .from('items')
+        .select('*')
+        .eq('id', uid)
+        .single();
+      if (!existingRaw) return null;
+
+      const baseDesc = itemData.deskripsi !== undefined
+        ? this._stripMaintenanceMarker(itemData.deskripsi)
+        : this._stripMaintenanceMarker(existingRaw.deskripsi);
+
+      const cleanPayload = { ...itemData };
+      if (itemData.deskripsi !== undefined || String(existingRaw.deskripsi || '').includes(this._maintenanceMarker)) {
+        cleanPayload.deskripsi = baseDesc;
+      }
+
       const { data, error } = await supabase
         .from('items')
-        .update(itemData)
+        .update(cleanPayload)
         .eq('id', uid)
         .select()
         .single();
-      if (error) throw error;
-      return data;
+      if (!error) return this._normalizeItemRow(data);
+
+      // Fallback jika CHECK constraint di PostgreSQL hanya mengizinkan ('tersedia','disewa')
+      if (cleanPayload.status === 'perbaikan' && (error.code === '23514' || String(error.message || '').includes('items_status_check'))) {
+        const fallbackPayload = {
+          ...cleanPayload,
+          status: 'disewa',
+          deskripsi: this._withMaintenanceMarker(baseDesc)
+        };
+        const { data: fbData, error: fbErr } = await supabase
+          .from('items')
+          .update(fallbackPayload)
+          .eq('id', uid)
+          .select()
+          .single();
+        if (fbErr) throw fbErr;
+        return this._normalizeItemRow(fbData);
+      }
+      throw error;
     } else {
       const idx = memoryDB.items.findIndex(i => i.id === uid);
       if (idx !== -1) {
-        memoryDB.items[idx] = { ...memoryDB.items[idx], ...itemData };
-        return memoryDB.items[idx];
+        const cleanPayload = { ...itemData };
+        if (cleanPayload.deskripsi !== undefined) {
+          cleanPayload.deskripsi = this._stripMaintenanceMarker(cleanPayload.deskripsi);
+        }
+        memoryDB.items[idx] = { ...memoryDB.items[idx], ...cleanPayload };
+        return this._normalizeItemRow(memoryDB.items[idx]);
       }
       return null;
     }
@@ -853,7 +936,16 @@ const db = {
     if (!Number.isInteger(uid) || uid <= 0) return false;
     if (isCloud) {
       const { error } = await supabase.from('items').delete().eq('id', uid);
-      if (error) throw error;
+      if (error) {
+        // Jika masih ada FK dari bookings tanpa ON DELETE SET NULL, lepaskan item_id lalu hapus ulang
+        if (error.code === '23503') {
+          await supabase.from('bookings').update({ item_id: null }).eq('item_id', uid);
+          const { error: retryErr } = await supabase.from('items').delete().eq('id', uid);
+          if (retryErr) throw retryErr;
+          return true;
+        }
+        throw error;
+      }
       return true;
     } else {
       const initialLen = memoryDB.items.length;

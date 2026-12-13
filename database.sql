@@ -33,7 +33,7 @@ CREATE TABLE `items` (
     `tipe` ENUM('studio', 'alat') NOT NULL,
     `nama` VARCHAR(100) NOT NULL,
     `harga` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    `status` ENUM('tersedia', 'disewa') NOT NULL DEFAULT 'tersedia',
+    `status` ENUM('tersedia', 'disewa', 'perbaikan') NOT NULL DEFAULT 'tersedia',
     `deskripsi` TEXT NULL,
     `gambar` VARCHAR(255) NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP

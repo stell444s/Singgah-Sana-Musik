@@ -143,6 +143,16 @@ async function handleCheckConflict(req, res) {
       return res.json({ status: 'success', conflict: false });
     }
 
+    const targetItem = await db.getItemById(item_id);
+    if (targetItem && targetItem.status === 'perbaikan') {
+      return res.json({
+        status: 'success',
+        conflict: true,
+        reason: 'maintenance',
+        message: `${targetItem.nama} sedang dalam masa maintenance/perbaikan dan belum tersedia untuk dipesan.`
+      });
+    }
+
     const hoursError = validateOperatingHours(start_time, duration);
     if (hoursError) {
       return res.json({
@@ -230,6 +240,12 @@ async function handleCreate(req, res) {
     const item = await db.getItemById(parsedItemId);
     if (!item) {
       return res.status(404).json({ status: 'error', message: 'Studio atau alat yang dipilih tidak ditemukan!' });
+    }
+    if (item.status === 'perbaikan') {
+      return res.status(409).json({
+        status: 'error',
+        message: `${item.nama} sedang dalam masa maintenance/perbaikan dan tidak dapat dipesan saat ini.`
+      });
     }
     const itemName = item.nama;
     const ratePerHour = parseFloat(item.harga || 60000);

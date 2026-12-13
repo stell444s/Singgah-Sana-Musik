@@ -7,6 +7,7 @@
 
 const AdminApp = {
     rawBookings: [],
+    itemsList: [],
     activeFilter: 'all',
     searchQuery: '',
     selectedBookingIds: new Set(),
@@ -123,8 +124,10 @@ const AdminApp = {
     async loadKPI() {
         const applyKpi = ({ repData, itemsData }) => {
             if (itemsData && itemsData.status === 'success') {
+                this.itemsList = Array.isArray(itemsData.data) ? itemsData.data : [];
                 const totalItemsEl = document.getElementById('kpiTotalItems');
                 if (totalItemsEl) totalItemsEl.textContent = `${itemsData.count} Unit`;
+                this.updateStudioDeck();
             }
 
             if (repData && repData.status === 'success') {
@@ -774,6 +777,7 @@ const AdminApp = {
         const overallEl = document.getElementById('studioStatusOverallBadge');
         let occupiedCount = 0;
         let expiredRoomCount = 0;
+        let maintenanceCount = 0;
 
         const defaultDescs = {
             1: 'Drum Tama Silverstar, Marshall JCM 900, Ampeg',
@@ -785,6 +789,17 @@ const AdminApp = {
             const badge = document.getElementById(`studioChipBadge${num}`);
             const desc = document.getElementById(`studioChipDesc${num}`);
             if (!badge || !desc) return;
+
+            const studioItem = (this.itemsList || []).find(it =>
+                it.tipe === 'studio' && (Number(it.id) === num || String(it.nama || '').toLowerCase().includes(`studio ${num}`))
+            );
+            if (studioItem && studioItem.status === 'perbaikan') {
+                maintenanceCount += 1;
+                badge.className = 'badge badge-dp';
+                badge.textContent = 'Maintenance';
+                desc.innerHTML = `<span style="color: #F59E0B; font-weight: 600;">Sedang dalam perawatan / servis</span>`;
+                return;
+            }
 
             const roomBookings = this.rawBookings.filter(b => {
                 const name = String(b.item_name || '').toLowerCase();
@@ -827,6 +842,9 @@ const AdminApp = {
             } else if (occupiedCount > 0) {
                 overallEl.className = 'badge badge-aktif';
                 overallEl.textContent = `${occupiedCount} Studio Sedang Digunakan`;
+            } else if (maintenanceCount > 0) {
+                overallEl.className = 'badge badge-dp';
+                overallEl.textContent = `${maintenanceCount} Studio Maintenance`;
             } else {
                 overallEl.className = 'badge badge-lunas';
                 overallEl.textContent = 'Studio Siap Digunakan';

@@ -64,7 +64,11 @@ const InventoryApp = {
 
         try {
             let endpoint = 'api/items.php?action=list';
-            if (this.currentFilter !== 'all') endpoint += `&tipe=${this.currentFilter}`;
+            if (this.currentFilter === 'maintenance') {
+                endpoint += '&status=perbaikan';
+            } else if (this.currentFilter !== 'all') {
+                endpoint += `&tipe=${this.currentFilter}`;
+            }
             if (this.searchKeyword) endpoint += `&search=${encodeURIComponent(this.searchKeyword)}`;
 
             const url = window.resolveApi ? window.resolveApi(endpoint) : `../${endpoint}`;
@@ -88,16 +92,21 @@ const InventoryApp = {
         const totalStudios = this.items.filter(i => i.tipe === 'studio').length;
         const totalGears = this.items.filter(i => i.tipe === 'alat').length;
         const totalReady = this.items.filter(i => i.status === 'tersedia').length;
+        const totalMaint = this.items.filter(i => i.status === 'perbaikan').length;
 
         const elTotal = document.getElementById('metricTotalItems');
         const elStudios = document.getElementById('metricTotalStudios');
         const elGears = document.getElementById('metricTotalGears');
         const elReady = document.getElementById('metricTotalReady');
+        const elReadyDesc = document.getElementById('metricReadyDesc');
 
         if (elTotal) elTotal.textContent = `${totalCount} Unit`;
         if (elStudios) elStudios.textContent = `${totalStudios} Studio`;
         if (elGears) elGears.textContent = `${totalGears} Alat`;
         if (elReady) elReady.textContent = `${totalReady} Siap`;
+        if (elReadyDesc) {
+            elReadyDesc.textContent = totalMaint > 0 ? `${totalMaint} unit sedang maintenance` : 'Kondisi normal';
+        }
     },
 
     setFilter(filterName, btnEl) {
@@ -143,7 +152,7 @@ const InventoryApp = {
                 </td>
                 <td>
                     ${canEdit
-                        ? `<span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="cursor: pointer; display:inline-flex; align-items:center; gap:6px;" onclick="InventoryApp.toggleStatus(${Number(item.id)}, '${item.status === 'tersedia' ? 'disewa' : 'tersedia'}')" title="Klik untuk ubah status cepat">
+                        ? `<span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="cursor: pointer; display:inline-flex; align-items:center; gap:6px;" onclick="InventoryApp.toggleStatus(${Number(item.id)}, '${item.status === 'perbaikan' ? 'tersedia' : 'perbaikan'}')" title="${item.status === 'perbaikan' ? 'Klik untuk aktifkan kembali (Siap Pakai)' : 'Klik untuk tandai sedang Maintenance'}">
                             ${item.status === 'tersedia' ? `${window.SsmIcons.dot('#10B981', 7)} Siap Pakai` : (item.status === 'disewa' ? `${window.SsmIcons.dot('#F59E0B', 7)} Sedang Disewa` : `${window.SsmIcons.wrench(12)} Maintenance`)}
                            </span>`
                         : `<span class="badge ${item.status === 'tersedia' ? 'badge-lunas' : (item.status === 'disewa' ? 'badge-dp' : 'badge-belum')}" style="display:inline-flex; align-items:center; gap:6px;">
@@ -156,11 +165,14 @@ const InventoryApp = {
                 </td>
                 ${canEdit ? `
                 <td style="text-align: center;">
-                    <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
-                        <button type="button" onclick="InventoryApp.openEditModal(${Number(item.id)})" class="liquid-glass-pill" style="padding: 5px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;" title="Ubah Data Item">
+                    <div style="display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap;">
+                        <button type="button" onclick="InventoryApp.openEditModal(${Number(item.id)})" class="liquid-glass-pill" style="padding: 5px 11px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;" title="Ubah Data Item">
                             ${window.SsmIcons.edit(12)} <span>Edit</span>
                         </button>
-                        <button type="button" onclick="InventoryApp.deleteItem(${Number(item.id)})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 6px 9px; font-size: 12px; display: inline-flex; align-items: center;" title="Hapus Item">
+                        <button type="button" onclick="InventoryApp.toggleMaintenance(${Number(item.id)})" class="liquid-glass-pill" style="${item.status === 'perbaikan' ? 'color: #10B981; border-color: rgba(16, 185, 129, 0.45);' : 'color: #F59E0B; border-color: rgba(245, 158, 11, 0.45);'} padding: 5px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;" title="${item.status === 'perbaikan' ? 'Selesaikan Maintenance (Siap Pakai)' : 'Set Status Maintenance / Perbaikan'}">
+                            ${item.status === 'perbaikan' ? `${window.SsmIcons.check(12)} <span>Aktifkan</span>` : `${window.SsmIcons.wrench(12)} <span>Maintenance</span>`}
+                        </button>
+                        <button type="button" onclick="InventoryApp.deleteItem(${Number(item.id)})" class="liquid-glass-pill" style="color: #ef4444; border-color: rgba(239, 68, 68, 0.4); padding: 6px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" title="Hapus Item">
                             ${window.SsmIcons.trash(13)}
                         </button>
                     </div>
@@ -290,6 +302,9 @@ const InventoryApp = {
         document.getElementById('itemDeskripsi').value = '';
         this.clearPhoto();
 
+        const btnDelModal = document.getElementById('btnDeleteItemModal');
+        if (btnDelModal) btnDelModal.style.display = 'none';
+
         const modal = document.getElementById('itemModal');
         if (modal) modal.classList.add('active');
     },
@@ -330,8 +345,18 @@ const InventoryApp = {
             this.clearPhoto();
         }
 
+        const btnDelModal = document.getElementById('btnDeleteItemModal');
+        if (btnDelModal) btnDelModal.style.display = 'inline-flex';
+
         const modal = document.getElementById('itemModal');
         if (modal) modal.classList.add('active');
+    },
+
+    async deleteFromModal() {
+        const id = document.getElementById('itemId') ? document.getElementById('itemId').value : '';
+        if (!id) return;
+        const ok = await this.deleteItem(id);
+        if (ok) this.closeModal();
     },
 
     closeModal() {
@@ -406,6 +431,18 @@ const InventoryApp = {
         }
     },
 
+    async toggleMaintenance(id) {
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
+        const item = this.items.find(i => i.id == id);
+        if (!item) return;
+        const nextStatus = item.status === 'perbaikan' ? 'tersedia' : 'perbaikan';
+        const promptText = nextStatus === 'perbaikan'
+            ? `Tandai "${item.nama}" sedang Maintenance / Perbaikan? (Unit tidak akan bisa dipesan sementara)`
+            : `Aktifkan kembali "${item.nama}" menjadi Siap Pakai / Tersedia?`;
+        if (!confirm(promptText)) return;
+        await this.toggleStatus(id, nextStatus);
+    },
+
     async toggleStatus(id, newStatus) {
         if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
         const formData = new FormData();
@@ -432,8 +469,10 @@ const InventoryApp = {
     },
 
     async deleteItem(id) {
-        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return;
-        if (!confirm('Hapus item ini dari inventaris studio?')) return;
+        if (window.Auth && Auth.isSuperAdmin && !Auth.isSuperAdmin()) return false;
+        const item = this.items.find(i => i.id == id);
+        const itemLabel = item ? `"${item.nama}"` : 'item ini';
+        if (!confirm(`Hapus ${itemLabel} secara permanen dari inventaris studio?`)) return false;
         try {
             const url = window.resolveApi ? window.resolveApi(`api/items.php?action=delete&id=${id}`) : `../api/items.php?action=delete&id=${id}`;
             const res = await fetch(url, { 
@@ -445,11 +484,14 @@ const InventoryApp = {
                 if (window.SsmCache) { SsmCache.clearPrefix('items_'); SsmCache.remove('admin_kpi'); }
                 alert(result.message);
                 await this.loadItems();
+                return true;
             } else {
                 alert(result.message || 'Gagal menghapus item.');
+                return false;
             }
         } catch (e) {
             alert('Kesalahan koneksi database.');
+            return false;
         }
     }
 };
