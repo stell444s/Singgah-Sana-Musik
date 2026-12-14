@@ -18,6 +18,23 @@ function getSystemColorScheme() {
 }
 
 (function() {
+    // 0. Guard cepat anti-FOUC pada area /admin/ sebelum body dirender (lapis kedua setelah server-side cookie guard)
+    if (typeof window !== 'undefined' && window.location && /(^|\/)admin(\/|$)/i.test(window.location.pathname || '')) {
+        try {
+            const tok = localStorage.getItem('ssm_jwt_token');
+            const u = JSON.parse(localStorage.getItem('ssm_user') || 'null');
+            if (!tok || !u || u.role !== 'admin') {
+                document.documentElement.style.display = 'none';
+                window.location.replace('../login.html');
+                return;
+            }
+        } catch (e) {
+            document.documentElement.style.display = 'none';
+            window.location.replace('../login.html');
+            return;
+        }
+    }
+
     // 1. Inisialisasi awal segera sebelum DOM render penuh untuk mencegah FOUC (flash of unstyled content)
     const initialTheme = isSystemThemePage()
         ? getSystemColorScheme()

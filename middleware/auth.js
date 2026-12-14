@@ -53,8 +53,47 @@ function generateToken(user) {
   return jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN, algorithm: 'HS256' });
 }
 
+const AUTH_COOKIE_NAME = 'ssm_auth_token';
+
+function parseCookieValue(req, name) {
+  const raw = req && req.headers ? req.headers.cookie : '';
+  if (!raw || typeof raw !== 'string') return null;
+  const parts = raw.split(';');
+  for (let i = 0; i < parts.length; i++) {
+    const idx = parts[i].indexOf('=');
+    if (idx === -1) continue;
+    const k = parts[i].slice(0, idx).trim();
+    if (k === name) {
+      const val = parts[i].slice(idx + 1).trim();
+      try { return decodeURIComponent(val); } catch (e) { return val; }
+    }
+  }
+  return null;
+}
+
+function isSecureRequest(req) {
+  if (process.env.VERCEL) return true;
+  if (req && req.secure) return true;
+  const xfp = String((req && req.headers && req.headers['x-forwarded-proto']) || '').split(',')[0].trim().toLowerCase();
+  return xfp === 'https';
+}
+
+function setAuthCookie(req, res, token) {
+  if (!res || !token) return;
+  const secureAttr = isSecureRequest(req) ? '; Secure' : '';
+  const cookieStr = `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 3600}${secureAttr}`;
+  res.setHeader('Set-Cookie', cookieStr);
+}
+
+function clearAuthCookie(req, res) {
+  if (!res) return;
+  const secureAttr = isSecureRequest(req) ? '; Secure' : '';
+  const cookieStr = `${AUTH_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureAttr}`;
+  res.setHeader('Set-Cookie', cookieStr);
+}
+
 /**
- * Ekstrak token dari request header (Authorization / x-access-token)
+ * Ekstrak token dari request header (Authorization / x-access-token) atau HttpOnly cookie
  */
 function extractToken(req) {
   const authHeader = req.headers['authorization'] || req.headers['x-access-token'];
@@ -64,7 +103,22 @@ function extractToken(req) {
     }
     return authHeader.trim();
   }
-  return null;
+  return parseCookieValue(req, AUTH_COOKIE_NAME);
+}
+
+/**
+ * Verifikasi sesi langsung dari HttpOnly cookie (untuk server-side guard halaman /admin/*.html)
+ */
+async function verifyCookieSession(req) {
+  const token = parseCookieValue(req, AUTH_COOKIE_NAME);
+  if (!token) return null;
+  try {
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+    if (await db.isTokenRevokedAsync(token, decoded)) return null;
+    return decoded;
+  } catch (err) {
+    return null;
+  }
 }
 
 /**
@@ -156,9 +210,13 @@ function requireSuperAdmin(req, res, next) {
 }
 
 module.exports = {
+  AUTH_COOKIE_NAME,
   getJwtSecret,
   generateToken,
   extractToken,
+  setAuthCookie,
+  clearAuthCookie,
+  verifyCookieSession,
   optionalAuth,
   requireAuth,
   requireAdmin,

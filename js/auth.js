@@ -1165,7 +1165,7 @@ const Auth = {
             } catch (err) {}
 
             if (!token && (!storedUser || storedUser.role !== 'admin')) {
-                window.location.replace('../login.html?notice=admin_required');
+                window.location.replace('../login.html');
                 return null;
             }
 
@@ -1197,7 +1197,7 @@ const Auth = {
                             localStorage.removeItem('ssm_user');
                             if (window.SsmCache) SsmCache.clearAll();
                             this.currentUser = null;
-                            window.location.replace('../login.html?notice=admin_required');
+                            window.location.replace('../login.html');
                         }
                     });
 
@@ -1218,7 +1218,7 @@ const Auth = {
                 localStorage.removeItem('ssm_user');
                 if (window.SsmCache) SsmCache.clearAll();
                 this.currentUser = null;
-                window.location.replace('../login.html?notice=admin_required');
+                window.location.replace('../login.html');
                 return null;
             }
 
@@ -1229,7 +1229,7 @@ const Auth = {
             return result.user;
         } catch (e) {
             console.error('Guard admin error:', e);
-            window.location.replace('../login.html?notice=admin_required');
+            window.location.replace('../login.html');
             return null;
         }
     },

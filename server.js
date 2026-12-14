@@ -16,6 +16,7 @@ const itemsRouter = require('./routes/items');
 const bookingsRouter = require('./routes/bookings');
 const accountingRouter = require('./routes/accounting');
 const reportsRouter = require('./routes/reports');
+const { verifyCookieSession, clearAuthCookie, isSuperAdmin } = require('./middleware/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -236,8 +237,8 @@ app.use('/api/accounting.php', accountingRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/reports.php', reportsRouter);
 
-// 5. BLOKIR AKSES KE FILE SENSITIF & SOURCE CODE BACKEND SEBELUM STATIC SERVE
-app.use((req, res, next) => {
+// 5. BLOKIR AKSES KE FILE SENSITIF & SOURCE CODE BACKEND + PROTEKSI SERVER-SIDE PANEL ADMIN
+app.use(async (req, res, next) => {
   let decodedPath = '';
   try {
     decodedPath = path.posix.normalize(decodeURIComponent(req.path || '').replace(/\\/g, '/')).toLowerCase();
@@ -256,6 +257,29 @@ app.use((req, res, next) => {
   ) {
     return res.status(403).send('403 Forbidden - Akses ke berkas sistem dilindungi.');
   }
+
+  // Proteksi Server-Side untuk seluruh halaman /admin & /admin/*.html sebelum express.static mengirim HTML apa pun
+  if (decodedPath === '/admin' || decodedPath.startsWith('/admin/')) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Vary', 'Cookie');
+
+    const sessionUser = await verifyCookieSession(req);
+    if (!sessionUser) {
+      clearAuthCookie(req, res);
+      return res.redirect(302, '/login.html');
+    }
+    if (sessionUser.role !== 'admin') {
+      return res.redirect(302, '/index.html');
+    }
+    if ((decodedPath === '/admin/customers.html' || decodedPath === '/admin/admins.html') && !isSuperAdmin(sessionUser)) {
+      return res.redirect(302, '/admin/index.html');
+    }
+    if (decodedPath === '/admin' || decodedPath === '/admin/') {
+      return res.sendFile(path.join(__dirname, 'admin', 'index.html'));
+    }
+  }
+
   next();
 });
 

@@ -9,7 +9,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const { db } = require('../db/supabase');
-const { generateToken, extractToken, getJwtSecret } = require('../middleware/auth');
+const { generateToken, extractToken, getJwtSecret, setAuthCookie, clearAuthCookie } = require('../middleware/auth');
 const jwt = require('jsonwebtoken');
 
 // Pelacak kegagalan login per email (Anti Brute-Force terdistribusi di luar rate-limit IP)
@@ -140,6 +140,7 @@ async function handleLogin(req, res) {
       no_hp: user.no_hp || ''
     };
 
+    setAuthCookie(req, res, token);
     return res.json({
       status: 'success',
       message: `Login berhasil! Selamat datang, ${user.nama}`,
@@ -205,6 +206,7 @@ async function handleRegister(req, res) {
       no_hp: newUser.no_hp || ''
     };
 
+    setAuthCookie(req, res, token);
     return res.json({
       status: 'success',
       message: 'Pendaftaran berhasil! Akun Anda siap digunakan.',
@@ -241,6 +243,7 @@ async function verifyTokenSafe(req) {
 async function handleCheck(req, res) {
   const verified = await verifyTokenSafe(req);
   if (!verified) {
+    clearAuthCookie(req, res);
     return res.json({
       status: 'success',
       logged_in: false,
@@ -248,7 +251,8 @@ async function handleCheck(req, res) {
     });
   }
 
-  const { decoded } = verified;
+  const { token, decoded } = verified;
+  setAuthCookie(req, res, token);
   if (decoded && decoded.role === 'admin') {
     await db.touchAdminSession(decoded.id, getClientMeta(req));
   }
@@ -283,6 +287,7 @@ async function handleLogout(req, res) {
       }
     } catch (e) {}
   }
+  clearAuthCookie(req, res);
   return res.json({
     status: 'success',
     message: 'Anda telah berhasil keluar (logout).'
