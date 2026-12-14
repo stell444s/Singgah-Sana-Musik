@@ -305,6 +305,13 @@ async function handleCreate(req, res) {
       endTime = `${String(endH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
     }
 
+    const scheduleWin = db.computeBookingWindow({
+      booking_date: booking_date.trim(),
+      start_time: String(start_time).trim(),
+      duration_hours: durH
+    });
+    const initialBookingStatus = (scheduleWin.startMs && Date.now() < scheduleWin.startMs) ? 'Menunggu' : 'Aktif';
+
     const newBooking = await db.createBooking({
       customer_name: customer_name.trim(),
       customer_phone: customer_phone.trim(),
@@ -318,7 +325,7 @@ async function handleCreate(req, res) {
       total_price: finalTotal,
       payment_method: safePayMethod,
       payment_status: safePayStatus,
-      booking_status: 'Aktif',
+      booking_status: initialBookingStatus,
       notes: (notes || '').trim(),
       user_id: req.user ? req.user.id : null
     });

@@ -991,6 +991,53 @@ const db = {
     };
   },
 
+  // Sinkronisasi otomatis status booking berdasarkan waktu jadwal main:
+  // - Belum jam mulai -> 'Menunggu'
+  // - Sudah masuk/melewati jam mulai -> 'Aktif'
+  async syncScheduleBookingStatuses(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) return rows;
+    const now = Date.now();
+    const toActiveIds = [];
+    const toWaitingIds = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const b = rows[i];
+      const st = b && b.booking_status ? b.booking_status : 'Menunggu';
+      if (st !== 'Menunggu' && st !== 'Aktif') continue;
+      const { startMs } = this.computeBookingWindow(b);
+      if (!startMs) continue;
+
+      if (st === 'Menunggu' && now >= startMs) {
+        toActiveIds.push(b.id);
+        rows[i] = { ...b, booking_status: 'Aktif' };
+      } else if (st === 'Aktif' && now < startMs) {
+        toWaitingIds.push(b.id);
+        rows[i] = { ...b, booking_status: 'Menunggu' };
+      }
+    }
+
+    if (toActiveIds.length > 0 || toWaitingIds.length > 0) {
+      if (isCloud && supabase) {
+        try {
+          if (toActiveIds.length > 0) {
+            await supabase.from('bookings').update({ booking_status: 'Aktif' }).in('id', toActiveIds);
+          }
+          if (toWaitingIds.length > 0) {
+            await supabase.from('bookings').update({ booking_status: 'Menunggu' }).in('id', toWaitingIds);
+          }
+        } catch (syncErr) {
+          console.warn('Schedule status sync error:', syncErr.message);
+        }
+      } else {
+        memoryDB.bookings.forEach((b, idx) => {
+          if (toActiveIds.includes(b.id)) memoryDB.bookings[idx] = { ...b, booking_status: 'Aktif' };
+          else if (toWaitingIds.includes(b.id)) memoryDB.bookings[idx] = { ...b, booking_status: 'Menunggu' };
+        });
+      }
+    }
+    return rows;
+  },
+
   async getBookings({ status, search, date } = {}) {
     const allowedStatuses = ['Menunggu', 'Aktif', 'Selesai', 'Dibatalkan', 'Batal', 'Lunas', 'DP', 'Belum Bayar'];
     const safeStatus = allowedStatuses.includes(status) ? status : 'all';
@@ -998,6 +1045,17 @@ const db = {
     const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '').trim()) ? String(date).trim() : '';
 
     if (isCloud) {
+      // Jika filter meminta status Menunggu/Aktif secara spesifik, sinkronkan jadwal terlebih dahulu
+      if (safeStatus === 'Menunggu' || safeStatus === 'Aktif') {
+        const { data: pendingRows } = await supabase
+          .from('bookings')
+          .select('id, booking_date, start_time, duration_hours, booking_status')
+          .in('booking_status', ['Menunggu', 'Aktif']);
+        if (pendingRows && pendingRows.length > 0) {
+          await this.syncScheduleBookingStatuses(pendingRows);
+        }
+      }
+
       let query = supabase.from('bookings').select('*, items:item_id(tipe)').order('id', { ascending: false });
       if (safeStatus !== 'all') {
         query = query.or(`booking_status.eq.${safeStatus},payment_status.eq.${safeStatus}`);
@@ -1008,11 +1066,13 @@ const db = {
       }
       const { data, error } = await query;
       if (error) throw error;
-      return (data || []).map(b => this.enrichBookingTiming({
+      const synced = await this.syncScheduleBookingStatuses(data || []);
+      return synced.map(b => this.enrichBookingTiming({
         ...b,
         item_tipe: b.items ? b.items.tipe : 'studio'
       }));
     } else {
+      await this.syncScheduleBookingStatuses(memoryDB.bookings);
       return memoryDB.bookings.filter(b => {
         if (safeStatus !== 'all' && b.booking_status !== safeStatus && b.payment_status !== safeStatus) return false;
         if (safeDate && b.booking_date !== safeDate) return false;

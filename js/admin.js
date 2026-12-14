@@ -232,6 +232,22 @@ const AdminApp = {
         this.renderFilteredBookings();
     },
 
+    getEffectiveBookingStatus(b, timingObj = null) {
+        const raw = (b && b.booking_status) || 'Menunggu';
+        if (raw === 'Selesai' || raw === 'Dibatalkan' || raw === 'Batal') return raw;
+        const timing = timingObj || (typeof window.getRentalTimingInfo === 'function' ? window.getRentalTimingInfo(b) : null);
+        if (timing && timing.phase === 'upcoming') return 'Menunggu';
+        if (timing && (timing.phase === 'running' || timing.phase === 'ending_soon' || timing.phase === 'expired')) return 'Aktif';
+        return raw;
+    },
+
+    formatBookingStatusMeta(status) {
+        if (status === 'Aktif') return { cls: 'badge-aktif', label: 'Aktif (Sedang Main)' };
+        if (status === 'Menunggu') return { cls: 'badge-dp', label: 'Menunggu' };
+        if (status === 'Selesai') return { cls: 'badge-lunas', label: 'Selesai' };
+        return { cls: 'badge-belum', label: status || 'Dibatalkan' };
+    },
+
     renderFilteredBookings() {
         const tbody = document.getElementById('recentBookingsBody');
         if (!tbody) return;
@@ -249,6 +265,7 @@ const AdminApp = {
 
         let filtered = this.rawBookings.filter(b => {
             const timing = getTiming(b, nowMs);
+            const effStatus = this.getEffectiveBookingStatus(b, timing);
 
             // Filter Tabs
             if (this.activeFilter === 'today') {
@@ -259,7 +276,7 @@ const AdminApp = {
             } else if (this.activeFilter === 'habis') {
                 if (timing.phase !== 'expired') return false;
             } else if (this.activeFilter === 'menunggu') {
-                if (b.booking_status !== 'Menunggu') return false;
+                if (effStatus !== 'Menunggu') return false;
             } else if (this.activeFilter === 'lunas') {
                 if (b.payment_status !== 'Lunas') return false;
             } else if (this.activeFilter === 'dp') {
@@ -306,6 +323,8 @@ const AdminApp = {
                 : `${b.duration_hours || 2} Jam`;
 
             const timing = getTiming(b, nowMs);
+            const effStatus = this.getEffectiveBookingStatus(b, timing);
+            const statusMeta = this.formatBookingStatusMeta(effStatus);
             const waUrl = this.getWhatsAppBookingUrl(b);
             const formattedPhone = this.formatDisplayPhone(b.customer_phone);
             const esc = window.escapeHtml || (s => String(s || ''));
@@ -367,8 +386,8 @@ const AdminApp = {
                     </span>
                 </td>
                 <td data-label="Status Booking">
-                    <span class="badge ${b.booking_status === 'Aktif' ? 'badge-aktif' : (b.booking_status === 'Selesai' ? 'badge-lunas' : 'badge-belum')}">
-                        ${esc(b.booking_status)}
+                    <span class="badge ${statusMeta.cls}" data-booking-status-badge="${bid}">
+                        ${esc(statusMeta.label)}
                     </span>
                 </td>
                 <td data-label="Tindakan" class="td-actions-cell">
@@ -378,7 +397,7 @@ const AdminApp = {
                                 ${window.SsmIcons ? window.SsmIcons.check(12) : ''} <span>Selesai</span>
                             </button>
                         ` : ''}
-                        <button type="button" onclick="AdminApp.openStatusModal(${Number(b.id)}, '${window.escapeJsAttr ? window.escapeJsAttr(b.payment_status) : esc(b.payment_status)}', '${window.escapeJsAttr ? window.escapeJsAttr(b.booking_status) : esc(b.booking_status)}')" class="liquid-glass-pill" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Ubah Status">
+                        <button type="button" onclick="AdminApp.openStatusModal(${Number(b.id)}, '${window.escapeJsAttr ? window.escapeJsAttr(b.payment_status) : esc(b.payment_status)}', '${window.escapeJsAttr ? window.escapeJsAttr(effStatus) : esc(effStatus)}')" class="liquid-glass-pill" style="padding: 5px 10px; font-size: 11.5px; white-space: nowrap;" title="Ubah Status">
                             Status
                         </button>
                         ${strukHref ? `
@@ -522,9 +541,13 @@ const AdminApp = {
 
     // 3. MODAL UBAH STATUS
     openStatusModal(id, currentPayment, currentBooking) {
+        const liveRow = (this.rawBookings || []).find(r => Number(r.id) === Number(id));
+        const liveBookingStatus = liveRow ? this.getEffectiveBookingStatus(liveRow) : currentBooking;
+        const livePaymentStatus = liveRow ? (liveRow.payment_status || currentPayment) : currentPayment;
+
         document.getElementById('statusBookingId').value = id;
-        document.getElementById('statusPaymentSelect').value = currentPayment;
-        document.getElementById('statusBookingSelect').value = currentBooking;
+        document.getElementById('statusPaymentSelect').value = livePaymentStatus;
+        document.getElementById('statusBookingSelect').value = liveBookingStatus;
 
         const modal = document.getElementById('statusModal');
         if (modal) modal.classList.add('active');
@@ -635,9 +658,25 @@ const AdminApp = {
         const nowMs = Date.now();
         const expiredList = [];
         const endingSoonList = [];
+        let scheduleTransitioned = false;
 
         this.rawBookings.forEach(b => {
             const t = window.getRentalTimingInfo(b, nowMs);
+            const effStatus = this.getEffectiveBookingStatus(b, t);
+            if (effStatus !== b.booking_status && (b.booking_status === 'Menunggu' || b.booking_status === 'Aktif')) {
+                b.booking_status = effStatus;
+                scheduleTransitioned = true;
+            }
+
+            const statusBadge = document.querySelector(`[data-booking-status-badge="${Number(b.id)}"]`);
+            if (statusBadge) {
+                const meta = this.formatBookingStatusMeta(effStatus);
+                if (statusBadge.textContent !== meta.label || !statusBadge.classList.contains(meta.cls)) {
+                    statusBadge.className = `badge ${meta.cls}`;
+                    statusBadge.textContent = meta.label;
+                }
+            }
+
             if (t.phase === 'expired') {
                 expiredList.push({ booking: b, timing: t });
                 if (!this._knownExpiredIds.has(Number(b.id))) {
@@ -670,6 +709,22 @@ const AdminApp = {
                 }
             }
         });
+
+        if (scheduleTransitioned) {
+            if (window.SsmCache) {
+                SsmCache.remove('admin_bookings');
+                SsmCache.remove('admin_kpi');
+            }
+            if (this.activeFilter === 'menunggu' || this.activeFilter === 'berjalan') {
+                this.renderFilteredBookings();
+            }
+            const lastSync = this._lastScheduleSyncAt || 0;
+            if (nowMs - lastSync > 5000) {
+                this._lastScheduleSyncAt = nowMs;
+                const syncUrl = window.resolveApi ? window.resolveApi('api/bookings.php?action=list') : '../api/bookings.php?action=list';
+                fetch(syncUrl, { headers: window.Auth ? Auth.getAuthHeaders() : {} }).catch(() => {});
+            }
+        }
 
         // Filter pill count badge
         const countBadge = document.getElementById('filterExpiredBadge');

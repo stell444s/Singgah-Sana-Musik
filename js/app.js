@@ -940,6 +940,14 @@ const App = {
                     SsmCache.clearPrefix('acc_');
                     SsmCache.clearPrefix('rep_');
                 }
+                const fallbackTiming = typeof window.getRentalTimingInfo === 'function'
+                    ? window.getRentalTimingInfo({
+                        booking_date: formData.get('booking_date'),
+                        start_time: formData.get('start_time'),
+                        duration_hours: eff.hours,
+                        booking_status: 'Menunggu'
+                    })
+                    : null;
                 const bookingObj = result.data || {
                     invoice_code: result.invoice_code,
                     customer_name: formData.get('customer_name'),
@@ -953,6 +961,7 @@ const App = {
                     total_price: result.total_price || grandTotal,
                     payment_method: formData.get('payment_method'),
                     payment_status: formData.get('payment_status'),
+                    booking_status: (fallbackTiming && fallbackTiming.phase === 'upcoming') ? 'Menunggu' : 'Aktif',
                     notes: formData.get('notes')
                 };
                 const waUrl = result.wa_url || this.buildBookingWaUrl(bookingObj);
@@ -1141,6 +1150,16 @@ const App = {
                             ? 'rental-chip-warning'
                             : (timing && timing.phase === 'running' ? 'rental-chip-running' : (timing && timing.phase === 'closed' ? 'rental-chip-closed' : 'rental-chip-upcoming')));
 
+                    const effBookingStatus = (b.booking_status === 'Selesai' || b.booking_status === 'Dibatalkan' || b.booking_status === 'Batal')
+                        ? b.booking_status
+                        : (timing && timing.phase === 'upcoming'
+                            ? 'Menunggu'
+                            : (timing && (timing.phase === 'running' || timing.phase === 'ending_soon' || timing.phase === 'expired') ? 'Aktif' : (b.booking_status || 'Menunggu')));
+                    const statusBadgeCls = effBookingStatus === 'Aktif'
+                        ? 'badge-aktif'
+                        : (effBookingStatus === 'Menunggu' ? 'badge-dp' : (effBookingStatus === 'Selesai' ? 'badge-lunas' : 'badge-belum'));
+                    const statusBadgeText = effBookingStatus === 'Aktif' ? 'Aktif (Sedang Main)' : effBookingStatus;
+
                     return `
                     <div style="background: var(--bg-subtle); border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px; border: 1px solid var(--border-color);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap;">
@@ -1154,7 +1173,7 @@ const App = {
                             <p style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
                                 <span style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                                     <strong>Status Sewa:</strong>
-                                    <span class="badge badge-info">${esc(b.booking_status)}</span>
+                                    <span class="badge ${statusBadgeCls}">${esc(statusBadgeText)}</span>
                                     ${timing ? `<span class="rental-timing-chip ${timingBadgeCls}">${esc(timing.label)}</span>` : ''}
                                 </span>
                                 <button type="button" onclick="App.openBookingInvoiceModal(App._lastCheckedBookings[${idx}])" class="btn btn-sm btn-outline" style="padding: 4px 10px; font-size: 11.5px;">Lihat Invoice</button>
